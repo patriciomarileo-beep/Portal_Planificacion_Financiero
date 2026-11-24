@@ -7,13 +7,22 @@ import {
   salesMarginDefaultYears,
   salesMarginYearOptions,
   SalesMarginRequestError,
+  deriveDefaultScenarioYears,
+  displayScenarioLabel,
+  sortSalesMarginYears,
   type SalesMarginPayload as Payload,
   type SalesMarginRow as ApiRow,
+  type SalesMarginYearStatus,
 } from "./sales-margin-data";
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   BarChart3,
+  BookOpen,
   Boxes,
   ChevronDown,
+  ChevronRight,
   Layers3,
   RefreshCw,
   Search,
@@ -24,13 +33,17 @@ import {
   X,
 } from "lucide-react";
 import MonthPeriodFilter, { type MonthPeriod } from "../components/MonthPeriodFilter";
+import { formatSourceUpdatedAt } from "../source-updated-at";
 
-type Scenario = typeof salesMarginYearOptions[number];
-type ScenarioLabel = Scenario;
-type View = "summary" | "channel" | "chainBrand" | "brand" | "brandChannel" | "brandClass";
+type Scenario = string;
+type ScenarioLabel = string;
+
+export type SalesMarginView = "summary" | "channel" | "chainBrand" | "brand" | "brandChannel" | "brandClass";
 type QuarterFilter = MonthPeriod;
 type Metric = { sales: number; marginAmount: number };
 type ScenarioMetrics = Partial<Record<Scenario, Metric>>;
+type ChainSortKey = "chain" | "brand" | Scenario;
+export type ChainSort = { key: ChainSortKey; direction: "asc" | "desc" };
 
 type DisplayRow = {
   key: string;
@@ -39,39 +52,43 @@ type DisplayRow = {
   tertiary: string;
   metrics: ScenarioMetrics;
   total?: boolean;
+  expandable?: boolean;
+  parentKey?: string;
+  depth?: number;
 };
 
-const scenarios: { key: Scenario; label: ScenarioLabel }[] = salesMarginYearOptions.map((key) => ({ key, label: key }));
+const validReportScenario = (scenario: string) =>
+  /^20\d{2}(?:PS|[RPEM])?$/.test(scenario);
 
-const yearOptions = scenarios.map(({ label }) => label);
+const EMPTY_YEAR_CATALOG: SalesMarginYearStatus[] = [];
 
 const currentDefaultYears: ScenarioLabel[] = [...salesMarginDefaultYears];
-const nextDefaultYears: ScenarioLabel[] = ["2025", "2026P", "2026E", "2027P", "2027M", "2027E", "2028P", "2028E"];
 
 const comparisons: { label: string; current: Scenario; previous: Scenario }[] = [
-  { label: "21/20", current: "2021", previous: "2020" },
-  { label: "22/21", current: "2022", previous: "2021" },
-  { label: "23/22", current: "2023", previous: "2022" },
-  { label: "24/23", current: "2024", previous: "2023" },
-  { label: "25/24", current: "2025", previous: "2024" },
-  { label: "26E/25", current: "2026E", previous: "2025" },
+  { label: "18R/17R", current: "2018R", previous: "2017R" },
+  { label: "19R/18R", current: "2019R", previous: "2018R" },
+  { label: "20R/19R", current: "2020R", previous: "2019R" },
+  { label: "21R/20R", current: "2021R", previous: "2020R" },
+  { label: "22R/21R", current: "2022R", previous: "2021R" },
+  { label: "23R/22R", current: "2023R", previous: "2022R" },
+  { label: "24R/23R", current: "2024R", previous: "2023R" },
+  { label: "25R/24R", current: "2025R", previous: "2024R" },
+  { label: "26E/25R", current: "2026E", previous: "2025R" },
   { label: "26E/26P", current: "2026E", previous: "2026P" },
   { label: "27P/26E", current: "2027P", previous: "2026E" },
   { label: "27E/27P", current: "2027E", previous: "2027P" },
-  { label: "28P/27E", current: "2028P", previous: "2027E" },
-  { label: "28E/28P", current: "2028E", previous: "2028P" },
 ];
 
-// Oculta temporalmente la vista sin eliminar su lógica ni sus estilos.
-const SHOW_CHAIN_BRAND_VIEW = false;
+// Expone la apertura de cadena normalizada que entrega BigQuery.
+const SHOW_CHAIN_BRAND_VIEW = true;
 
 const tabs = [
   { id: "summary" as const, label: "Consolidado", icon: BarChart3 },
   { id: "channel" as const, label: "Canal", icon: Store },
-  { id: "chainBrand" as const, label: "Cadena × marca", icon: Store },
   { id: "brand" as const, label: "Marca", icon: Tags },
   { id: "brandChannel" as const, label: "Marca × canal", icon: Layers3 },
   { id: "brandClass" as const, label: "Marca × clase", icon: Boxes },
+  { id: "chainBrand" as const, label: "Cadena × marca", icon: Store },
 ];
 
 const visibleTabs = SHOW_CHAIN_BRAND_VIEW
@@ -79,14 +96,153 @@ const visibleTabs = SHOW_CHAIN_BRAND_VIEW
   : tabs.filter((tab) => tab.id !== "chainBrand");
 
 const monthLabels = ["", "ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
-const monthOptions = monthLabels.slice(1).map((label, index) => ({ value: index + 1, label }));
+const monthOptionLabels = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
+const monthOptions = monthOptionLabels.map((label, index) => ({ value: index + 1, label }));
 const allMonths = monthOptions.map(({ value }) => value);
+const chainPageSize = 8;
+const chainBusiness = "BRICK & LIFE";
+const chainDisplayAliases: Record<string, string> = {
+  "ACCESORIOS HP.CL": "HPA.CL",
+  "CATERPILLAR": "CAT",
+  "CATERPILLAR.CL": "CAT.CL",
+  "DISCOUNT HOUSE": "DH",
+  "HUSH PUPPIES": "HP",
+  "HUSH PUPPIES KIDS": "HPK",
+  "HUSH PUPPIES.CL": "HP.CL",
+  "HUSH PUPPIES KIDS.CL": "HPK.CL",
+  "MOUNTAIN HARDWEAR": "MH",
+  "MOUNTAIN HARDWEAR.CL": "MH.CL",
+  "UNDER ARMOUR": "UA",
+  "UNDER ARMOUR.CL": "UA.CL",
+};
+export const salesMarginChainDisplayName = (chain: string) => {
+  const normalized = chain.trim().toUpperCase();
+  return chainDisplayAliases[normalized] ?? chain;
+};
 const quarterMonths: Record<Exclude<QuarterFilter, "ANUAL">, number[]> = {
   Q1: [1, 2, 3],
   Q2: [4, 5, 6],
   Q3: [7, 8, 9],
   Q4: [10, 11, 12],
   MES: [],
+};
+
+const uniqueLabels = (values: string[]) => [...new Set(values.filter(Boolean))]
+  .sort((left, right) => left.localeCompare(right, "es"));
+
+type SalesMarginFilters = {
+  brands: string[];
+  channels: string[];
+  chains: string[];
+  classes: string[];
+};
+
+type SalesMarginFilterKey = keyof SalesMarginFilters;
+
+const filterValue = (row: ApiRow, key: SalesMarginFilterKey) => ({
+  brands: row.brand,
+  channels: row.business,
+  chains: row.chain,
+  classes: row.class,
+})[key];
+
+const salesMarginOptionsFor = (
+  rows: ApiRow[],
+  filters: SalesMarginFilters,
+  target: SalesMarginFilterKey,
+) => uniqueLabels(rows
+  .filter((row) => (Object.keys(filters) as SalesMarginFilterKey[]).every((key) =>
+    key === target || filters[key].length === 0 || filters[key].includes(filterValue(row, key)),
+  ))
+  .map((row) => filterValue(row, target)));
+
+const dependentSelectionLabel = (
+  options: readonly string[],
+  plural: string,
+  constrained: boolean,
+) => constrained
+  ? options.length === 1 ? options[0] : `${options.length} ${plural}`
+  : undefined;
+
+export const salesMarginBrandsForFilters = (
+  rows: ApiRow[],
+  selectedChannels: readonly string[],
+  selectedClasses: readonly string[],
+  selectedChains: readonly string[] = [],
+) => salesMarginOptionsFor(rows, {
+  brands: [],
+  channels: [...selectedChannels],
+  chains: [...selectedChains],
+  classes: [...selectedClasses],
+}, "brands");
+
+export const salesMarginChannelsForFilters = (
+  rows: ApiRow[],
+  selectedBrands: readonly string[],
+  selectedClasses: readonly string[],
+  selectedChains: readonly string[] = [],
+) => salesMarginOptionsFor(rows, {
+  brands: [...selectedBrands],
+  channels: [],
+  chains: [...selectedChains],
+  classes: [...selectedClasses],
+}, "channels");
+
+export const salesMarginChannelsForBrands = (
+  rows: ApiRow[],
+  selectedBrands: readonly string[],
+) => salesMarginChannelsForFilters(rows, selectedBrands, []);
+
+export const salesMarginClassesForFilters = (
+  rows: ApiRow[],
+  selectedBrands: readonly string[],
+  selectedChannels: readonly string[],
+  selectedChains: readonly string[] = [],
+) => salesMarginOptionsFor(rows, {
+  brands: [...selectedBrands],
+  channels: [...selectedChannels],
+  chains: [...selectedChains],
+  classes: [],
+}, "classes");
+
+export const salesMarginChainsForFilters = (
+  rows: ApiRow[],
+  selectedBrands: readonly string[],
+  selectedChannels: readonly string[],
+  selectedClasses: readonly string[],
+) => salesMarginOptionsFor(rows, {
+  brands: [...selectedBrands],
+  channels: [...selectedChannels],
+  chains: [],
+  classes: [...selectedClasses],
+}, "chains");
+
+export const reconcileSalesMarginFilters = (
+  rows: ApiRow[],
+  filters: SalesMarginFilters,
+  changed: SalesMarginFilterKey,
+): SalesMarginFilters => {
+  const next: SalesMarginFilters = Object.fromEntries(
+    Object.entries(filters).map(([key, values]) => [key, [...values]]),
+  ) as SalesMarginFilters;
+  const keys = Object.keys(next) as SalesMarginFilterKey[];
+
+  for (let iteration = 0; iteration < keys.length; iteration += 1) {
+    let stable = true;
+    for (const key of keys) {
+      if (key === changed || next[key].length === 0) continue;
+      const allowed = new Set(salesMarginOptionsFor(rows, next, key));
+      const valid = next[key].filter((value) => allowed.has(value));
+      if (valid.length !== next[key].length) stable = false;
+      next[key] = valid;
+    }
+    if (stable) break;
+  }
+
+  return next;
 };
 
 function MultiSelectFilter<T extends string>({
@@ -96,6 +252,9 @@ function MultiSelectFilter<T extends string>({
   options,
   selected,
   onChange,
+  emptySelectionLabel,
+  displayOption,
+  locked = false,
 }: {
   label: string;
   plural: string;
@@ -103,22 +262,30 @@ function MultiSelectFilter<T extends string>({
   options: T[];
   selected: T[];
   onChange: (values: T[]) => void;
+  emptySelectionLabel?: string;
+  displayOption?: (value: T) => string;
+  locked?: boolean;
 }) {
   const optionsId = useId();
+  const optionLabel =
+    displayOption ?? ((value: T) => value);
   const [optionQuery, setOptionQuery] = useState("");
   const [activeOptionIndex, setActiveOptionIndex] = useState(-1);
-  const toggle = (option: T) => onChange(
-    selected.includes(option)
-      ? selected.filter((value) => value !== option)
-      : [...selected, option],
-  );
+  const toggle = (option: T) => {
+    if (locked) return;
+    onChange(
+      selected.includes(option)
+        ? selected.filter((value) => value !== option)
+        : [...selected, option],
+    );
+  };
   const selectionLabel = selected.length === 0
-    ? allLabel
+    ? emptySelectionLabel ?? allLabel
     : selected.length === 1
-      ? selected[0]
+      ? optionLabel(selected[0])
       : `${selected.length} ${plural}`;
   const visibleOptions = options.filter((option) =>
-    option.toLocaleLowerCase("es").includes(optionQuery.trim().toLocaleLowerCase("es")),
+    optionLabel(option).toLocaleLowerCase("es").includes(optionQuery.trim().toLocaleLowerCase("es")),
   );
   const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
 
@@ -185,7 +352,7 @@ function MultiSelectFilter<T extends string>({
         <Search aria-hidden="true" />
         <input value={optionQuery} onChange={(event) => { setOptionQuery(event.target.value); setActiveOptionIndex(0); }} onKeyDown={handleSearchKeyDown} role="combobox" aria-autocomplete="list" aria-controls={optionsId} aria-expanded="true" placeholder={`Buscar ${label.toLocaleLowerCase("es")}`} aria-label={`Buscar ${label.toLocaleLowerCase("es")}`} />
       </div>
-      <button type="button" className={selected.length === 0 ? "active" : ""} onClick={() => onChange([])}>{allLabel}</button>
+      {!locked && <button type="button" className={selected.length === 0 ? "active" : ""} onClick={() => onChange([])}>{emptySelectionLabel ?? allLabel}</button>}
       
       {visibleOptions.map((option, index) => <label
         key={option}
@@ -194,8 +361,8 @@ function MultiSelectFilter<T extends string>({
         onMouseEnter={() => setActiveOptionIndex(index)}
       >
 
-        <input type="checkbox" checked={selected.includes(option)} onChange={() => toggle(option)} />
-        {option}
+        <input type="checkbox" checked={selected.includes(option)} disabled={locked} onChange={() => toggle(option)} />
+        {optionLabel(option)}
       </label>)}
       {visibleOptions.length === 0 && <small className="sales-margin-option-empty">Sin coincidencias</small>}
     </div>
@@ -215,7 +382,9 @@ const addMetric = (target: ScenarioMetrics, scenario: Scenario, metric: Metric) 
 const sumMetrics = (rows: DisplayRow[]): ScenarioMetrics => {
   const result: ScenarioMetrics = {};
   for (const row of rows) {
-    for (const { key } of scenarios) addMetric(result, key, row.metrics[key] ?? zeroMetric());
+    for (const [scenario, metric] of Object.entries(row.metrics)) {
+      if (metric) addMetric(result, scenario, metric);
+    }
   }
   return result;
 };
@@ -228,7 +397,7 @@ const groupedRows = (
 ): DisplayRow[] => {
   const grouped = new Map<string, DisplayRow>();
   for (const row of rows) {
-    if (!scenarios.some(({ key }) => key === row.scenario)) continue;
+    if (!validReportScenario(row.scenario)) continue;
     const primary = primaryOf(row);
     const secondary = secondaryOf(row);
     const tertiary = tertiaryOf(row);
@@ -261,11 +430,35 @@ const indexRows = (rows: ApiRow[], keyOf: (row: ApiRow) => string) => {
   return index;
 };
 
-const buildDisplayRows = (
+export const sortChainLabels = (
   rows: ApiRow[],
-  view: View,
+  labels: readonly string[],
+  sort: ChainSort,
+  dimension: "chain" | "brand",
+) => [...labels].sort((left, right) => {
+  if (sort.key === dimension) {
+    const comparison = left.localeCompare(right, "es");
+    return sort.direction === "asc" ? comparison : -comparison;
+  }
+  if (/^20\d{2}(?:PS|[RPEM])?$/.test(sort.key)) {
+    const total = (label: string) => rows.reduce((sum, row) =>
+      (dimension === "chain" ? row.chain : row.brand) === label && row.scenario === sort.key
+        ? sum + (Number(row.sales) || 0)
+        : sum, 0);
+    const comparison = total(left) - total(right);
+    if (comparison !== 0) return sort.direction === "asc" ? comparison : -comparison;
+  }
+  return left.localeCompare(right, "es");
+});
+
+export const buildDisplayRows = (
+  rows: ApiRow[],
+  view: SalesMarginView,
   quarterFilter: QuarterFilter = "ANUAL",
   selectedMonths: number[] = allMonths,
+  showConsolidated = true,
+  visibleChains?: readonly string[],
+  chainSort: ChainSort = { key: "chain", direction: "asc" },
 ): DisplayRow[] => {
   if (rows.length === 0) return [];
 
@@ -280,71 +473,134 @@ const buildDisplayRows = (
       primary: string,
       secondary = "",
       periodLevel: "primary" | "secondary" | "tertiary" = "secondary",
+      total = false,
     ): DisplayRow[] => {
       const totalMetrics: ScenarioMetrics = {};
       const metricsByMonth = new Map<number, ScenarioMetrics>();
       for (const row of sourceRows) {
-        if (!scenarios.some(({ key }) => key === row.scenario)) continue;
+        if (!validReportScenario(row.scenario)) continue;
+        if (!activeMonthSet.has(row.month)) continue;
         const scenario = row.scenario as Scenario;
         const metric = {
           sales: Number(row.sales) || 0,
           marginAmount: Number(row.marginAmount) || 0,
         };
         addMetric(totalMetrics, scenario, metric);
-        if (!activeMonthSet.has(row.month)) continue;
         const monthMetrics = metricsByMonth.get(row.month) ?? {};
         addMetric(monthMetrics, scenario, metric);
         metricsByMonth.set(row.month, monthMetrics);
       }
-      const rowForPeriod = (period: string, month: number | null, total = false): DisplayRow => ({
-        key: `${keyPrefix}\u0000${period}`,
+      const aggregateLabel = quarterFilter === "MES"
+        ? activeMonths.length === 1 ? monthLabels[activeMonths[0]] : `${activeMonths.length} MESES`
+        : quarterFilter;
+      const childMonths = view === "summary" || activeMonths.length > 1 ? activeMonths : [];
+      const parentKey = `${keyPrefix}\u0000aggregate-${quarterFilter}-${activeMonths.join("-")}`;
+      const rowForPeriod = (period: string, metrics: ScenarioMetrics, keySuffix: string): DisplayRow => ({
+        key: `${keyPrefix}\u0000${keySuffix}`,
         primary: periodLevel === "primary" ? period : primary,
         secondary: periodLevel === "secondary" ? period : secondary,
         tertiary: periodLevel === "tertiary" ? period : "",
-        metrics: month === null ? totalMetrics : metricsByMonth.get(month) ?? {},
-        total,
+        metrics,
       });
       return [
-        ...activeMonths.map((month) => rowForPeriod(monthLabels[month], month)),
-        rowForPeriod(periodLevel === "primary" ? `TOTAL ${quarterFilter}` : "TOTAL", null, true),
+        {
+          ...rowForPeriod(aggregateLabel, totalMetrics, `aggregate-${quarterFilter}-${activeMonths.join("-")}`),
+          key: parentKey,
+          total,
+          expandable: childMonths.length > 0,
+        },
+        ...childMonths.map((month) => ({
+          ...rowForPeriod(monthLabels[month], metricsByMonth.get(month) ?? {}, `month-${month}`),
+          parentKey,
+          depth: 1,
+        })),
       ];
     };
+    const rowForSelectedPeriod = (
+      sourceRows: ApiRow[],
+      keyPrefix: string,
+      primary: string,
+      secondary: string,
+      total = false,
+    ): DisplayRow => {
+      const aggregate = periodRows(sourceRows, keyPrefix, primary, secondary, "tertiary", total)[0];
+      return {
+        ...aggregate,
+        key: `${keyPrefix}\u0000${total ? "TOTAL" : "PERIOD"}`,
+        tertiary: "",
+        expandable: false,
+        parentKey: undefined,
+        depth: undefined,
+      };
+    };
+    const totalForSelectedPeriod = (
+      sourceRows: ApiRow[],
+      keyPrefix: string,
+      primary: string,
+      secondary: string,
+    ): DisplayRow => rowForSelectedPeriod(sourceRows, keyPrefix, primary, secondary, true);
     const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, "es"));
 
-    if (view === "summary") return periodRows(rows, quarterFilter, "", "", "primary");
+    if (view === "summary") {
+      const parent = periodRows(rows, quarterFilter, "", "", "primary", true)[0];
+      const children = periodRows(rows, quarterFilter, "", "", "primary").slice(1);
+      return [
+        ...children.map((row) => ({ ...row, parentKey: undefined, depth: undefined })),
+        { ...parent, key: `summary\u0000TOTAL-${quarterFilter}`, primary: `TOTAL ${quarterFilter}`, expandable: false },
+      ];
+    }
 
     if (view === "channel") return unique(rows.map((row) => row.business)).flatMap((business) =>
       periodRows(rows.filter((row) => row.business === business), `channel-${business}`, business),
     );
 
     if (view === "brand") {
-      const consolidated = periodRows(rows, "brand-consolidated", "CONSOLIDADO");
+      const consolidated = periodRows(rows, "brand-consolidated", "CONSOLIDADO", "", "secondary", true);
       const detail = unique(rows.map((row) => row.brand)).flatMap((brand) =>
         periodRows(rows.filter((row) => row.brand === brand), `brand-${brand}`, brand),
       );
-      return [...detail, ...consolidated];
+      return showConsolidated ? [...detail, ...consolidated] : detail;
     }
 
     if (view === "chainBrand") {
       const rowsByChain = indexRows(rows, (row) => row.chain);
-      const chains = unique([...rowsByChain.keys()]);
-      const consolidated = periodRows(rows, "chain-brand-consolidated", "CONSOLIDADO", "TODAS LAS CADENAS", "tertiary");
+      const chains = visibleChains
+        ? visibleChains.filter((chain) => rowsByChain.has(chain))
+        : sortChainLabels(rows, unique([...rowsByChain.keys()]), chainSort, "chain");
+      const consolidated = rowForSelectedPeriod(
+        rows,
+        "chain-brand-consolidated",
+        "CONSOLIDADO",
+        "TODAS",
+        true,
+      );
       const detail = chains.flatMap((chain) => {
         const chainRows = rowsByChain.get(chain) ?? [];
         const rowsByBrand = indexRows(chainRows, (row) => row.brand);
-        const brands = unique([...rowsByBrand.keys()]);
+        const brands = sortChainLabels(chainRows, unique([...rowsByBrand.keys()]), chainSort, "brand");
         return [
-          ...brands.flatMap((brand) => periodRows(
-            rowsByBrand.get(brand) ?? [],
-            `chain-brand-${chain}-${brand}`,
-            chain,
-            brand,
-            "tertiary",
-          )),
-          ...periodRows(chainRows, `chain-brand-${chain}-total`, chain, "TOTAL CADENA", "tertiary"),
+          ...brands.flatMap((brand) => brand === "OTRAS"
+            ? [{
+                ...periodRows(
+                  rowsByBrand.get(brand) ?? [],
+                  `chain-brand-${chain}-${brand}`,
+                  chain,
+                  brand,
+                  "tertiary",
+                )[0],
+                expandable: false,
+              }]
+            : periodRows(
+                rowsByBrand.get(brand) ?? [],
+                `chain-brand-${chain}-${brand}`,
+                chain,
+                brand,
+                "tertiary",
+              )),
+          rowForSelectedPeriod(chainRows, `chain-brand-${chain}-total`, chain, "TOTAL", true),
         ];
       });
-      return [...detail, ...consolidated];
+      return showConsolidated ? [...detail, consolidated] : detail;
     }
 
     const secondaryOf = view === "brandChannel" ? (row: ApiRow) => row.business : (row: ApiRow) => row.class;
@@ -355,15 +611,28 @@ const buildDisplayRows = (
     })).values()].sort((a, b) =>
       a.primary.localeCompare(b.primary, "es") || a.secondary.localeCompare(b.secondary, "es"),
     );
-    const consolidated = periodRows(rows, `${view}-consolidated`, "CONSOLIDADO", consolidatedLabel, "tertiary");
-    const detail = pairs.flatMap(({ primary, secondary }) => periodRows(
-      rows.filter((row) => row.brand === primary && secondaryOf(row) === secondary),
-      `${view}-${primary}-${secondary}`,
-      primary,
-      secondary,
-      "tertiary",
-    ));
-    return [...detail, ...consolidated];
+    const consolidated = totalForSelectedPeriod(rows, `${view}-consolidated`, "CONSOLIDADO", consolidatedLabel);
+    const brands = unique(pairs.map(({ primary }) => primary));
+    const detail = brands.flatMap((brand) => {
+      const brandPairs = pairs.filter(({ primary }) => primary === brand);
+      const channelsOrClasses = brandPairs.flatMap(({ secondary }) => periodRows(
+        rows.filter((row) => row.brand === brand && secondaryOf(row) === secondary),
+        `${view}-${brand}-${secondary}`,
+        brand,
+        secondary,
+        "tertiary",
+      ));
+      return [
+        ...channelsOrClasses,
+        totalForSelectedPeriod(
+          rows.filter((row) => row.brand === brand),
+          `${view}-${brand}-total`,
+          brand,
+          "TOTAL",
+        ),
+      ];
+    });
+    return showConsolidated ? [...detail, consolidated] : detail;
   }
 
   if (view === "summary") {
@@ -406,23 +675,31 @@ const buildDisplayRows = (
   if (view === "chainBrand") {
     const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
     const rowsByChain = indexRows(rows, (row) => row.chain);
-    const chains = unique([...rowsByChain.keys()]);
-    const consolidated = groupedRows(rows, () => "CONSOLIDADO", () => "TODAS LAS CADENAS")[0];
+    const chains = visibleChains
+      ? visibleChains.filter((chain) => rowsByChain.has(chain))
+      : sortChainLabels(rows, unique([...rowsByChain.keys()]), chainSort, "chain");
+    const consolidated = groupedRows(rows, () => "CONSOLIDADO", () => "TODAS")[0];
     const detail = chains.flatMap((chain) => {
       const chainRows = rowsByChain.get(chain) ?? [];
-      const chainTotal = groupedRows(chainRows, () => chain, () => "TOTAL CADENA")[0];
+      const chainTotal = groupedRows(chainRows, () => chain, () => "TOTAL")[0];
+      const brandOrder = sortChainLabels(
+        chainRows,
+        unique(chainRows.map((row) => row.brand)),
+        chainSort,
+        "brand",
+      );
+      const brandPosition = new Map(brandOrder.map((brand, index) => [brand, index]));
       const brands = groupedRows(chainRows, () => chain, (row) => row.brand).sort((a, b) =>
-        a.secondary.localeCompare(b.secondary, "es"),
+        (brandPosition.get(a.secondary) ?? 0) - (brandPosition.get(b.secondary) ?? 0),
       );
       return [
         ...brands,
         { ...chainTotal, key: `${chain}\u0000TOTAL`, total: true },
       ];
     });
-    return [
-      ...detail,
-      { ...consolidated, key: "chainBrand\u0000TOTAL", total: true },
-    ];
+    return showConsolidated
+      ? [...detail, { ...consolidated, key: "chainBrand\u0000TOTAL", total: true }]
+      : detail;
   }
 
   const detail = groupedRows(
@@ -432,13 +709,98 @@ const buildDisplayRows = (
   ).sort((a, b) =>
     a.primary.localeCompare(b.primary, "es") || a.secondary.localeCompare(b.secondary, "es"),
   );
+  if (view === "brandChannel" || view === "brandClass") {
+    const brands = [...new Set(detail.map((row) => row.primary))];
+    const rowsWithBrandTotals = brands.flatMap((brand) => {
+      const brandRows = detail.filter((row) => row.primary === brand);
+      return [
+        ...brandRows,
+        {
+          key: `${view}\u0000${brand}\u0000TOTAL`,
+          primary: brand,
+          secondary: "TOTAL",
+          tertiary: "",
+          metrics: sumMetrics(brandRows),
+          total: true,
+        },
+      ];
+    });
+    return [
+      ...rowsWithBrandTotals,
+      ...(showConsolidated
+        ? [{ key: `${view}\u0000TOTAL`, primary: "CONSOLIDADO", secondary: "", tertiary: "", metrics: sumMetrics(detail), total: true }]
+        : []),
+    ];
+  }
+  if (!showConsolidated && view === "brand") return detail;
   return [
     ...detail,
     { key: `${view}\u0000TOTAL`, primary: "CONSOLIDADO", secondary: "", tertiary: "", metrics: sumMetrics(detail), total: true },
   ];
 };
 
+export const chainBrandRowsForAccordion = (
+  rows: DisplayRow[],
+  expandedChains: ReadonlySet<string>,
+) => rows.filter((row) =>
+  row.primary === "CONSOLIDADO"
+  || expandedChains.has(row.primary)
+  || (row.total === true && row.secondary === "TOTAL" && !row.parentKey)
+);
+
+export const appendChainGroupedBrandDetails = (
+  rows: DisplayRow[],
+  sourceRows: ApiRow[],
+  expandedGroups: ReadonlySet<string>,
+  periodLabel = "",
+  periodMonths: readonly number[] = [],
+) => {
+  if (expandedGroups.size === 0) return rows;
+  const detailsByChain = new Map<string, DisplayRow[]>();
+  for (const chain of expandedGroups) {
+    const groupedSourceRows = sourceRows.filter((row) =>
+      row.chain === chain
+      && row.brand === "OTRAS"
+      && Boolean(row.originalBrand)
+      && row.originalBrand !== "OTRAS"
+    );
+    const rowsByOriginalBrand = indexRows(groupedSourceRows, (row) => row.originalBrand ?? row.brand);
+    const detailRows = uniqueLabels([...rowsByOriginalBrand.keys()]).flatMap((brand) => {
+      const brandRows = rowsByOriginalBrand.get(brand) ?? [];
+      const parentKey = `chain-brand-other-detail\u0000${chain}\u0000${brand}`;
+      const parent = groupedRows(brandRows, () => chain, () => brand)[0];
+      const expandableMonths = periodMonths.length > 1 ? periodMonths : [];
+      return [{
+        ...parent,
+        key: parentKey,
+        tertiary: periodLabel,
+        expandable: expandableMonths.length > 0,
+        depth: 1,
+      }, ...expandableMonths.map((month) => ({
+        key: `${parentKey}\u0000month-${month}`,
+        primary: chain,
+        secondary: brand,
+        tertiary: monthLabels[month],
+        metrics: groupedRows(
+          brandRows.filter((row) => row.month === month),
+          () => chain,
+        )[0]?.metrics ?? {},
+        parentKey,
+        depth: 2,
+      }))];
+    });
+    if (detailRows.length > 0) detailsByChain.set(chain, detailRows);
+  }
+  return rows.flatMap((row, index) => {
+    const next = rows[index + 1];
+    const isLastOtherRow = row.secondary === "OTRAS"
+      && (next?.primary !== row.primary || next.secondary !== "OTRAS");
+    return isLastOtherRow ? [row, ...(detailsByChain.get(row.primary) ?? [])] : [row];
+  });
+};
+
 const salesFormatter = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 0 });
+const groupedBrandSalesFormatter = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const percentFormatter = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const formatSales = (value: number) => Number.isFinite(value) ? salesFormatter.format(value) : "—";
@@ -458,50 +820,127 @@ const variationClass = (value: number | null) => value === null
 
 export default function SalesMargin({
   sessionScope,
+  initialView = "summary",
   refreshKey = 0,
   onRefreshComplete,
 }: {
   sessionScope: string;
+  initialView?: SalesMarginView;
   refreshKey?: number;
   onRefreshComplete?: () => void;
 }) {
   const [payload, setPayload] = useState<Payload | null>(() => getSalesMarginSnapshot(sessionScope));
-  const [view, setView] = useState<View>("summary");
+  const [view, setView] = useState<SalesMarginView>(initialView);
   const [brandFilter, setBrandFilter] = useState<string[]>([]);
   const [channelFilter, setChannelFilter] = useState<string[]>([]);
+  const [chainChannelFilter, setChainChannelFilter] = useState<string[]>([chainBusiness]);
   const [chainFilter, setChainFilter] = useState<string[]>([]);
   const [classFilter, setClassFilter] = useState<string[]>([]);
   const [yearFilter, setYearFilter] = useState<ScenarioLabel[] | null>(null);
   const [quarterFilter, setQuarterFilter] = useState<QuarterFilter>("ANUAL");
-  const [selectedMonths, setSelectedMonths] = useState<number[]>(allMonths);
+  const [selectedMonths, setSelectedMonths] = useState<number[]>([]);
+  const [expandedTemporalRows, setExpandedTemporalRows] = useState<Set<string>>(() => new Set());
+  const [expandedChains, setExpandedChains] = useState<Set<string>>(() => new Set());
+  const [expandedGroupedBrands, setExpandedGroupedBrands] = useState<Set<string>>(() => new Set());
+  const [chainSort, setChainSort] = useState<ChainSort>({ key: "chain", direction: "asc" });
+  const [chainPage, setChainPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [brandGlossaryOpen, setBrandGlossaryOpen] = useState(false);
+  const [brandGlossarySection, setBrandGlossarySection] = useState<"global" | "chain">("global");
   const handledRefreshKey = useRef(refreshKey);
-  const defaultYearFilter = useMemo(
-    () => (payload?.rows ?? []).some(({ scenario }) => scenario === "2028P" || scenario === "2028E")
-      ? nextDefaultYears
-      : currentDefaultYears,
-    [payload],
+  
+
+  const yearCatalog =
+    payload?.yearCatalog ?? EMPTY_YEAR_CATALOG;
+
+  const yearOptions = useMemo(
+    () => yearCatalog.length > 0
+      ? sortSalesMarginYears(
+          yearCatalog.map((item) => item.key)
+        )
+      : [...salesMarginYearOptions],
+    [yearCatalog],
   );
-  const effectiveYearFilter = yearFilter ?? defaultYearFilter;
-  const requestedYears = effectiveYearFilter.length === 0 ? yearOptions : effectiveYearFilter;
+
+  const defaultYearFilter = useMemo(
+    () => yearCatalog.length > 0
+      ? deriveDefaultScenarioYears(yearCatalog)
+      : currentDefaultYears,
+    [yearCatalog],
+  );
+
+  const labelForYear = useCallback(
+    (key: string) => displayScenarioLabel(key, yearCatalog),
+    [yearCatalog],
+  );
+
+  const scenarioDefinitions = useMemo(
+    () => yearOptions.map((key) => ({
+      key,
+      label: labelForYear(key),
+    })),
+    [yearOptions, labelForYear],
+  );
+
+  const effectiveYearFilter =
+    yearFilter ?? defaultYearFilter;
+
+  const requestedYears = effectiveYearFilter.length === 0
+    ? yearOptions
+    : effectiveYearFilter;
+
+
+
+  const includeChain = view === "chainBrand";
+  const activeChannelFilter = includeChain ? chainChannelFilter : channelFilter;
+  const hasActiveChainFilter = includeChain && chainFilter.length > 0;
+  const desiredChainMonths = useMemo(() => {
+    if (!includeChain || quarterFilter === "ANUAL") return null;
+    if (quarterFilter === "MES") return selectedMonths.length > 0 ? selectedMonths : null;
+    return quarterMonths[quarterFilter];
+  }, [includeChain, quarterFilter, selectedMonths]);
+  const desiredChainPeriodKey = desiredChainMonths?.length ? desiredChainMonths.join("-") : "annual";
+  const [chainRequest, setChainRequest] = useState<{ key: string; months: number[] | null }>({
+    key: "annual",
+    months: null,
+  });
+  useEffect(() => {
+    const next = {
+      key: desiredChainPeriodKey,
+      months: desiredChainMonths ? [...desiredChainMonths] : null,
+    };
+    const commit = () => setChainRequest((current) => current.key === next.key ? current : next);
+    if (!includeChain || quarterFilter !== "MES") {
+      commit();
+      return;
+    }
+    const timeout = window.setTimeout(commit, 250);
+    return () => window.clearTimeout(timeout);
+  }, [desiredChainMonths, desiredChainPeriodKey, includeChain, quarterFilter]);
+  const chainMonthsForRequest = includeChain ? chainRequest.months : null;
+  const payloadMatchesPeriod = !includeChain || payload?.chainPeriodKey === desiredChainPeriodKey;
+  const payloadRows = useMemo(
+    () => payloadMatchesPeriod ? payload?.rows ?? [] : [],
+    [payload, payloadMatchesPeriod],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      setPayload(await loadSalesMargin(sessionScope, true, requestedYears));
+      setPayload(await loadSalesMargin(sessionScope, true, requestedYears, includeChain, chainMonthsForRequest));
     } catch (loadError) {
       if (loadError instanceof SalesMarginRequestError && [401, 403].includes(loadError.status)) setPayload(null);
       setError(loadError instanceof Error ? loadError.message : "No fue posible cargar Venta & Margen.");
     } finally {
       setLoading(false);
     }
-  }, [requestedYears, sessionScope]);
+  }, [chainMonthsForRequest, includeChain, requestedYears, sessionScope]);
 
   useEffect(() => {
     let active = true;
-    void loadSalesMargin(sessionScope, false, requestedYears)
+    void loadSalesMargin(sessionScope, false, requestedYears, includeChain, chainMonthsForRequest)
       .then((body) => { if (active) setPayload(body); })
       .catch((loadError) => {
         if (active) {
@@ -511,7 +950,7 @@ export default function SalesMargin({
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [requestedYears, sessionScope]);
+  }, [chainMonthsForRequest, includeChain, requestedYears, sessionScope]);
 
   useEffect(() => {
     if (refreshKey === handledRefreshKey.current) return;
@@ -519,42 +958,159 @@ export default function SalesMargin({
     void load().finally(() => onRefreshComplete?.());
   }, [refreshKey, load, onRefreshComplete]);
 
-  const filterOptions = useMemo(() => {
-    const rows = payload?.rows ?? [];
-    const unique = (values: string[]) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
-    return {
-      brands: unique(rows.map((row) => row.brand)),
-      channels: unique(rows.map((row) => row.business)),
-      chains: unique(rows.map((row) => row.chain)),
-      classes: unique(rows.map((row) => row.class)),
+  useEffect(() => {
+    if (!brandGlossaryOpen) return;
+    const closeWithEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setBrandGlossaryOpen(false);
     };
-  }, [payload]);
-  const filteredSourceRows = useMemo(() => (payload?.rows ?? []).filter((row) =>
+    document.addEventListener("keydown", closeWithEscape);
+    return () => document.removeEventListener("keydown", closeWithEscape);
+  }, [brandGlossaryOpen]);
+
+  const filterOptions = useMemo(() => {
+    const rows = payloadRows;
+    const activeChains = view === "chainBrand" ? chainFilter : [];
+    return {
+      brands: salesMarginBrandsForFilters(rows, activeChannelFilter, classFilter, activeChains),
+      channels: includeChain
+        ? [chainBusiness]
+        : salesMarginChannelsForFilters(rows, brandFilter, classFilter, activeChains),
+      chains: salesMarginChainsForFilters(rows, brandFilter, activeChannelFilter, classFilter),
+      classes: salesMarginClassesForFilters(rows, brandFilter, activeChannelFilter, activeChains),
+    };
+  }, [activeChannelFilter, payloadRows, view, brandFilter, chainFilter, classFilter, includeChain]);
+  const changeFilter = (changed: SalesMarginFilterKey, values: string[]) => {
+    const rows = payloadRows;
+    const next = reconcileSalesMarginFilters(rows, {
+      brands: brandFilter,
+      channels: activeChannelFilter,
+      chains: view === "chainBrand" ? chainFilter : [],
+      classes: classFilter,
+      [changed]: includeChain && changed === "channels" ? [chainBusiness] : values,
+    }, changed);
+    setBrandFilter(next.brands);
+    if (includeChain) setChainChannelFilter([chainBusiness]);
+    else setChannelFilter(next.channels);
+    if (view === "chainBrand") setChainFilter(next.chains);
+    setClassFilter(next.classes);
+    setExpandedChains(new Set());
+    setExpandedGroupedBrands(new Set());
+    setChainPage(0);
+  };
+  const filteredSourceRows = useMemo(() => payloadRows.filter((row) =>
     (brandFilter.length === 0 || brandFilter.includes(row.brand))
-    && (channelFilter.length === 0 || channelFilter.includes(row.business))
+    && (includeChain
+      ? activeChannelFilter.includes(row.business)
+      : activeChannelFilter.length === 0 || activeChannelFilter.includes(row.business))
     && (view !== "chainBrand" || (Boolean(row.chain) && (chainFilter.length === 0 || chainFilter.includes(row.chain))))
     && (classFilter.length === 0 || classFilter.includes(row.class))
     && (quarterFilter === "ANUAL"
       || (quarterFilter === "MES" ? selectedMonths.includes(row.month) : row.quarter === quarterFilter))
-  ), [payload, view, brandFilter, channelFilter, chainFilter, classFilter, quarterFilter, selectedMonths]);
+  ), [payloadRows, view, brandFilter, activeChannelFilter, includeChain, chainFilter, classFilter, quarterFilter, selectedMonths]);
+  const chainNames = useMemo(() => view === "chainBrand"
+    ? sortChainLabels(
+        filteredSourceRows,
+        uniqueLabels(filteredSourceRows.map((row) => row.chain)),
+        chainSort,
+        "chain",
+      )
+    : [], [chainSort, filteredSourceRows, view]);
+  const chainPageCount = Math.max(1, Math.ceil(chainNames.length / chainPageSize));
+  const safeChainPage = Math.min(chainPage, chainPageCount - 1);
+  const chainPageStart = chainNames.length === 0 ? 0 : safeChainPage * chainPageSize + 1;
+  const chainPageEnd = Math.min((safeChainPage + 1) * chainPageSize, chainNames.length);
+  const visibleChainNames = useMemo(() => {
+    if (view !== "chainBrand") return undefined;
+    const firstChain = safeChainPage * chainPageSize;
+    return chainNames.slice(firstChain, firstChain + chainPageSize);
+  }, [chainNames, safeChainPage, view]);
   const allRows = useMemo(
-    () => buildDisplayRows(filteredSourceRows, view, quarterFilter, selectedMonths),
-    [filteredSourceRows, view, quarterFilter, selectedMonths],
+    () => buildDisplayRows(
+      filteredSourceRows,
+      view,
+      quarterFilter,
+      selectedMonths,
+      view === "chainBrand" ? chainFilter.length !== 1 : brandFilter.length !== 1,
+      visibleChainNames,
+      chainSort,
+    ),
+    [filteredSourceRows, view, quarterFilter, selectedMonths, brandFilter.length, chainFilter.length, visibleChainNames, chainSort],
   );
-  const visibleRows = allRows;
+  const accordionRows = useMemo(() => {
+    if (view !== "chainBrand") return allRows;
+    const groupedBrandPeriodLabel = quarterFilter === "ANUAL"
+      ? ""
+      : quarterFilter === "MES"
+        ? selectedMonths.length === 1
+          ? monthLabels[selectedMonths[0]]
+          : `${selectedMonths.length} MESES`
+        : quarterFilter;
+    const groupedBrandPeriodMonths = quarterFilter === "ANUAL"
+      ? []
+      : quarterFilter === "MES"
+        ? selectedMonths
+        : quarterMonths[quarterFilter];
+    return appendChainGroupedBrandDetails(
+      chainBrandRowsForAccordion(allRows, expandedChains),
+      filteredSourceRows,
+      expandedGroupedBrands,
+      groupedBrandPeriodLabel,
+      groupedBrandPeriodMonths,
+    );
+  }, [allRows, expandedChains, expandedGroupedBrands, filteredSourceRows, quarterFilter, selectedMonths, view]);
+  const visibleRows = useMemo(() => accordionRows.filter((row) =>
+    !row.parentKey || expandedTemporalRows.has(row.parentKey)
+  ), [accordionRows, expandedTemporalRows]);
+  const chainBrandCounts = useMemo(() => {
+    const brandsByChain = new Map<string, Set<string>>();
+    for (const row of filteredSourceRows) {
+      if (!row.chain) continue;
+      const brands = brandsByChain.get(row.chain) ?? new Set<string>();
+      brands.add(row.originalBrand || row.brand);
+      brandsByChain.set(row.chain, brands);
+    }
+    return new Map([...brandsByChain].map(([chain, brands]) => [chain, brands.size]));
+  }, [filteredSourceRows]);
+  const chainsWithGroupedBrandDetails = useMemo(() => new Set(
+    filteredSourceRows.flatMap((row) =>
+      row.brand === "OTRAS"
+      && Boolean(row.originalBrand)
+      && row.originalBrand !== "OTRAS"
+        ? [row.chain]
+        : []
+    ),
+  ), [filteredSourceRows]);
+
   const visibleScenarios = useMemo(
     () => effectiveYearFilter.length === 0
-      ? scenarios
-      : scenarios.filter(({ label }) => effectiveYearFilter.includes(label)),
-    [effectiveYearFilter],
+      ? scenarioDefinitions
+      : scenarioDefinitions.filter(({ key }) =>
+          effectiveYearFilter.includes(key)
+        ),
+    [effectiveYearFilter, scenarioDefinitions],
   );
+
   const visibleComparisons = useMemo(() => {
-    if (effectiveYearFilter.length === 0) return comparisons;
-    const visibleScenarioKeys = new Set(visibleScenarios.map(({ key }) => key));
-    return comparisons.filter(({ current, previous }) =>
-      visibleScenarioKeys.has(current) && visibleScenarioKeys.has(previous)
-    );
-  }, [effectiveYearFilter, visibleScenarios]);
+  const selectedKeys = new Set(
+    visibleScenarios.map(({ key }) => key)
+  );
+
+  return comparisons
+    .filter(({ current, previous }) =>
+      selectedKeys.has(current) &&
+      selectedKeys.has(previous)
+    )
+    .map(({ current, previous }) => ({
+      current,
+      previous,
+      label:
+        `${labelForYear(current).slice(2)}/` +
+        `${labelForYear(previous).slice(2)}`,
+    }));
+}, [visibleScenarios, labelForYear]);
+
+
+  
   const totalMetrics = useMemo(() => {
     const rows = groupedRows(filteredSourceRows, () => "TOTAL");
     return rows[0]?.metrics ?? {};
@@ -567,9 +1123,7 @@ export default function SalesMargin({
   const marginGrowth = margin2027 !== null && margin2026
     ? margin2027 / margin2026 - 1
     : null;
-  const refreshedAt = payload?.refreshedAt
-    ? new Intl.DateTimeFormat("es-CL", { dateStyle: "medium" }).format(new Date(`${payload.refreshedAt}T12:00:00`))
-    : "Sin fecha informada";
+  const refreshedAt = formatSourceUpdatedAt(payload?.refreshedAt);
   const hasMonthBreakdown = quarterFilter !== "ANUAL";
   const hasSecondary = view === "channel" || view === "chainBrand" || view === "brandChannel" || view === "brandClass" || (hasMonthBreakdown && view === "brand");
   const hasTertiary = hasMonthBreakdown && (view === "chainBrand" || view === "brandChannel" || view === "brandClass");
@@ -609,8 +1163,93 @@ export default function SalesMargin({
     ) span += 1;
     return span;
   };
+  const toggleTemporalRow = (key: string) => setExpandedTemporalRows((current) => {
+    const next = new Set(current);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    return next;
+  });
+  const toggleChain = (chain: string) => setExpandedChains((current) => {
+    const next = new Set(current);
+    if (next.has(chain)) next.delete(chain);
+    else next.add(chain);
+    return next;
+  });
+  const toggleGroupedBrands = (chain: string) => setExpandedGroupedBrands((current) => {
+    const next = new Set(current);
+    if (next.has(chain)) next.delete(chain);
+    else next.add(chain);
+    return next;
+  });
+  const changeChainSort = (key: ChainSortKey) => {
+    setChainSort((current) => current.key === key
+      ? { key, direction: current.direction === "asc" ? "desc" : "asc" }
+      : { key, direction: key === "chain" || key === "brand" ? "asc" : "desc" });
+    setChainPage(0);
+  };
+  const sortIcon = (key: ChainSortKey) => {
+    if (chainSort.key !== key) return ArrowUpDown;
+    return chainSort.direction === "asc" ? ArrowUp : ArrowDown;
+  };
+  const sortAria = (key: ChainSortKey): "none" | "ascending" | "descending" =>
+    chainSort.key !== key ? "none" : chainSort.direction === "asc" ? "ascending" : "descending";
+  const primaryCell = (row: DisplayRow) => {
+    if (view !== "chainBrand" || row.primary === "CONSOLIDADO") return row.primary;
+    const expanded = expandedChains.has(row.primary);
+    const brandCount = chainBrandCounts.get(row.primary) ?? 0;
+    const displayName = salesMarginChainDisplayName(row.primary);
+    return <button
+      type="button"
+      className="sales-margin-chain-toggle"
+      aria-expanded={expanded}
+      aria-label={`${expanded ? "Contraer" : "Expandir"} marcas de ${row.primary}`}
+      title={row.primary}
+      onClick={() => toggleChain(row.primary)}
+    >
+      {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+      <span className="sales-margin-chain-copy">
+        <span>{displayName}</span>
+        <small>{brandCount} {brandCount === 1 ? "marca" : "marcas"}</small>
+      </span>
+    </button>;
+  };
+  const temporalCell = (row: DisplayRow, value: string) => {
+    if (row.expandable) {
+      const expanded = expandedTemporalRows.has(row.key);
+      return <button
+        type="button"
+        className="sales-margin-drilldown-toggle"
+        aria-expanded={expanded}
+        onClick={() => toggleTemporalRow(row.key)}
+      >
+        {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+        <span>{value || "—"}</span>
+      </button>;
+    }
+    return <span className={row.depth ? "sales-margin-drilldown-label" : undefined}>{value || "—"}</span>;
+  };
+  const secondaryCell = (row: DisplayRow) => {
+    if (view === "chainBrand" && row.secondary === "OTRAS" && !row.parentKey) {
+      const hasDetails = chainsWithGroupedBrandDetails.has(row.primary);
+      if (hasDetails) {
+        const expanded = expandedGroupedBrands.has(row.primary);
+        return <button
+          type="button"
+          className="sales-margin-other-toggle"
+          aria-expanded={expanded}
+          onClick={() => toggleGroupedBrands(row.primary)}
+        >
+          {expanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+          <span>OTRAS</span>
+        </button>;
+      }
+    }
+    return hasMonthBreakdown && (view === "channel" || view === "brand")
+      ? temporalCell(row, row.secondary)
+      : row.secondary || "—";
+  };
   const activeFilterCount = brandFilter.length
-    + channelFilter.length
+    + (includeChain ? 0 : channelFilter.length)
     + (view === "chainBrand" ? chainFilter.length : 0)
     + classFilter.length
     + (yearFilter === null ? 0 : Math.max(yearFilter.length, 1))
@@ -619,17 +1258,27 @@ export default function SalesMargin({
     setLoading(true);
     setError("");
     setYearFilter(years);
+    setExpandedChains(new Set());
+    setExpandedGroupedBrands(new Set());
+    setChainPage(0);
   };
   const clearFilters = () => {
     setBrandFilter([]);
     setChannelFilter([]);
+    setChainChannelFilter([chainBusiness]);
     setChainFilter([]);
     setClassFilter([]);
     setYearFilter(null);
     setQuarterFilter("ANUAL");
-    setSelectedMonths(allMonths);
+    setSelectedMonths([]);
+    setExpandedTemporalRows(new Set());
+    setExpandedChains(new Set());
+    setExpandedGroupedBrands(new Set());
+    setChainPage(0);
   };
-  const initialLoading = loading && !payload;
+  const initialLoading = loading && (!payload || !payloadMatchesPeriod);
+  const chainGlossaryGroups = payload?.chainBrandGrouping?.chains ?? [];
+  const chainGlossaryBrandCount = chainGlossaryGroups.reduce((total, group) => total + group.brands.length, 0);
 
   return <section className="sales-margin-module">
     <header className="sales-margin-hero">
@@ -640,6 +1289,7 @@ export default function SalesMargin({
       </div>
       <aside className="sales-margin-hero-meta">
         <b>INFORME EN MM$</b>
+        <small>FUENTE · BIGQUERY</small>
         <small>ACTUALIZACIÓN FUENTE · {payload ? refreshedAt : "Consultando…"}</small>
       </aside>
     </header>
@@ -671,24 +1321,88 @@ export default function SalesMargin({
         <nav className="sales-margin-tabs" aria-label="Vistas de Venta y Margen">
           {visibleTabs.map((tab) => {
             const Icon = tab.icon;
-            return <button type="button" key={tab.id} className={view === tab.id ? "active" : ""} onClick={() => setView(tab.id)}>
+            return <button type="button" key={tab.id} className={view === tab.id ? "active" : ""} onClick={() => {
+              if (tab.id === "chainBrand" && (
+                payload?.chainPeriodKey !== "annual"
+                || !requestedYears.every((year) => payload?.chainYears?.includes(year))
+              )) setLoading(true);
+              setExpandedTemporalRows(new Set());
+              setExpandedChains(new Set());
+              setExpandedGroupedBrands(new Set());
+              setChainPage(0);
+              setView(tab.id);
+            }}>
               <Icon /><span>{tab.label}</span>
             </button>;
           })}
         </nav>
         <div className={`sales-margin-toolbar${view === "chainBrand" ? " with-chain-filter" : ""}`}>
           <div className="sales-margin-toolbar-title"><small>DETALLE DEL INFORME</small><h2>{visibleTabs.find((tab) => tab.id === view)?.label}</h2></div>
-          <MultiSelectFilter label="MARCA" plural="MARCAS" allLabel="TODAS" options={filterOptions.brands} selected={brandFilter} onChange={setBrandFilter} />
-          <MultiSelectFilter label="CANAL" plural="CANALES" allLabel="TODOS" options={filterOptions.channels} selected={channelFilter} onChange={setChannelFilter} />
-          {view === "chainBrand" && <MultiSelectFilter label="CADENA" plural="CADENAS" allLabel="TODAS" options={filterOptions.chains} selected={chainFilter} onChange={setChainFilter} />}
-          <MultiSelectFilter label="CLASE" plural="CLASES" allLabel="TODAS" options={filterOptions.classes} selected={classFilter} onChange={setClassFilter} />
-          <MultiSelectFilter label="AÑO" plural="AÑOS" allLabel="TODOS" options={yearOptions} selected={effectiveYearFilter} onChange={changeYearFilter} />
+          <MultiSelectFilter
+            label="MARCA"
+            plural="MARCAS"
+            allLabel="TODAS"
+            options={filterOptions.brands}
+            selected={brandFilter}
+            onChange={(values) => changeFilter("brands", values)}
+            emptySelectionLabel={dependentSelectionLabel(filterOptions.brands, "MARCAS", activeChannelFilter.length > 0 || hasActiveChainFilter || classFilter.length > 0)}
+          />
+          <MultiSelectFilter
+            label="CANAL"
+            plural="CANALES"
+            allLabel="TODOS"
+            options={filterOptions.channels}
+            selected={activeChannelFilter}
+            onChange={(values) => changeFilter("channels", values)}
+            emptySelectionLabel={includeChain ? chainBusiness : dependentSelectionLabel(filterOptions.channels, "CANALES", brandFilter.length > 0 || hasActiveChainFilter || classFilter.length > 0)}
+            locked={includeChain}
+          />
+          {view === "chainBrand" && <MultiSelectFilter
+            label="CADENA"
+            plural="CADENAS"
+            allLabel="TODAS"
+            options={filterOptions.chains}
+            selected={chainFilter}
+            onChange={(values) => changeFilter("chains", values)}
+            emptySelectionLabel={dependentSelectionLabel(filterOptions.chains, "CADENAS", brandFilter.length > 0 || activeChannelFilter.length > 0 || classFilter.length > 0)}
+          />}
+          <MultiSelectFilter
+            label="CLASE"
+            plural="CLASES"
+            allLabel="TODAS"
+            options={filterOptions.classes}
+            selected={classFilter}
+            onChange={(values) => changeFilter("classes", values)}
+            emptySelectionLabel={dependentSelectionLabel(filterOptions.classes, "CLASES", brandFilter.length > 0 || activeChannelFilter.length > 0 || hasActiveChainFilter)}
+          />
+          <MultiSelectFilter 
+            label="AÑO" 
+            plural="AÑOS" 
+            allLabel="TODOS" 
+            options={yearOptions} 
+            selected={effectiveYearFilter} 
+            onChange={changeYearFilter}
+            displayOption={labelForYear}/>
           <MonthPeriodFilter
             period={quarterFilter}
-            onPeriodChange={setQuarterFilter}
+            onPeriodChange={(period) => {
+              setExpandedTemporalRows(new Set());
+              setExpandedChains(new Set());
+              setExpandedGroupedBrands(new Set());
+              if (includeChain) setLoading(true);
+              setChainPage(0);
+              setQuarterFilter(period);
+            }}
             months={monthOptions}
             selectedMonths={selectedMonths}
-            onSelectedMonthsChange={setSelectedMonths}
+            onSelectedMonthsChange={(months) => {
+              setExpandedTemporalRows(new Set());
+              setExpandedChains(new Set());
+              setExpandedGroupedBrands(new Set());
+              if (includeChain) setLoading(true);
+              setChainPage(0);
+              setSelectedMonths(months);
+            }}
             ariaLabel="Período de Venta y Margen"
             className="sales-margin-quarter-filter"
           />
@@ -705,15 +1419,38 @@ export default function SalesMargin({
             >
               <thead>
                 <tr>
-                  <th rowSpan={2}>{primaryLabel}</th>
-                  {hasSecondary && <th rowSpan={2} className={hasMonthBreakdown && (view === "channel" || view === "brand") ? "period-dimension" : ""}>{secondaryLabel}</th>}
+                  <th rowSpan={2} aria-sort={view === "chainBrand" ? sortAria("chain") : undefined}>
+                    {view === "chainBrand" ? (() => {
+                      const SortIcon = sortIcon("chain");
+                      return <button type="button" className="sales-margin-sort-button dimension-sort" onClick={() => changeChainSort("chain")}>
+                        <span>{primaryLabel}</span><SortIcon aria-hidden="true" />
+                      </button>;
+                    })() : primaryLabel}
+                  </th>
+                  {hasSecondary && <th
+                    rowSpan={2}
+                    aria-sort={view === "chainBrand" ? sortAria("brand") : undefined}
+                    className={hasMonthBreakdown && (view === "channel" || view === "brand") ? "period-dimension" : ""}
+                  >{view === "chainBrand" ? (() => {
+                    const SortIcon = sortIcon("brand");
+                    return <button type="button" className="sales-margin-sort-button dimension-sort" onClick={() => changeChainSort("brand")}>
+                      <span>{secondaryLabel}</span><SortIcon aria-hidden="true" />
+                    </button>;
+                  })() : secondaryLabel}</th>}
                   {hasTertiary && <th rowSpan={2} className="period-dimension">Período</th>}
                   {visibleScenarios.map(({ key, label }) => <th key={key} colSpan={2} className={`scenario scenario-${key.replace("_", "-")}`}>{label}</th>)}
                   {visibleComparisons.map((item) => <th key={item.label} rowSpan={2} className="comparison">{item.label}<small>Var. venta</small></th>)}
                 </tr>
                 <tr>
                   {visibleScenarios.flatMap(({ key }) => [
-                    <th key={`${key}-sales`} className="subhead">Ventas</th>,
+                    <th key={`${key}-sales`} className="subhead" aria-sort={view === "chainBrand" ? sortAria(key) : undefined}>
+                      {view === "chainBrand" ? (() => {
+                        const SortIcon = sortIcon(key);
+                        return <button type="button" className="sales-margin-sort-button" onClick={() => changeChainSort(key)}>
+                          <span>Ventas</span><SortIcon aria-hidden="true" />
+                        </button>;
+                      })() : "Ventas"}
+                    </th>,
                     <th key={`${key}-margin`} className="subhead">Mg %</th>,
                   ])}
                 </tr>
@@ -726,10 +1463,33 @@ export default function SalesMargin({
                 {visibleRows.map((row, index) => {
                   const rowSpan = primaryRowSpan(index);
                   const secondarySpan = secondaryRowSpan(index);
-                  return <tr key={row.key} className={row.total ? "total" : ""}>
-                  {rowSpan > 0 && <th scope={mergePrimaryCells ? "rowgroup" : "row"} rowSpan={rowSpan}>{row.primary}</th>}
-                  {hasSecondary && secondarySpan > 0 && <td rowSpan={secondarySpan} className={`dimension${hasMonthBreakdown && (view === "channel" || view === "brand") ? " period-dimension" : ""}`}>{row.secondary || "—"}</td>}
-                  {hasTertiary && <td className="dimension period-dimension">{row.tertiary || "—"}</td>}
+                  const isChainRow = view === "chainBrand" && row.primary !== "CONSOLIDADO";
+                  const isExpandedChain = isChainRow && expandedChains.has(row.primary);
+                  const isChainTotal = isChainRow && row.total === true && row.secondary === "TOTAL";
+                  const isGroupedBrandDetail = row.key.startsWith("chain-brand-other-detail");
+                  const highlightTotal = row.total === true && (
+                    view !== "chainBrand"
+                    || row.primary === "CONSOLIDADO"
+                    || (isChainTotal && isExpandedChain)
+                  );
+                  const rowClassName = [
+                    highlightTotal ? "total" : "",
+                    isChainTotal ? "chain-total" : "",
+                    isChainTotal && isExpandedChain ? "is-expanded" : "",
+                    isGroupedBrandDetail ? "grouped-brand-child" : "",
+                    row.expandable ? "temporal-parent" : "",
+                    row.depth ? "temporal-child" : "",
+                  ].filter(Boolean).join(" ");
+                  return <tr key={row.key} className={rowClassName}>
+                  {rowSpan > 0 && <th
+                    scope={mergePrimaryCells ? "rowgroup" : "row"}
+                    rowSpan={rowSpan}
+                    className={isChainRow ? `sales-margin-chain-cell${isExpandedChain ? " is-expanded" : ""}` : undefined}
+                  >{primaryCell(row)}</th>}
+                  {hasSecondary && secondarySpan > 0 && <td rowSpan={secondarySpan} className={`dimension${hasMonthBreakdown && (view === "channel" || view === "brand") ? " period-dimension" : ""}`}>
+                    {secondaryCell(row)}
+                  </td>}
+                  {hasTertiary && <td className="dimension period-dimension">{temporalCell(row, row.tertiary)}</td>}
                   {visibleScenarios.flatMap(({ key }) => {
                     const metric = row.metrics[key];
                     return [
@@ -747,12 +1507,131 @@ export default function SalesMargin({
               </tbody>
             </table>
         </div>
+        {view === "chainBrand" && chainPageCount > 1 && <nav className="sales-margin-chain-pagination" aria-label="Paginación de cadenas">
+          <span>Cadenas {chainPageStart}–{chainPageEnd} de {chainNames.length}</span>
+          <div>
+            <button type="button" onClick={() => setChainPage(Math.max(0, safeChainPage - 1))} disabled={safeChainPage === 0}>Anterior</button>
+            <b>{safeChainPage + 1} / {chainPageCount}</b>
+            <button type="button" onClick={() => setChainPage(Math.min(chainPageCount - 1, safeChainPage + 1))} disabled={safeChainPage >= chainPageCount - 1}>Siguiente</button>
+          </div>
+        </nav>}
         {!loading && !error && payload && visibleRows.length === 0 && <div className="sales-margin-empty">No hay registros que coincidan con la búsqueda.</div>}
         <footer>
           <span><b>FUENTE</b> {payload?.source ?? "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CONSOLIDADA_TOOLBOX_CL"}</span>
+          <button
+            type="button"
+            className="sales-margin-brand-glossary-trigger"
+            onClick={() => {
+              setBrandGlossarySection(view === "chainBrand" ? "chain" : "global");
+              setBrandGlossaryOpen(true);
+            }}
+            disabled={!payload}
+            aria-haspopup="dialog"
+          >
+            <BookOpen aria-hidden="true" />
+            OTRAS · {payload?.brandGrouping.brands.length ?? 0} MARCAS
+          </button>
           <span>Referencia funcional: {payload?.sourceSheet}</span>
         </footer>
       </div>
+
+      {brandGlossaryOpen && payload && <div
+        className="sales-margin-brand-glossary-backdrop"
+        role="presentation"
+        onMouseDown={() => setBrandGlossaryOpen(false)}
+      >
+        <section
+          className="sales-margin-brand-glossary"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sales-margin-brand-glossary-title"
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <header>
+            <div className="sales-margin-brand-glossary-heading">
+              <i><BookOpen aria-hidden="true" /></i>
+              <div>
+                <small>GLOSARIO DE AGRUPACIÓN</small>
+                <h2 id="sales-margin-brand-glossary-title">Composición de “OTRAS”</h2>
+              </div>
+            </div>
+            <button type="button" onClick={() => setBrandGlossaryOpen(false)} aria-label="Cerrar glosario"><X /></button>
+          </header>
+          <div className="sales-margin-brand-glossary-body">
+            <p className="sales-margin-brand-glossary-intro">
+              Consulta las marcas con ventas acumuladas inferiores a <b>MM${payload.brandGrouping.thresholdMm}</b>
+              {payload.brandGrouping.window.length > 0 && <> en la ventana <b>{payload.brandGrouping.window.join(" · ")}</b></>}.
+            </p>
+            <nav className="sales-margin-brand-glossary-tabs" role="tablist" aria-label="Nivel de agrupación">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={brandGlossarySection === "global"}
+                className={brandGlossarySection === "global" ? "active" : ""}
+                onClick={() => setBrandGlossarySection("global")}
+              >
+                <Layers3 aria-hidden="true" />
+                <span>Vista general<small>Agrupación transversal</small></span>
+                <b>{payload.brandGrouping.brands.length}</b>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={brandGlossarySection === "chain"}
+                className={brandGlossarySection === "chain" ? "active" : ""}
+                onClick={() => setBrandGlossarySection("chain")}
+              >
+                <Store aria-hidden="true" />
+                <span>Por cadena<small>Composición específica</small></span>
+                <b>{chainGlossaryGroups.length}</b>
+              </button>
+            </nav>
+
+            {brandGlossarySection === "global" ? <>
+              <div className="sales-margin-brand-glossary-summary">
+                <span>Marcas agrupadas globalmente<small>Conservan sus ventas dentro de OTRAS</small></span>
+                <strong>{payload.brandGrouping.brands.length}</strong>
+              </div>
+              <div className="sales-margin-brand-glossary-list" role="list" aria-label="Marcas agrupadas globalmente como OTRAS">
+                {payload.brandGrouping.brands.map((brand) => <div key={brand.name} role="listitem">
+                  <span>{brand.name}</span>
+                  <strong>{groupedBrandSalesFormatter.format(brand.totalSalesMm)} MM$</strong>
+                </div>)}
+                {payload.brandGrouping.brands.length === 0 && <p>No hay marcas agrupadas para la ventana vigente.</p>}
+              </div>
+            </> : <>
+              <div className="sales-margin-brand-glossary-summary">
+                <span>Cadenas con agrupación<small>{chainGlossaryBrandCount} relaciones marca–cadena bajo el umbral</small></span>
+                <strong>{chainGlossaryGroups.length}</strong>
+              </div>
+              <div className="sales-margin-brand-glossary-chains" aria-label="Marcas agrupadas como OTRAS por cadena">
+                {chainGlossaryGroups.map((group) => {
+                  const groupedSales = group.brands.reduce((total, brand) => total + brand.totalSalesMm, 0);
+                  return <details key={group.chain}>
+                    <summary title={group.chain}>
+                      <Store aria-hidden="true" />
+                      <span><b>{salesMarginChainDisplayName(group.chain)}</b><small>{group.brands.length} {group.brands.length === 1 ? "marca agrupada" : "marcas agrupadas"}</small></span>
+                      <strong>{groupedBrandSalesFormatter.format(groupedSales)} MM$</strong>
+                      <ChevronDown aria-hidden="true" />
+                    </summary>
+                    <div role="list" aria-label={`Marcas agrupadas en ${group.chain}`}>
+                      {group.brands.map((brand) => <div key={brand.name} role="listitem">
+                        <span>{brand.name}</span>
+                        <strong>{groupedBrandSalesFormatter.format(brand.totalSalesMm)} MM$</strong>
+                      </div>)}
+                    </div>
+                  </details>;
+                })}
+                {chainGlossaryGroups.length === 0 && <p>No hay agrupaciones por cadena para la ventana vigente.</p>}
+              </div>
+            </>}
+          </div>
+          <footer>
+            <small>Los montos corresponden a la ventana usada para aplicar la regla de agrupación.</small>
+            <button type="button" onClick={() => setBrandGlossaryOpen(false)}>Cerrar</button>
+          </footer>
+        </section>
+      </div>}
     </>
   </section>;
 }

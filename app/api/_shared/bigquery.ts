@@ -54,6 +54,14 @@ export const validatedTablePath = (table: string) => {
   if (!/^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_]+\.[a-zA-Z0-9_]+$/.test(table)) throw new Error("Invalid BigQuery table identifier.");
   return table;
 };
+
+export const tableLastModifiedExpression = (table: string) => {
+  const [projectId, datasetId, tableId] = validatedTablePath(table).split(".");
+  return `(SELECT FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%E3SZ', TIMESTAMP_MILLIS(last_modified_time), 'UTC')
+    FROM \`${projectId}.${datasetId}.__TABLES__\`
+    WHERE table_id='${tableId}')`;
+};
+
 export const tablePath = () => validatedTablePath(process.env.BIGQUERY_TABLE || defaultTable);
 
 const configuredProjectId = () => process.env.BIGQUERY_PROJECT_ID || splitTable(tablePath()).projectId;
@@ -177,11 +185,7 @@ const serviceAccountAccessToken = async ({ clientEmail, privateKey }: { clientEm
   const header = { alg: "RS256", typ: "JWT" };
   const claim = {
     iss: clientEmail,
-    scope: [
-      "https://www.googleapis.com/auth/bigquery",
-      "https://www.googleapis.com/auth/spreadsheets.readonly",
-      "https://www.googleapis.com/auth/drive.readonly",
-    ].join(" "),
+    scope: "https://www.googleapis.com/auth/bigquery",
     aud: "https://oauth2.googleapis.com/token",
     exp: now + 3600,
     iat: now,
@@ -258,11 +262,7 @@ export const googleAccessToken = async (preferAdc = false) => {
     // Use the attached service account / Workload Identity, never serialized user ADC.
     productionAuth ??= new GoogleAuth({
       projectId: configuredProjectId(),
-      scopes: [
-        "https://www.googleapis.com/auth/cloud-platform",
-        "https://www.googleapis.com/auth/spreadsheets.readonly",
-        "https://www.googleapis.com/auth/drive.readonly",
-      ],
+      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
     });
     const token = await productionAuth.getAccessToken();
     if (!token) throw new Error("Cloud credentials unavailable.");

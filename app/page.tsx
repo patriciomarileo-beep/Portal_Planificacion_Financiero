@@ -38,18 +38,22 @@ import {
   RefreshCw,
   Save,
   Search,
+  ShieldAlert,
   Store,
   Waves,
   Users,
+  X,
 } from "lucide-react";
 import { parseMarketIndicators, indicatorDateLabel, type MarketIndicator } from "./market/indicator-data";
 import type { DollarHistoryPayload } from "./market/dollar-history-data";
-import type { BaseRow } from "./base-consolidada";
+import type { BaseRow } from "./base-consolidada-types";
 import { PrivateDataContext, usePrivateData, type PrivateData } from "./private-data-context";
 import { storeClassification, type StoreClassification } from "./store-classification";
 import { canAccessMenu, type PortalMenu } from "./menu-access";
 import { clearSalesMarginData, loadSalesMargin } from "./sales-margin/sales-margin-data";
+import type { SalesMarginView } from "./sales-margin/SalesMargin";
 import MonthPeriodFilter, { type MonthPeriod } from "./components/MonthPeriodFilter";
+import { formatSourceUpdatedAt } from "./source-updated-at";
 const reportLoading = () => <div className="portal-data-status" role="status"><RefreshCw className="spin" /><p>Cargando informe…</p></div>;
 const NationalBenchmark = dynamic(() => import("./market/NationalBenchmark"), { loading: reportLoading });
 const InternationalBenchmark = dynamic(() => import("./market/InternationalBenchmark"), { loading: reportLoading });
@@ -163,13 +167,26 @@ const monthOrder = [
   "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
   "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE",
 ];
-const monthPeriodOptions = monthOrder.map((month) => ({ value: month, label: month }));
+const monthNames = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
+const monthPeriodOptions = monthOrder.map((month, index) => ({ value: month, label: monthNames[index] }));
 const monthShort: Record<string, string> = {
   ENERO: "Ene", FEBRERO: "Feb", MARZO: "Mar", ABRIL: "Abr",
   MAYO: "May", JUNIO: "Jun", JULIO: "Jul", AGOSTO: "Ago",
   SEPTIEMBRE: "Sep", OCTUBRE: "Oct", NOVIEMBRE: "Nov", DICIEMBRE: "Dic",
 };
 const portalGroups: { id: PortalMenu; label: string; description: string; icon: typeof BarChart3; items: PortalSection[] }[] = [
+  {
+    id: "forbox",
+    label: "Forbox",
+    description: "Planificación financiera, carga de bases y herramientas operativas del área.",
+    icon: PackageCheck,
+    items: [
+      { id: "forbox", label: "Forbox" },
+    ],
+  },
   {
     id: "forecast",
     label: "Rentabilidad Forecast",
@@ -224,9 +241,18 @@ const portalGroups: { id: PortalMenu; label: string; description: string; icon: 
       { id: "kpi-consolidado", label: "KPI Consolidado" },
     ],
   },
+  {
+    id: "risk-matrix",
+    label: "Matriz Riesgo",
+    description: "Evaluación y seguimiento de los riesgos financieros y operacionales.",
+    icon: ShieldAlert,
+    items: [
+      { id: "risk-matrix", label: "Matriz Riesgo" },
+    ],
+  },
 ];
 const menuForSection = (section: string): PortalMenu | undefined => {
-  if (section === "home" || section === "sales-margin" || section === "toolbox" || section === "users") return section;
+  if (section === "home" || section === "sales-margin" || section === "users") return section;
   return portalGroups.find(group => group.items.some(item => item.id === section))?.id;
 };
 const hiddenUserColumns = new Set([
@@ -433,7 +459,7 @@ function Executive({
   const [chainMetric, setChainMetric] = useState<keyof Metric | "marginPct">("utility");
   const [period, setPeriod] = useState<ReportPeriod>("ANUAL");
   const [classification, setClassification] = useState<ClassificationFilter>("TOTAL");
-  const [selectedMonths, setSelectedMonths] = useState<string[]>(monthOrder);
+  const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
 
   const displayedYears: Year[] = period === "ANUAL" && classification === "TOTAL" ? years : [2026, 2027];
   const activeMonths = period === "ANUAL"
@@ -914,8 +940,7 @@ function M2Analysis({ selection }: { selection: StoreRow[] }) {
   const { storeM2, catM2SnapshotStores, catM2SnapshotTotals } = usePrivateData();
   const [m2Year, setM2Year] = useState<Year>(2027);
   const [m2Period, setM2Period] = useState<ReportPeriod>("ANUAL");
-  const [m2Months, setM2Months] = useState<string[]>(monthOrder);
-  const m2MonthFilterRef = useRef<HTMLDetailsElement>(null);
+  const [m2Months, setM2Months] = useState<string[]>([]);
 
   const activeM2Months = m2Period === "ANUAL" ? [] : m2Period === "MES" ? m2Months : quarterMonths[m2Period];
   const m2PeriodLabel = m2Period === "ANUAL"
@@ -931,12 +956,6 @@ function M2Analysis({ selection }: { selection: StoreRow[] }) {
   const selectM2Period = (period: ReportPeriod) => {
     setM2Period(period);
     if (period !== "ANUAL" && m2Year !== 2026 && m2Year !== 2027) setM2Year(2027);
-    if (period !== "MES") m2MonthFilterRef.current?.removeAttribute("open");
-  };
-  const toggleM2Month = (month: string) => {
-    setM2Period("MES");
-    if (m2Year !== 2026 && m2Year !== 2027) setM2Year(2027);
-    setM2Months((current) => current.includes(month) ? current.filter((item) => item !== month) : [...current, month]);
   };
   const m2ByCode = useMemo(() => new Map(storeM2.map((row) => [normalizeStoreKey(row.code), row])), [storeM2]);
   const m2ByName = useMemo(() => new Map(storeM2.map((row) => [normalizeStoreKey(row.name), row])), [storeM2]);
@@ -1036,7 +1055,7 @@ function M2Analysis({ selection }: { selection: StoreRow[] }) {
   );
   return (
     <>
-      <div className="title m2-title"><div><i>M2</i><span><h2>Productividad por metro cuadrado</h2><p>Venta, margen, arriendo y estructura completa del resultado normalizada por superficie</p></span></div><div className="title-actions m2-title-actions"><label className="year-select">AÑO<select value={m2Year} onChange={(e) => setM2Year(Number(e.target.value) as Year)}>{(m2Period === "ANUAL" ? years : ([2026, 2027] as Year[])).map((year) => <option key={year} value={year}>{yearLabel(year)}</option>)}</select><ChevronDown /></label><div className="quarter-filter" aria-label="Periodo del análisis M2">{(["ANUAL", "Q1", "Q2", "Q3", "Q4"] as Quarter[]).map((item) => <button key={item} className={m2Period === item ? "active" : ""} onClick={() => selectM2Period(item)}>{item}</button>)}<details data-dropdown name="portal-dropdown" className={`month-period-filter ${m2Period === "MES" ? "active" : ""}`} ref={m2MonthFilterRef}><summary onClick={() => selectM2Period("MES")}>MES</summary><div className="month-options"><div className="month-options-head"><b>{m2Months.length} MESES</b><button type="button" onClick={() => setM2Months(m2Months.length === monthOrder.length ? [] : monthOrder)}>{m2Months.length === monthOrder.length ? "LIMPIAR" : "TODOS"}</button></div>{monthOrder.map((month) => <label key={month}><input type="checkbox" checked={m2Months.includes(month)} onChange={() => toggleM2Month(month)} />{month}</label>)}</div></details></div><button className="export-button" onClick={exportM2} disabled={!matched.length}><Download /> EXPORTAR DETALLE EXCEL</button></div></div>
+      <div className="title m2-title"><div><i>M2</i><span><h2>Productividad por metro cuadrado</h2><p>Venta, margen, arriendo y estructura completa del resultado normalizada por superficie</p></span></div><div className="title-actions m2-title-actions"><label className="year-select">AÑO<select value={m2Year} onChange={(e) => setM2Year(Number(e.target.value) as Year)}>{(m2Period === "ANUAL" ? years : ([2026, 2027] as Year[])).map((year) => <option key={year} value={year}>{yearLabel(year)}</option>)}</select><ChevronDown /></label><MonthPeriodFilter period={m2Period} onPeriodChange={selectM2Period} months={monthPeriodOptions} selectedMonths={m2Months} onSelectedMonthsChange={setM2Months} ariaLabel="Periodo del análisis M2" /><button className="export-button" onClick={exportM2} disabled={!matched.length}><Download /> EXPORTAR DETALLE EXCEL</button></div></div>
       <section className="m2-kpis">
         <article><label>SUPERFICIE ANALIZADA</label><strong>{totalM2.toLocaleString("es-CL", { maximumFractionDigits: 1 })} m²</strong><span>{matched.length} tiendas con superficie</span></article>
         <article><label>VENTA / M²</label><strong>{m2Money(perM2(totals.sales, totalM2))}</strong><span>MM$ por m² · {m2PeriodLabel}</span></article>
@@ -1470,6 +1489,7 @@ function UsuariosAdmin() {
 function EconomicIndicators() {
   const [indicators, setIndicators] = useState<MarketIndicator[]>([]);
   const [indicatorError, setIndicatorError] = useState(false);
+  const [indicatorsLoading, setIndicatorsLoading] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1483,7 +1503,8 @@ function EconomicIndicators() {
         setIndicators(valid);
         setIndicatorError(valid.length < 4);
       })
-      .catch((error) => { if (error.name !== "AbortError") setIndicatorError(true); });
+      .catch((error) => { if (error.name !== "AbortError") setIndicatorError(true); })
+      .finally(() => setIndicatorsLoading(false));
     return () => controller.abort();
   }, []);
 
@@ -1493,6 +1514,13 @@ function EconomicIndicators() {
     petroleo: Waves,
     cobre: Activity,
   };
+  const indicatorDefinitions: { id: MarketIndicator["id"]; label: string; unit: string }[] = [
+    { id: "dolar", label: "Dólar observado", unit: "CLP" },
+    { id: "uf", label: "Unidad de Fomento", unit: "CLP" },
+    { id: "petroleo", label: "Petróleo Brent", unit: "USD/barril" },
+    { id: "cobre", label: "Libra de cobre", unit: "USD/lb" },
+  ];
+  const indicatorsById = new Map(indicators.map((indicator) => [indicator.id, indicator]));
   const numberFormat = (indicator: MarketIndicator) => new Intl.NumberFormat("es-CL", {
     minimumFractionDigits: indicator.id === "uf" ? 2 : 2,
     maximumFractionDigits: 2,
@@ -1506,10 +1534,17 @@ function EconomicIndicators() {
   };
 
   return <div className="economic-panel">
-    <div className="economic-panel-head"><div><small>PULSO ECONÓMICO</small><h2>Indicadores diarios</h2></div><span><i /> Datos actualizados</span></div>
+    <div className="economic-panel-head"><div><small>PULSO ECONÓMICO</small><h2>Indicadores diarios</h2></div><span className={indicatorError ? "partial" : ""}><i /> {indicatorError ? "Disponibilidad parcial" : "Datos actualizados"}</span></div>
     <div className="economic-grid">
-      {indicators.length ? [...indicators].sort((a, b) => ["dolar", "uf", "petroleo", "cobre"].indexOf(a.id) - ["dolar", "uf", "petroleo", "cobre"].indexOf(b.id)).map((indicator) => {
-        const Icon = icons[indicator.id];
+      {indicatorsLoading ? Array.from({ length: 4 }, (_, index) => <article className="economic-card loading" key={index}><span /><b /><i /></article>) : indicatorDefinitions.map((definition) => {
+        const indicator = indicatorsById.get(definition.id);
+        const Icon = icons[definition.id];
+        if (!indicator) return <article className="economic-card unavailable" key={definition.id}>
+          <div className="economic-card-title"><i><Icon /></i><span><b>{definition.label}</b><small>{definition.unit}</small></span></div>
+          <strong>Dato no disponible</strong>
+          <div className="economic-trend"><span>Sin conexión</span><small>con la fuente</small></div>
+          <time>Fuente temporalmente no disponible</time>
+        </article>;
         const hasTrend = indicator.history.length > 1;
         const direction = indicator.change > 0.001 ? "up" : indicator.change < -0.001 ? "down" : "flat";
         return <article className={`economic-card ${direction}`} key={indicator.id}>
@@ -1519,7 +1554,7 @@ function EconomicIndicators() {
           <svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true"><polyline points={chartPoints(indicator.history)} /></svg>
           <time dateTime={indicator.date}>{indicatorDateLabel(indicator.date)}</time>
         </article>;
-      }) : Array.from({ length: 4 }, (_, index) => <article className="economic-card loading" key={index}><span /><b /><i /></article>)}
+        })}
     </div>
     <div className="economic-source"><span>{indicatorError ? "Algunos indicadores no están disponibles temporalmente." : "Valores referenciales · última observación disponible"}</span><a href="https://www.bcentral.cl/es/areas/estadisticas" target="_blank" rel="noreferrer">BCCh</a><a href="https://fred.stlouisfed.org/series/DCOILBRENTEU" target="_blank" rel="noreferrer">FRED</a></div>
   </div>;
@@ -1651,7 +1686,7 @@ function LoginForm({ onLogin }: { onLogin: (user: AuthUser) => void | Promise<vo
       <section className="login-panel login-access-panel">
         <div className="brand login-brand"><img src="/forus.png" alt="Forus" /><b>PLANIFICACIÓN <span>FINANCIERA</span><small>Intelligence portal</small></b></div>
         <div className="login-copy">
-          <label>PORTAL FINANCIERO · ACCESO CORPORATIVO</label>
+          <label>ACCOUNTABILITY PORTAL · ACCESO CORPORATIVO</label>
           <h1>Del desempeño interno al pulso de la industria.</h1>
           <p>Rentabilidad, forecast y señales de la macroindustria para apoyar decisiones con una mirada integral.</p>
         </div>
@@ -1702,18 +1737,16 @@ function UserMenu({ user, onLogout }: { user: AuthUser; onLogout: () => Promise<
   </details>;
 }
 
-function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
-  authUser: AuthUser; onLogout: () => Promise<void>; reportsError: string; onRetryReports: () => void;
+function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshReports }: {
+  authUser: AuthUser;
+  onLogout: () => Promise<void>;
+  reportsError: string;
+  onRetryReports: () => void;
+  onRefreshReports: () => Promise<void>;
 }) {
   const privateData = useContext(PrivateDataContext);
   const baseSnapshotAt = privateData?.baseSnapshotAt ?? "";
-  const snapshotLabel = baseSnapshotAt
-    ? new Intl.DateTimeFormat("es-CL", {
-        timeZone: "America/Santiago",
-        dateStyle: "short",
-        timeStyle: "short",
-      }).format(new Date(baseSnapshotAt))
-    : "—";
+  const snapshotLabel = formatSourceUpdatedAt(baseSnapshotAt);
   const [view, setView] = useState<"annual" | "detail" | "m2" | "monitor" | "break-even" | "sensitivity">("annual");
   const [selectedChains, setSelectedChains] = useState<string[]>([]);
   const [query, setQuery] = useState("");
@@ -1722,6 +1755,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
   const [analysisMetric, setAnalysisMetric] = useState<ProfitMetric>("fourWalls");
   const [refreshing, setRefreshing] = useState(false);
   const [salesMarginRefreshKey, setSalesMarginRefreshKey] = useState(0);
+  const [salesMarginInitialView, setSalesMarginInitialView] = useState<SalesMarginView>("summary");
   const [profitabilityRefreshKey, setProfitabilityRefreshKey] = useState(0);
   const visiblePortalGroups = portalGroups.filter(group => canAccessMenu(authUser.role, group.id));
   const canViewHome = canAccessMenu(authUser.role, "home");
@@ -1730,7 +1764,6 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
   useEffect(() => {
     if (canViewSalesMargin) void loadSalesMargin(salesMarginScope).catch(() => { /* Retry when the report is opened. */ });
   }, [canViewSalesMargin, salesMarginScope]);
-  const canUseToolbox = canAccessMenu(authUser.role, "toolbox");
   const defaultSection = canViewHome ? "home" : visiblePortalGroups[0]?.items[0]?.id ?? "";
   const [requestedPortalSection, setPortalSection] = useState("home");
   const requestedMenu = menuForSection(requestedPortalSection);
@@ -1762,7 +1795,11 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
       setProfitabilityRefreshKey((current) => current + 1);
       return;
     }
-    window.setTimeout(() => window.location.reload(), 120);
+    if (blActive) {
+      void onRefreshReports().finally(() => setRefreshing(false));
+      return;
+    }
+    setRefreshing(false);
   };
   const completeSalesMarginRefresh = useCallback(() => setRefreshing(false), []);
   const completeProfitabilityRefresh = useCallback(() => setRefreshing(false), []);
@@ -1784,6 +1821,12 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
   const toggleChain = (chain: string) => setSelectedChains((current) =>
     current.includes(chain) ? current.filter((item) => item !== chain) : [...current, chain]
   );
+  const blActiveFilterCount = selectedChains.length + (query.trim() ? 1 : 0) + (fwBand ? 1 : 0);
+  const clearBlFilters = () => {
+    setSelectedChains([]);
+    setQuery("");
+    setFwBand(null);
+  };
 
   const canManageUsers = canAccessMenu(authUser.role, "users");
   const activeView = view;
@@ -1793,8 +1836,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
       ? { id: "sales-margin", label: "Venta & Margen", enabled: true }
     : portalSection === "users"
       ? { id: "users", label: "Usuarios", enabled: true }
-    : portalSection === "toolbox"
-      ? { id: "toolbox", label: "Toolbox AP", enabled: false }
+
     : portalGroups.flatMap((group) => group.items).find((item) => item.id === portalSection) ?? portalGroups[0].items[0];
   const selectedPortalGroup = portalGroups.find((group) => group.items.some((item) => item.id === portalSection)) ?? portalGroups[0];
   const openPortalSection = (groupId: string, itemId: string) => {
@@ -1804,19 +1846,78 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
       setOpenTopnavGroup(null);
     }
   };
+  const openSalesMargin = (targetView: SalesMarginView = "summary") => {
+    setSalesMarginInitialView(targetView);
+    setPortalSection("sales-margin");
+    setOpenTopnavGroup(null);
+    setMobileNavOpen(false);
+  };
 
   return (
     <div className="portal-shell microsoft-shell">
       <header className="portal-topbar">
         <button className="portal-brand" type="button" onClick={() => { setPortalSection(defaultSection); setOpenTopnavGroup(null); setMobileNavOpen(false); }} aria-label={canViewHome ? "Ir a la portada" : "Ir a Comex"}>
           <img src="/forus.png" alt="Forus" />
-          <span><b>Portal Financiero</b><small>Planificación · Forus</small></span>
+          <span><b>Accountability Portal</b><small>Planificación · Forus</small></span>
         </button>
         <button className="portal-mobile-toggle" type="button" onClick={() => { setMobileNavOpen((current) => !current); setOpenTopnavGroup(null); }} aria-expanded={mobileNavOpen} aria-label="Abrir menú"><Menu /></button>
         <nav className={`portal-topnav ${mobileNavOpen ? "open" : ""}`} aria-label="Informes financieros">
           {canViewHome && <button type="button" className={portalSection === "home" ? "active" : ""} onMouseEnter={() => setOpenTopnavGroup(null)} onClick={() => { setPortalSection("home"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}>Inicio</button>}
-          {canViewSalesMargin && <button type="button" className={portalSection === "sales-margin" ? "active" : ""} onMouseEnter={() => setOpenTopnavGroup(null)} onClick={() => { setPortalSection("sales-margin"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}>Venta & Margen</button>}
-          {canUseToolbox && <button type="button" className={`upcoming ${portalSection === "toolbox" ? "active" : ""}`} onMouseEnter={() => setOpenTopnavGroup(null)} onClick={() => { setPortalSection("toolbox"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><span>Toolbox AP</span><small>Próximamente</small></button>}
+          {canViewSalesMargin && <div
+            className={`portal-topnav-group sales-margin-topnav-group ${openTopnavGroup === "sales-margin" ? "open" : ""}`}
+            onMouseEnter={() => setOpenTopnavGroup("sales-margin")}
+            onMouseLeave={() => setOpenTopnavGroup((current) => current === "sales-margin" ? null : current)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setOpenTopnavGroup((current) => current === "sales-margin" ? null : current);
+              }
+            }}
+          >
+            <button
+              type="button"
+              className={portalSection === "sales-margin" ? "active" : ""}
+              aria-haspopup="true"
+              aria-expanded={openTopnavGroup === "sales-margin"}
+              onClick={() => setOpenTopnavGroup("sales-margin")}
+            >
+              <CircleDollarSign />
+              <span>Venta &amp; Margen</span>
+              <ChevronDown />
+            </button>
+
+            <div className="portal-mega-menu">
+              <div className="portal-mega-intro">
+                <CircleDollarSign />
+                <small>ÁREA</small>
+                <strong>Venta &amp; Margen</strong>
+                <p>Ventas, margen y variaciones por período, canal, marca y clase.</p>
+              </div>
+
+              <div className="portal-mega-links">
+                {([
+                  ["summary", "Consolidado"],
+                  ["channel", "Canal"],
+                  ["brand", "Marca"],
+                  ["brandChannel", "Marca × Canal"],
+                  ["brandClass", "Marca × Clase"],
+                  ["chainBrand", "Cadena × Marca"],
+                ] as [SalesMarginView, string][]).map(([targetView, label]) => (
+                  <button
+                    type="button"
+                    className="available"
+                    key={targetView}
+                    onClick={() => openSalesMargin(targetView)}
+                  >
+                    <span>
+                      <b>{label}</b>
+                      <small>Disponible</small>
+                    </span>
+                    <ChevronRight />
+                </button>
+                ))}
+              </div>
+            </div>
+          </div>}
           {visiblePortalGroups.map((group) => {
             const GroupIcon = group.icon;
             const groupOpen = openTopnavGroup === group.id;
@@ -1850,7 +1951,18 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
       </header>
       <main ref={workspaceRef} className="portal-workspace">
       <header className={`portal-reportbar ${portalSection === "home" ? "home" : ""}`}>
-        <div className="portal-context"><small>{portalSection === "home" ? "Portal Financiero" : portalSection === "users" ? "Administración" : portalSection === "toolbox" || portalSection === "sales-margin" ? "Planificación Financiera" : selectedPortalGroup.label}</small><b>{selectedPortalItem.label}</b></div>
+        <div className="portal-context">
+          <small>
+            {portalSection === "home"
+              ? "Accountability Portal"
+              : portalSection === "users"
+                ? "Administración"
+                : portalSection === "sales-margin"
+                  ? "Planificación Financiera"
+                  : selectedPortalGroup.label}
+          </small>
+          <b>{selectedPortalItem.label}</b>
+        </div>
         {blActive && <nav>
           <button className={activeView === "annual" ? "active" : ""} onClick={() => setView("annual")}>Comparativa anual</button>
           <button className={activeView === "detail" ? "active" : ""} onClick={() => setView("detail")}>Detalle tiendas</button>
@@ -1863,32 +1975,37 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
       </header>
       {portalSection === "home" ? <section className="portal-home-page">
         <div className="portal-home-heading">
-          <div className="portal-home-copy"><label>INTELIGENCIA FINANCIERA · 2027</label><h1>Decisiones más claras.<br /><em>Resultados más fuertes.</em></h1><p>Un punto de encuentro para explorar la rentabilidad, anticipar escenarios y convertir datos del negocio en acciones.</p><button type="button" onClick={() => { openPortalSection("forecast", "bl"); setView("break-even"); }}>Explora el Break-Even de las tiendas <ChevronRight /></button></div>
+          <div className="portal-home-copy"><label>INTELIGENCIA FINANCIERA · 2027</label><h1>Decisiones que avanzan.<br /><em>Resultados más fuertes.</em></h1><p>Un punto de encuentro para explorar la rentabilidad, anticipar escenarios y convertir datos del negocio en acciones.</p><button type="button" onClick={() => openSalesMargin("summary")}>Explora el objetivo 2027 <ChevronRight /></button></div>
           <EconomicIndicators />
         </div>
         <div className="portal-section-heading"><div><label>EXPLORA EL PORTAL</label><h2>Todo lo que necesitas, en un solo lugar</h2></div><p>Accede a los informes disponibles y conoce los próximos desarrollos.</p></div>
         <div className="portal-legend-grid">
             {canViewSalesMargin && <article className="portal-legend-card sales-margin-home-card">
               <div className="portal-legend-head"><span><CircleDollarSign /></span><div><small>PLANIFICACIÓN FINANCIERA</small><h2>Venta &amp; Margen</h2><p>Ventas, margen y variaciones por período, canal, marca y clase.</p></div></div>
-              <div className="portal-legend-links"><button type="button" className="available" onClick={() => setPortalSection("sales-margin")}><span><b>Abrir Venta &amp; Margen</b><small>Disponible</small></span><ChevronRight /></button></div>
-            </article>}
-            {canUseToolbox && <article className="portal-legend-card toolbox-home-card">
-              <div className="portal-legend-head"><span><PackageCheck /></span><div><small>HERRAMIENTA DE PLANIFICACIÓN</small><h2>Toolbox AP</h2><p>Planificación financiera, carga de bases y herramientas operativas del área.</p></div></div>
-              <div className="portal-legend-links"><button type="button" onClick={() => setPortalSection("toolbox")}><span><b>Toolbox AP</b><small>Próximamente</small></span><ChevronRight /></button></div>
+              <div className="portal-legend-links">
+                {([
+                  ["summary", "Consolidado"],
+                  ["channel", "Canal"],
+                  ["brand", "Marca"],
+                  ["brandChannel", "Marca × Canal"],
+                  ["brandClass", "Marca × Clase"],
+                  ["chainBrand", "Cadena × Marca"],
+                ] as [SalesMarginView, string][]).map(([targetView, label]) => <button type="button" className="available" key={targetView} onClick={() => openSalesMargin(targetView)}><span><b>{label}</b><small>Disponible</small></span><ChevronRight /></button>)}
+              </div>
             </article>}
             {visiblePortalGroups.map((group) => {
               const GroupIcon = group.icon;
-              return <article className="portal-legend-card" key={group.id}>
+              return <article className={`portal-legend-card${group.id === "forbox" ? " forbox-home-card" : ""}`} key={group.id}>
                 <div className="portal-legend-head"><span><GroupIcon /></span><div><small>ÁREA DE ANÁLISIS</small><h2>{group.label}</h2><p>{group.description}</p></div></div>
-                <div className="portal-legend-links">{group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => openPortalSection(group.id, item.id)}><span><b>{item.label}</b><small>{item.enabled ? "Disponible" : "En construcción"}</small></span><ChevronRight /></button>)}</div>
+                <div className="portal-legend-links">{group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => openPortalSection(group.id, item.id)}><span><b>{item.label}</b><small>{item.enabled ? "Disponible" : ["forbox", "risk-matrix"].includes(group.id) ? "Próximamente" : "En construcción"}</small></span><ChevronRight /></button>)}</div>
               </article>;
             })}
         </div>
-      </section> : portalSection === "sales-margin" ? <SalesMargin key={salesMarginScope} sessionScope={salesMarginScope} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
+      </section> : portalSection === "sales-margin" ? <SalesMargin key={`${salesMarginScope}:${salesMarginInitialView}`} sessionScope={salesMarginScope} initialView={salesMarginInitialView} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
         {reportsError ? <><AlertTriangle /><h2>No pudimos cargar este informe</h2><p>{reportsError}</p><button type="button" onClick={onRetryReports}>Reintentar</button></> : <><RefreshCw className="spin" /><h2>Preparando tu informe</h2><p>Puedes seguir navegando mientras termina la carga.</p></>}
       </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : blActive ? <><section className="hero">
         <div><label>PLANIFICACIÓN FINANCIERA · PRESUPUESTO 2027P</label><h1>Rentabilidad de tiendas.</h1><p>EERR Retail y riesgo Four Walls por tienda.</p></div>
-        <span className="unit-badge"><b>INFORME EN MM$</b><small>CONSULTADO  {snapshotLabel}</small></span>
+        <span className="unit-badge"><b>INFORME EN MM$</b><small>FUENTE · BIGQUERY</small><small>ACTUALIZACIÓN FUENTE · {snapshotLabel}</small></span>
       </section>
       <section className="filters">
         <b><Filter /> Segmentar vista</b>
@@ -1901,7 +2018,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
         </details>
         <div><Search /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="BUSCAR UNO O VARIOS CC / TIENDAS, SEPARADOS POR COMA..." /></div>
         {fwBand && <i className={`filter-chip band-${fwBand}`}>{analysisMetric === "utility" ? "Utilidad" : "Four Walls"} {yearLabel(quadrantYear)} · {fwBand === "negative" ? "Pérdida" : fwBand === "low" ? "Baja" : "Saludable"}</i>}
-        <button onClick={() => { setSelectedChains([]); setQuery(""); setFwBand(null); }}>Limpiar filtros</button>
+        {blActiveFilterCount > 0 && <button className="sales-margin-clear bl-filter-clear" type="button" onClick={clearBlFilters} title="Limpiar filtros"><X /> {blActiveFilterCount}</button>}
       </section>
       <div className="content">
         {activeView === "annual" ? <Executive selection={selection} universe={universe} quadrantYear={quadrantYear} setQuadrantYear={setQuadrantYear} fwBand={fwBand} setFwBand={setFwBand} analysisMetric={analysisMetric} setAnalysisMetric={setAnalysisMetric} /> : activeView === "detail" ? <Detail selection={selection} /> : activeView === "break-even" ? <BreakEven selection={selection} /> : activeView === "m2" ? <M2Analysis selection={selection} /> : activeView === "sensitivity" ? <StoreSensitivity /> : <StoreMonitor selection={selection} />}
@@ -1910,10 +2027,10 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
       </> : portalSection === "ecommerce" ? <ChannelProfitability channel="Ecommerce" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "marketplace" ? <ChannelProfitability channel="Marketplace" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "wholesale" ? <ChannelProfitability channel="Wholesale" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "consolidada" ? <ChannelProfitability channel="Consolidado" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "paises" ? <CountryProfitability /> : portalSection === "benchmark-nacional" ? <NationalBenchmark /> : portalSection === "benchmark-internacional" ? <InternationalBenchmark /> : portalSection === "macroeconomia-ipom" ? <MacroeconomicsMarket /> : portalSection === "mercado-retail-cnc" ? <RetailCncMarket /> : portalSection === "importaciones-retail" ? <ImportacionesIndustria key="retail" /> : portalSection === "importaciones-cosmeticos" ? <ImportacionesIndustria key="cosmetics" variant="cosmetics" /> : <section className="construction-page">
         <div className="construction-card">
           <i><Building2 /></i>
-          <label>{portalSection === "toolbox" ? "Planificación Financiera" : selectedPortalGroup.label}</label>
+          <label>{["forbox", "risk-matrix"].includes(portalSection) ? "Planificación Financiera" : selectedPortalGroup.label}</label>
           <h1>{selectedPortalItem.label}</h1>
-          <strong>{portalSection === "toolbox" ? "PRÓXIMAMENTE" : "EN CONSTRUCCIÓN"}</strong>
-          <p>Este informe formará parte del Portal Financiero. Su estructura y fuentes de datos todavía están en preparación.</p>
+          <strong>{["forbox", "risk-matrix"].includes(portalSection) ? "PRÓXIMAMENTE" : "EN CONSTRUCCIÓN"}</strong>
+          <p>Este informe formará parte de Accountability Portal. Su estructura y fuentes de datos todavía están en preparación.</p>
           {canViewHome && <button type="button" onClick={() => setPortalSection("home")}>VOLVER A LA PORTADA</button>}
         </div>
       </section>}
@@ -1922,8 +2039,8 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports }: {
   );
 }
 
-// Para refrescar el dashboard, reemplazar este snapshot mediante el mismo mapper
-// conectado a Google Sheets API y mantener los índices definidos en BaseRow.
+// B&L se actualiza desde Google Sheets mediante /api/portal-data.
+// El estado se reemplaza en memoria para conservar la vista y los filtros activos.
 
 export default function Home() {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -1989,5 +2106,5 @@ export default function Home() {
   }, [loadSession]);
   if (checking) return <main className="login-shell"><span className="login-status">Validando acceso...</span></main>;
   if (!user) return <>{error && <p role="alert">{error}</p>}<LoginForm onLogin={acceptUser} /></>;
-  return <PrivateDataContext.Provider value={data}><Portal authUser={user} onLogout={logout} reportsError={reportsError} onRetryReports={() => void loadPortalData()} /></PrivateDataContext.Provider>;
+  return <PrivateDataContext.Provider value={data}><Portal authUser={user} onLogout={logout} reportsError={reportsError} onRetryReports={() => void loadPortalData()} onRefreshReports={loadPortalData} /></PrivateDataContext.Provider>;
 }

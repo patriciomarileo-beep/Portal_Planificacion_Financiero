@@ -177,6 +177,7 @@ const monthShort: Record<string, string> = {
   MAYO: "May", JUNIO: "Jun", JULIO: "Jul", AGOSTO: "Ago",
   SEPTIEMBRE: "Sep", OCTUBRE: "Oct", NOVIEMBRE: "Nov", DICIEMBRE: "Dic",
 };
+const forboxUrl = "https://plan-flujo-financiero-276495805166.us-east4.run.app/";
 const portalGroups: { id: PortalMenu; label: string; description: string; icon: typeof BarChart3; items: PortalSection[] }[] = [
   {
     id: "forbox",
@@ -184,7 +185,7 @@ const portalGroups: { id: PortalMenu; label: string; description: string; icon: 
     description: "Planificación financiera, carga de bases y herramientas operativas del área.",
     icon: PackageCheck,
     items: [
-      { id: "forbox", label: "Forbox" },
+      { id: "forbox", label: "Forbox", enabled: true },
     ],
   },
   {
@@ -1842,8 +1843,13 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   const openPortalSection = (groupId: string, itemId: string) => {
     const group = visiblePortalGroups.find(group => group.id === groupId);
     if (group?.items.some(item => item.id === itemId)) {
-      setPortalSection(itemId);
+      if (groupId === "forbox") {
+        window.open(forboxUrl, "_blank", "noopener,noreferrer");
+      } else {
+        setPortalSection(itemId);
+      }
       setOpenTopnavGroup(null);
+      setMobileNavOpen(false);
     }
   };
   const openSalesMargin = (targetView: SalesMarginView = "summary") => {
@@ -1924,7 +1930,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
             return <div
               className={`portal-topnav-group ${groupOpen ? "open" : ""}`}
               key={group.id}
-              onMouseEnter={() => setOpenTopnavGroup(group.id)}
+              onMouseEnter={() => setOpenTopnavGroup(group.id === "forbox" ? null : group.id)}
               onMouseLeave={() => setOpenTopnavGroup((current) => current === group.id ? null : current)}
               onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -1932,17 +1938,17 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
                 }
               }}
             >
-              <button type="button" className={group.items.some((item) => item.id === portalSection) ? "active" : ""} aria-haspopup="true" aria-expanded={groupOpen} onClick={() => setOpenTopnavGroup(group.id)}>
-                <GroupIcon /><span>{group.label}</span><ChevronDown />
+              <button type="button" className={group.items.some((item) => item.id === portalSection) ? "active" : ""} aria-haspopup={group.id === "forbox" ? undefined : true} aria-expanded={group.id === "forbox" ? undefined : groupOpen} title={group.id === "forbox" ? "Abrir Forbox en una nueva pestaña" : undefined} onClick={() => group.id === "forbox" ? openPortalSection(group.id, "forbox") : setOpenTopnavGroup(group.id)}>
+                <GroupIcon /><span>{group.label}</span>{group.id === "forbox" ? <ArrowUpRight /> : <ChevronDown />}
               </button>
-              <div className="portal-mega-menu">
+              {group.id !== "forbox" && <div className="portal-mega-menu">
                 <div className="portal-mega-intro"><GroupIcon /><small>ÁREA</small><strong>{group.label}</strong><p>{group.description}</p></div>
                 <div className="portal-mega-links">
                   {group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => { openPortalSection(group.id, item.id); setMobileNavOpen(false); }}>
                     <span><b>{item.label}</b><small>{item.enabled ? "Disponible" : "Próximamente"}</small></span><ChevronRight />
                   </button>)}
                 </div>
-              </div>
+              </div>}
             </div>;
           })}
           {canManageUsers && <button type="button" className={portalSection === "users" ? "active" : ""} aria-current={portalSection === "users" ? "page" : undefined} onMouseEnter={() => setOpenTopnavGroup(null)} onClick={() => { setPortalSection("users"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Users /> Usuarios</button>}

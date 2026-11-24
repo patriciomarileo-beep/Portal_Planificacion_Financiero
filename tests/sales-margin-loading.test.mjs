@@ -6,6 +6,10 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
 register("../scripts/test-typescript-loader.mjs", import.meta.url);
+const { GoogleAuth } = await import("google-auth-library");
+const { NextRequest } = await import("next/server");
+const { createSessionCookie } = await import("../app/api/_shared/session.ts");
+const { GET: getSalesMargin } = await import("../app/api/sales-margin/route.ts");
 const { clearSalesMarginData, deriveDefaultScenarioYears, getSalesMarginSnapshot, loadSalesMargin, salesMarginDefaultYears, salesMarginYearOptions } = await import("../app/sales-margin/sales-margin-data.ts");
 const { formatSourceUpdatedAt } = await import("../app/source-updated-at.ts");
 const {
@@ -819,6 +823,50 @@ test("the monthly selector renders full Spanish month names", () => {
   assert.match(styles, /\.month-options label \{[\s\S]*font-size: 10px;/);
 });
 
+test("Sales and Margin can read financial rows without dataset metadata permissions", async () => {
+  const originalEnv = { ...process.env };
+  Object.assign(process.env, {
+    NODE_ENV: "production",
+    AUTH_SESSION_SECRET: "test-sales-margin-" + "x".repeat(48),
+    APP_ORIGIN: "https://portal.example.com",
+  });
+  const refreshedAt = "2026-11-24T12:00:00.000Z";
+  const financialQueries = [];
+  mock.method(GoogleAuth.prototype, "getAccessToken", async () => "test-access-token");
+  mock.method(globalThis, "fetch", async (input, options) => {
+    assert.equal(new URL(input).origin, "https://bigquery.googleapis.com");
+    const query = JSON.parse(options.body).query;
+    if (query.includes("TB_ROLES_PLT_FINAN")) return Response.json({ rows: [{ f: [{ v: "ADMINISTRADOR" }] }] });
+    if (query.startsWith("SELECT id_persona")) return Response.json({
+      rows: [{ f: ["42", "Persona", "Prueba", "", "ADMINISTRADOR"].map(v => ({ v })) }],
+    });
+    if (!query.startsWith("WITH raw AS")) throw Error("Unexpected query in Sales and Margin test");
+    financialQueries.push(query);
+    if (query.includes("__TABLES__")) return Response.json({
+      error: { message: "Access Denied: dataset metadata is unavailable to the service account." },
+    }, { status: 403 });
+    return Response.json({
+      jobComplete: true,
+      schema: { fields: ["month", "quarter", "business", "chain", "brand", "class", "scenario", "sales", "margin_amount", "refreshed_at"].map(name => ({ name })) },
+      rows: [{ f: [1, "Q1", "BRICK & LIFE", "", "MARCA", "CALZADO", "2027P", 123.45, 45.67, refreshedAt].map(v => ({ v })) }],
+    });
+  });
+  try {
+    const cookie = (await createSessionCookie({ email: "persona@forus.cl", personId: "42", name: "Persona Prueba", role: "ADMINISTRADOR" })).split(";")[0];
+    const response = await getSalesMargin(new NextRequest("https://portal.example.com/api/sales-margin?years=2027P", { headers: { cookie } }));
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.rows.length, 1);
+    assert.equal(body.rows[0].sales, 123.45);
+    assert.equal(body.rows[0].marginAmount, 45.67);
+    assert.equal(body.refreshedAt, refreshedAt);
+    assert.equal(financialQueries.length, 1);
+  } finally {
+    for (const key of Object.keys(process.env)) if (!(key in originalEnv)) delete process.env[key];
+    Object.assign(process.env, originalEnv);
+  }
+});
+
 test("Sales and Margin displays the source update date and time", () => {
   const route = readFileSync(new URL("../app/api/sales-margin/route.ts", import.meta.url), "utf8");
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
@@ -827,7 +875,8 @@ test("Sales and Margin displays the source update date and time", () => {
   assert.match(formatted, /23(?:-|\/|\s)11(?:-|\/|\s)2026|23\s+nov\.?\s+2026/i);
   assert.match(formatted, /(?:15|3):30/);
   assert.match(formatSourceUpdatedAt("2026-11-09"), /hora no informada/);
-  assert.match(route, /tableLastModifiedExpression\(sourceTable\)/);
+  assert.match(route, /FECHA_EJECUCION refreshed_at/);
+  assert.doesNotMatch(route, /tableLastModifiedExpression|__TABLES__/);
   assert.match(report, /ACTUALIZACIÓN FUENTE/);
   assert.match(report, /formatSourceUpdatedAt\(payload\?\.refreshedAt\)/);
 });

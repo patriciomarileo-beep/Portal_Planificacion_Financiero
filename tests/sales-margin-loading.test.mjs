@@ -830,7 +830,7 @@ test("Sales and Margin can read financial rows without dataset metadata permissi
     AUTH_SESSION_SECRET: "test-sales-margin-" + "x".repeat(48),
     APP_ORIGIN: "https://portal.example.com",
   });
-  const refreshedAt = "2026-11-24T12:00:00.000Z";
+  const refreshedAt = "2026-11-24";
   const financialQueries = [];
   mock.method(GoogleAuth.prototype, "getAccessToken", async () => "test-access-token");
   mock.method(globalThis, "fetch", async (input, options) => {
@@ -860,6 +860,7 @@ test("Sales and Margin can read financial rows without dataset metadata permissi
     assert.equal(body.rows[0].sales, 123.45);
     assert.equal(body.rows[0].marginAmount, 45.67);
     assert.equal(body.refreshedAt, refreshedAt);
+    assert.match(formatSourceUpdatedAt(body.refreshedAt), /hora no informada/);
     assert.equal(financialQueries.length, 1);
   } finally {
     for (const key of Object.keys(process.env)) if (!(key in originalEnv)) delete process.env[key];

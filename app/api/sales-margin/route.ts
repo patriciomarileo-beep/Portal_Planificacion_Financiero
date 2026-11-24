@@ -211,7 +211,7 @@ SELECT ${temporalSelect} business, ${includeChain ? "chain" : "''"} chain, brand
   ${includeChain ? "original_brand" : "brand"} original_brand, class, scenario,
   SUM(sales_amount)/1000000 sales,
   SUM(margin_amount)/1000000 margin_amount,
-  FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%E3SZ', TIMESTAMP((SELECT MAX(refreshed_at) FROM source)), 'UTC') refreshed_at,
+  CAST((SELECT MAX(refreshed_at) FROM source) AS STRING) refreshed_at,
   IF(ROW_NUMBER() OVER (ORDER BY brand, business${includeChain ? ", chain" : ""}, class, ${temporalOrder}scenario)=1,
     (SELECT CONCAT(
       CAST(base_year AS STRING), 'R,',

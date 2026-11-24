@@ -13,8 +13,8 @@ variables:
   AST_ENABLE_MR_PIPELINES: "true"
   SAST_EXCLUDED_PATHS: "tests,tmp,node_modules,.next,.venv,.gcloud,private-data"
   # El portal solo debe ser accesible por el LB interno (on-premises vía VPN).
-  # Pasar a "true" después del corte a ingress=internal (docs/lb-interno.md):
-  # desde ahí, un servicio expuesto hace fallar el pipeline de main.
+  # En transición, ingress distinto de internal genera un aviso e IAP es obligatorio.
+  # Pasar a "true" después del corte a ingress=internal (docs/lb-interno.md).
   PRIVATE_INGRESS_ENFORCED: "false"
   INFRA_SA: "planificacion-financiera-infra@forus-cl-planificacion.iam.gserviceaccount.com"
 
@@ -25,6 +25,7 @@ security-regression:
     - npm ci
     - npm run test:security:patches
     - npm run test:security:deployment
+    - node --test tests/private-access.test.mjs
     - npm run audit:production
     - npm run test:security
     - npm run test:sales-margin
@@ -72,27 +73,15 @@ secret-detection:
     expire_in: 30 days
 
 # --- Acceso privado -----------------------------------------------------------
-# Comprueba en cada pipeline de main que el servicio no quedó expuesto: ingress
-# solo interno (se entra por el LB interno) e IAP activo en Cloud Run.
+# Comprueba IAP en main y exige ingress interno cuando termina la transición.
 verify-private-access:
   extends: .gcp_oidc_auth
   stage: validate
   needs: []
   script:
-    - |
-      INGRESS=$(gcloud run services describe "$CLOUD_RUN_NAME" --region "$GCP_REGION" \
-        --format="value(metadata.annotations.'run.googleapis.com/ingress')")
-      IAP=$(gcloud run services describe "$CLOUD_RUN_NAME" --region "$GCP_REGION" \
-        --format="value(metadata.annotations.'run.googleapis.com/iap-enabled')")
-      echo "ingress=${INGRESS} iap-enabled=${IAP}"
-      FAIL=0
-      [ "$INGRESS" = "internal" ] || { echo "ERROR: ingress debe ser 'internal' (acceso solo por el LB interno)."; FAIL=1; }
-      [ "$IAP" = "true" ] || { echo "ERROR: IAP debe estar activo en el servicio Cloud Run."; FAIL=1; }
-      exit $FAIL
+    - bash scripts/verify-private-access.sh
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $PRIVATE_INGRESS_ENFORCED == "true"'
     - if: '$CI_COMMIT_BRANCH == "main"'
-      allow_failure: true
 
 # --- Infraestructura: LB interno (Terraform en infra/) ------------------------
 # Estado en el Terraform state de GitLab. Autenticación keyless por WIF con una

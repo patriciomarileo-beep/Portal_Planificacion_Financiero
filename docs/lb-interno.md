@@ -89,6 +89,15 @@ IAP sigue activo directamente en Cloud Run y protege también el tráfico que en
 
 ## 6. Corte: cerrar el acceso público
 
+Mientras se valida el balanceador y el acceso desde on-premises, se mantiene
+`PRIVATE_INGRESS_ENFORCED: "false"`. El job `verify-private-access` acepta los
+valores conocidos de ingress con IAP activo y muestra un aviso si falta el corte
+a `internal`; en ese caso termina correctamente. IAP desactivado, una consulta
+fallida o un ingress desconocido hacen fallar el job incluso durante la transición.
+Este modo no cambia la red ni completa el corte a acceso interno.
+
+Después de validar el flujo del paso 5, ejecuta:
+
 ```bash
 gcloud run services update plataforma-planificacion-financiera \
   --region us-east4 --project forus-cl-planificacion --ingress internal
@@ -96,6 +105,12 @@ gcloud run services update plataforma-planificacion-financiera \
 
 - Desde internet, la URL `run.app` debe responder 404.
 - En `.gitlab-ci.yml`, cambia `PRIVATE_INGRESS_ENFORCED` a `"true"`. A partir de ahí, el job `verify-private-access` hace fallar `main` si el servicio vuelve a quedar expuesto o sin IAP.
+
+Las variables definidas en GitLab para el proyecto, grupo o pipeline pueden
+prevalecer sobre el valor del YAML. El job imprime el valor efectivo como
+`private-ingress-enforced`. Un valor inválido falla; si no se informa, se exige
+acceso interno. Los cambios a `.gitlab-ci.yml` requieren revisión de DevOps
+según `CODEOWNERS`.
 
 ## 7. Otro servicio por el mismo LB
 

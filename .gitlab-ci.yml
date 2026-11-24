@@ -29,6 +29,7 @@ security-regression:
     - npm run audit:production
     - npm run test:security
     - npm run test:sales-margin
+    - npm run test:profitability-forecast
     - node scripts/test-dollar-history.mjs
     - npm run test:market
     - npm run lint

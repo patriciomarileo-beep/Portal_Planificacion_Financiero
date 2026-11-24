@@ -6,7 +6,7 @@ import { register } from "node:module";
 register("../scripts/test-typescript-loader.mjs", import.meta.url);
 
 const { decodeProfitabilityForecast, decodeProfitabilityForecastRefreshedAt } = await import("../app/api/profitability-forecast/data.ts");
-const { profitabilityForecastQuery } = await import("../app/api/profitability-forecast/route.ts");
+const { profitabilityForecastQuery } = await import("../app/api/profitability-forecast/query.ts");
 const channelProfitabilitySource = readFileSync(new URL("../app/profitability/ChannelProfitability.tsx", import.meta.url), "utf8");
 const monthFilterSource = readFileSync(new URL("../app/components/MonthPeriodFilter.tsx", import.meta.url), "utf8");
 const stylesSource = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");

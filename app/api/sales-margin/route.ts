@@ -30,7 +30,7 @@ const rowsAsObjects = (payload: BigQueryRowsPayload) => (payload.rows ?? []).map
   Object.fromEntries((payload.schema?.fields ?? []).map((field, index) => [field.name, scalar(row.f[index]?.v)])),
 );
 
-export const queryForYears = (years: string[], includeChain: boolean, chainMonths: number[] | null) => {
+const queryForYears = (years: string[], includeChain: boolean, chainMonths: number[] | null) => {
   const annualChainSummary = includeChain && chainMonths === null;
   const sourceBusinessFilter = includeChain
     ? "\n  WHERE UPPER(TRIM(NEGOCIO_DETALLE))='BRICK & LIFE'"

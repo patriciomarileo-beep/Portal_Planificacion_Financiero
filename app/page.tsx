@@ -1997,7 +1997,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               const GroupIcon = group.icon;
               return <article className={`portal-legend-card${group.id === "forbox" ? " forbox-home-card" : ""}`} key={group.id}>
                 <div className="portal-legend-head"><span><GroupIcon /></span><div><small>ÁREA DE ANÁLISIS</small><h2>{group.label}</h2><p>{group.description}</p></div></div>
-                <div className="portal-legend-links">{group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => openPortalSection(group.id, item.id)}><span><b>{item.label}</b><small>{item.enabled ? "Disponible" : "En construcción"}</small></span><ChevronRight /></button>)}</div>
+                <div className="portal-legend-links">{group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => openPortalSection(group.id, item.id)}><span><b>{item.label}</b><small>{item.enabled ? "Disponible" : ["forbox", "risk-matrix"].includes(group.id) ? "Próximamente" : "En construcción"}</small></span><ChevronRight /></button>)}</div>
               </article>;
             })}
         </div>
@@ -2027,9 +2027,9 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
       </> : portalSection === "ecommerce" ? <ChannelProfitability channel="Ecommerce" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "marketplace" ? <ChannelProfitability channel="Marketplace" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "wholesale" ? <ChannelProfitability channel="Wholesale" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "consolidada" ? <ChannelProfitability channel="Consolidado" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "paises" ? <CountryProfitability /> : portalSection === "benchmark-nacional" ? <NationalBenchmark /> : portalSection === "benchmark-internacional" ? <InternationalBenchmark /> : portalSection === "macroeconomia-ipom" ? <MacroeconomicsMarket /> : portalSection === "mercado-retail-cnc" ? <RetailCncMarket /> : portalSection === "importaciones-retail" ? <ImportacionesIndustria key="retail" /> : portalSection === "importaciones-cosmeticos" ? <ImportacionesIndustria key="cosmetics" variant="cosmetics" /> : <section className="construction-page">
         <div className="construction-card">
           <i><Building2 /></i>
-          <label>{portalSection === "forbox" ? "Planificación Financiera" : selectedPortalGroup.label}</label>
+          <label>{["forbox", "risk-matrix"].includes(portalSection) ? "Planificación Financiera" : selectedPortalGroup.label}</label>
           <h1>{selectedPortalItem.label}</h1>
-          <strong>{portalSection === "forbox" ? "PRÓXIMAMENTE" : "EN CONSTRUCCIÓN"}</strong>
+          <strong>{["forbox", "risk-matrix"].includes(portalSection) ? "PRÓXIMAMENTE" : "EN CONSTRUCCIÓN"}</strong>
           <p>Este informe formará parte de Accountability Portal. Su estructura y fuentes de datos todavía están en preparación.</p>
           {canViewHome && <button type="button" onClick={() => setPortalSection("home")}>VOLVER A LA PORTADA</button>}
         </div>

@@ -205,7 +205,7 @@ test("Forbox replaces Toolbox AP across navigation and authorization", () => {
   const planning = readFileSync(new URL("../app/toolbox/ToolboxPlanning.tsx", import.meta.url), "utf8");
 
   assert.match(page, /id: "forbox",\s*label: "Forbox"/);
-  assert.match(page, /portalSection === "forbox" \? "PRÓXIMAMENTE"/);
+  assert.match(page, /\["forbox", "risk-matrix"\]\.includes\(portalSection\) \? "PRÓXIMAMENTE"/);
   assert.doesNotMatch(page, /Toolbox AP|id: "toolbox"/);
   assert.match(menuAccess, /"forbox"/);
   assert.doesNotMatch(menuAccess, /"toolbox"/);

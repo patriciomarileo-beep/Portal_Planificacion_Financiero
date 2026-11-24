@@ -7,7 +7,7 @@ import fallbackSnapshot from "../../imports/importaciones-snapshot.json";
 
 const sourceTable = process.env.BIGQUERY_IMPORTS_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_importaciones_industria";
 const responseCache = new Map<string, { expires: number; payload: unknown }>();
-let schemaCache: { expires: number; rows: Record<string, unknown>[] } | null = null;
+let schemaCache: { expires: number; fields: string[] } | null = null;
 let optionsCache: { expires: number; value: Record<string, unknown> } | null = null;
 const scalar = (value: unknown): unknown => Array.isArray(value)
   ? value.map(scalar)
@@ -61,19 +61,18 @@ export async function GET(request: NextRequest) {
     const cacheKey = `period-v3:${request.nextUrl.searchParams.toString()}`;
     const cached = responseCache.get(cacheKey);
     if (!isHalfYear && cached && cached.expires > Date.now()) return json(cached.payload);
-    const [project, dataset, table] = sourceTable.split(".");
-    if (!project || !dataset || !table) throw new Error("BIGQUERY_IMPORTS_TABLE debe tener formato project.dataset.table.");
-    let schemaRows: Record<string, unknown>[];
-    if (schemaCache && schemaCache.expires > Date.now()) schemaRows = schemaCache.rows;
+    let schemaFields: string[];
+    if (schemaCache && schemaCache.expires > Date.now()) schemaFields = schemaCache.fields;
     else {
       const schemaPayload = await runQuery<BigQueryRowsPayload>(
-        `SELECT column_name FROM \`${project}.${dataset}.INFORMATION_SCHEMA.COLUMNS\` WHERE table_name=@table ORDER BY ordinal_position`,
-        [parameter("table", "STRING", table)],
+        // Discover column aliases using table access alone; dataset metadata
+        // permissions are not available to every Cloud Run service account.
+        `SELECT * FROM \`${sourceTable}\` LIMIT 0`,
       );
-      schemaRows = rowsAsObjects(schemaPayload);
-      schemaCache = { expires: Date.now() + 60 * 60 * 1000, rows: schemaRows };
+      schemaFields = (schemaPayload.schema?.fields ?? []).map((field) => field.name);
+      schemaCache = { expires: Date.now() + 60 * 60 * 1000, fields: schemaFields };
     }
-    const actual = new Map(schemaRows.map((row) => [String(row.column_name).toUpperCase(), String(row.column_name)]));
+    const actual = new Map(schemaFields.map((name) => [name.toUpperCase(), name]));
     const columns = new Set(actual.keys());
     const classCol = pick(columns, actual, ["CLASE", "CLASE_HOMOLOGADA"], "clase");
     const unitCol = pick(columns, actual, ["UNIDAD", "UNIDAD_MEDIDA", "U_MEDIDA"], "unidad");

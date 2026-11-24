@@ -5,7 +5,7 @@ import { register } from "node:module";
 
 register("../scripts/test-typescript-loader.mjs", import.meta.url);
 
-const { decodeProfitabilityForecast, decodeProfitabilityForecastRefreshedAt } = await import("../app/api/profitability-forecast/data.ts");
+const { decodeProfitabilityForecast } = await import("../app/api/profitability-forecast/data.ts");
 const { profitabilityForecastQuery } = await import("../app/api/profitability-forecast/query.ts");
 const channelProfitabilitySource = readFileSync(new URL("../app/profitability/ChannelProfitability.tsx", import.meta.url), "utf8");
 const monthFilterSource = readFileSync(new URL("../app/components/MonthPeriodFilter.tsx", import.meta.url), "utf8");
@@ -13,7 +13,7 @@ const stylesSource = readFileSync(new URL("../app/globals.css", import.meta.url)
 
 const fields = [
   "year", "quarter", "month", "channel", "brand", "sales", "margin",
-  "operating_cost", "operating_result", "utility", "refreshed_at",
+  "operating_cost", "operating_result", "utility",
 ].map((name) => ({ name, type: "STRING" }));
 
 const payload = (values) => ({
@@ -54,16 +54,12 @@ test("the forecast query is restricted to the validated BigQuery source and supp
   assert.match(query, /'Wholesale'/);
   assert.match(query, /'Consolidado'/);
   assert.match(query, /'2027P'/);
-  assert.match(query, /`project_id\.dataset_name\.__TABLES__`/);
-  assert.match(query, /AS refreshed_at/);
+  assert.doesNotMatch(query, /__TABLES__|INFORMATION_SCHEMA/);
 });
 
-test("Rentabilidad Forecast exposes the native table update timestamp", () => {
-  const refreshedAt = "2026-11-23T18:30:00.000Z";
-  assert.equal(decodeProfitabilityForecastRefreshedAt(payload([[
-    "2027P", "Q1", "1", "Wholesale", "Consolidado", "1", "1", "-1", "0", "0", refreshedAt,
-  ]])), refreshedAt);
-  assert.equal(decodeProfitabilityForecastRefreshedAt(payload([])), null);
+test("Rentabilidad Forecast displays an unknown source date without inventing an update timestamp", async () => {
+  const { formatSourceUpdatedAt } = await import("../app/source-updated-at.ts");
+  assert.equal(formatSourceUpdatedAt(null), "Sin fecha informada");
   assert.match(channelProfitabilitySource, /setRefreshedAt\(payload\.refreshedAt\)/);
   assert.match(channelProfitabilitySource, /ACTUALIZACIÓN FUENTE/);
 });

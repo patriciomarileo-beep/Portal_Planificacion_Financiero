@@ -2,7 +2,7 @@ import { requireMenuAuth } from "../_shared/auth";
 import { runQuery, validatedTablePath, type BigQueryRowsPayload } from "../_shared/bigquery";
 import { errorResponse, json } from "../_shared/http";
 import type { ProfitabilityForecastPayload } from "../../profitability/profitability-types";
-import { decodeProfitabilityForecast, decodeProfitabilityForecastRefreshedAt } from "./data";
+import { decodeProfitabilityForecast } from "./data";
 import { profitabilityForecastQuery } from "./query";
 
 export const runtime = "nodejs";
@@ -41,7 +41,8 @@ export async function GET(request: Request) {
     const payload: ProfitabilityForecastPayload = {
       rows,
       source,
-      refreshedAt: decodeProfitabilityForecastRefreshedAt(result),
+      // This source has no update timestamp column. Metadata access must not block financial data.
+      refreshedAt: null,
       queriedAt: new Date().toISOString(),
       unit: "MM$",
     };

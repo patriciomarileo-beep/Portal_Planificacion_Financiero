@@ -1,9 +1,9 @@
 import type {
   BaseRow,
+  StoreClassification,
 } from "./profitability-bl-data";
 
-export type Year =
-  2024 | 2025 | 2026 | 2027;
+export type Year = number;
 
 export type ProfitMetric = "fourWalls" | "utility"; 
 
@@ -27,9 +27,10 @@ export type StoreRow = {
   chain: string;
   name: string;
   annual: Record<Year, Metric>;
-  monthly: Record<
-    2026 | 2027,
-    Record<string, Metric>
+  monthly: Record<Year, Record<string, Metric>>;
+  monthlyClassification: Record<
+    Year,
+    Record<string, StoreClassification>
   >;
 };
 
@@ -268,6 +269,18 @@ export const buildStores = (
 ): StoreRow[] => {
   const stores =
     new Map<string, StoreRow>();
+  const availableYears = [
+    ...new Set(baseConsolidada.map((row) => row[0])),
+  ];
+  const emptyAnnual = () => Object.fromEntries(
+    availableYears.map((year) => [year, emptyMetric()]),
+  ) as Record<Year, Metric>;
+  const emptyMonthly = () => Object.fromEntries(
+    availableYears.map((year) => [year, {}]),
+  ) as Record<Year, Record<string, Metric>>;
+  const emptyMonthlyClassification = () => Object.fromEntries(
+    availableYears.map((year) => [year, {}]),
+  ) as Record<Year, Record<string, StoreClassification>>;
 
   for (const row of baseConsolidada) {
     const year = row[0] as Year;
@@ -290,17 +303,10 @@ export const buildStores = (
         name:
           row[5] || `Tienda ${code}`,
 
-        annual: {
-          2024: emptyMetric(),
-          2025: emptyMetric(),
-          2026: emptyMetric(),
-          2027: emptyMetric(),
-        },
-
-        monthly: {
-          2026: {},
-          2027: {},
-        },
+        annual: emptyAnnual(),
+        monthly: emptyMonthly(),
+        monthlyClassification:
+          emptyMonthlyClassification(),
       });
     }
 
@@ -326,10 +332,7 @@ export const buildStores = (
         store.annual[year],
         metricFrom(row),
       );
-    } else if (
-      (year === 2026 || year === 2027) &&
-      row[2] === "MENSUAL"
-    ) {
+    } else if (row[2] === "MENSUAL") {
       const month =
         row[1].toUpperCase();
 
@@ -339,12 +342,13 @@ export const buildStores = (
             emptyMetric(),
           metricFrom(row),
         );
+
+      if (row[18]) {
+        store.monthlyClassification[year][month] =
+          row[18];
+      }
     }
   }
 
   return [...stores.values()];
 };
-
-export const years: Year[] = [2024, 2025, 2026, 2027];
-export const yearLabel = (year: Year) =>
-  ({ 2024: "2024R", 2025: "2025R", 2026: "2026E", 2027: "2027P" })[year];

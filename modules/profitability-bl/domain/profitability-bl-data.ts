@@ -1,3 +1,9 @@
+export type StoreClassification =
+  | "SSS"
+  | "NS"
+  | "REMODELACIÓN"
+  | "SIN CLASIFICAR";
+
 export type BaseRow = [
   number,
   string,
@@ -17,6 +23,7 @@ export type BaseRow = [
   number,
   number,
   number | null,
+  StoreClassification?,
 ];
 
 export type StoreM2Row = {

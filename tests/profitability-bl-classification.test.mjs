@@ -57,6 +57,26 @@ test(
 );
 
 test(
+  "openingType prioritizes the monthly BigQuery classification",
+  () => {
+    assert.equal(
+      openingType(
+        {
+          code: "210302",
+          monthlyClassification: {
+            2026: { ENERO: "REMODELACIÓN" },
+            2027: {},
+          },
+        },
+        2026,
+        "ENERO",
+      ),
+      "REMODELACIÓN",
+    );
+  },
+);
+
+test(
   "unknown months default safely to SSS",
   () => {
     assert.equal(

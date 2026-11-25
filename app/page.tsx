@@ -145,7 +145,11 @@ type ScatterPointClick = {
   store?: StoreRow;
 };
 
-
+const classificationClass = (classification: string) =>
+  classification
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 const hiddenUserColumns = new Set([
   "fecha_creacion",
   "sexo",
@@ -317,7 +321,7 @@ function Executive({
           </div>
           <div className="matrix-actions">
             <div className="classification-filter" aria-label="Clasificación mensual de tiendas">
-              {(["TOTAL", "SSS", "NS"] as ClassificationFilter[]).map((item) => (
+              {(["TOTAL", "SSS", "NS", "REMODELACIÓN"] as ClassificationFilter[]).map((item) => (
                 <button key={item} className={classification === item ? "active" : ""} onClick={() => setClassification(item)}>{item}</button>
               ))}
             </div>
@@ -643,14 +647,19 @@ function StoreMonitor({ selection }: { selection: StoreRow[] }) {
     ].filter(Boolean);
     return { ...s, mall: mallOf(s.name), contractEnd, active, issues, squareMeters };
   });
+  const hasClassificationInYear = (
+    store: StoreRow,
+    year: 2026 | 2027,
+    classification: Exclude<ClassificationFilter, "TOTAL">,
+  ) => monthOrder.some(
+    (month) => openingType(store, year, month) === classification,
+  );
   const hasNsInYear = (store: StoreRow, year: 2026 | 2027) =>
-    monthOrder.some((month) => openingType(store, year, month) === "NS");
+    hasClassificationInYear(store, year, "NS");
   const nsMonthsInYear = (store: StoreRow, year: 2026 | 2027) =>
     monthOrder.filter((month) => openingType(store, year, month) === "NS");
-  const isRemodeled = (store: StoreRow, year: 2026 | 2027) => {
-    const nsMonths = nsMonthsInYear(store, year).length;
-    return nsMonths >= 1 && nsMonths <= 3;
-  };
+  const isRemodeled = (store: StoreRow, year: 2026 | 2027) =>
+    hasClassificationInYear(store, year, "REMODELACIÓN");
   const classificationCounts = {
     2026: {
       ns: rows.filter((store) => hasNsInYear(store, 2026)).length,
@@ -662,7 +671,6 @@ function StoreMonitor({ selection }: { selection: StoreRow[] }) {
     },
   };
   const pending = rows.filter((r) => r.issues.length);
-  const hasAnyNsMonth = (store: StoreRow) => ([2026, 2027] as const).some((year) => hasNsInYear(store, year));
   const monitorRows = rows.filter((store) => {
     if (monitorFilter === "TOTAL") return true;
     if (monitorFilter === "CHAIN_OTHER") return store.chain === "OTROS";
@@ -676,7 +684,9 @@ function StoreMonitor({ selection }: { selection: StoreRow[] }) {
   });
   const visibleRows = classificationFilter === "TOTAL"
     ? monitorRows
-    : monitorRows.filter((store) => classificationFilter === "NS" ? hasAnyNsMonth(store) : !hasAnyNsMonth(store));
+    : monitorRows.filter((store) => ([2026, 2027] as const).some(
+        (year) => hasClassificationInYear(store, year, classificationFilter),
+      ));
   const selectMonitorFilter = (filter: MonitorFilter) => {
     setMonitorFilter((current) => current === filter && filter !== "TOTAL" ? "TOTAL" : filter);
     setClassificationFilter("TOTAL");
@@ -700,7 +710,7 @@ function StoreMonitor({ selection }: { selection: StoreRow[] }) {
           <div><label>BASE DE CONTROL</label><h3>Listado de tiendas</h3></div>
           <div className="monitor-head-actions">
             <div className="classification-filter" aria-label="Filtrar clasificación del monitor">
-              {(["TOTAL", "SSS", "NS"] as ClassificationFilter[]).map((item) => (
+              {(["TOTAL", "SSS", "NS", "REMODELACIÓN"] as ClassificationFilter[]).map((item) => (
                 <button key={item} className={classificationFilter === item ? "active" : ""} onClick={() => setClassificationFilter(item)}>{item}</button>
               ))}
             </div>
@@ -717,7 +727,7 @@ function StoreMonitor({ selection }: { selection: StoreRow[] }) {
               <td><b>{s.code}</b></td><td><b>{s.name}</b></td><td className={s.chain === "OTROS" ? "neg bold" : ""}>{s.chain}</td><td>{s.mall}</td><td className={s.squareMeters <= 0 ? "missing-m2" : ""}>{s.squareMeters > 0 ? s.squareMeters.toLocaleString("es-CL", { maximumFractionDigits: 1 }) : "SIN M²"}</td><td>{nsMonthsInYear(s, monitorYear).length ? nsMonthsInYear(s, monitorYear).map((month) => monthShort[month]).join(" · ") : "—"}</td><td className={!s.contractEnd && s.annual[monitorYear].sales !== 0 ? "missing-contract" : ""}>{s.contractEnd ?? (s.annual[monitorYear].sales !== 0 ? "FALTA FECHA" : "NO REQUERIDA")}</td>
               {([2026, 2027] as const).flatMap((year) => monthOrder.map((month) => {
                 const classification = openingType(s, year, month);
-                return <td key={`${year}-${month}`}><i className={`tag classification-${classification.toLowerCase()}`}>{classification}</i></td>;
+                return <td key={`${year}-${month}`}><i className={`tag classification-${classificationClass(classification)}`}>{classification}</i></td>;
               }))}
               <td>{s.issues.length ? <i className="status low">● {s.issues.join(" · ")}</i> : <i className="status good">● Cuadrada</i>}</td>
             </tr>)}</tbody>

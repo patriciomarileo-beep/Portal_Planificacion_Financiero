@@ -17,6 +17,7 @@ const portalNavigationSource = readFileSync(
   new URL("../modules/portal-shell/model/portal-navigation.ts", import.meta.url),
   "utf8",
 );
+
 const adapterSource = readFileSync(new URL("../app/api/_shared/store-bigquery.ts", import.meta.url), "utf8");
 const routeSource = readFileSync(new URL("../app/api/portal-data/route.ts", import.meta.url), "utf8");
 const deploySource = readFileSync(new URL("../scripts/deploy-cloudrun.mjs", import.meta.url), "utf8");
@@ -86,15 +87,19 @@ test("B&L portal endpoint reads the native table with full pagination", () => {
   assert.match(routeSource, /getStoreBigQueryData/);
   assert.doesNotMatch(routeSource, /getStoreSheetData|store-sheet/);
   assert.match(adapterSource, /BIGQUERY_BL_TABLE/);
-  assert.match(adapterSource, /TB_RENTABILIDAD_BL/);
+  assert.match(adapterSource, /TB_RENTABILIDAD_BL_CONSOLIDADA/);
   assert.match(adapterSource, /paginate: true/);
   assert.match(adapterSource, /pageSize: 10000/);
   assert.match(adapterSource, /MAX\(SYNCED_AT\) OVER\(\)/);
-  assert.match(adapterSource, /requiredYears = \[2024, 2025, 2026, 2027\]/);
+  assert.match(adapterSource, /CURRENT_DATE\('America\/Santiago'\)/);
+  assert.match(adapterSource, /CLASIFICACION/);
+  assert.match(adapterSource, /activeYear - 2/);
+  assert.match(adapterSource, /activeYear \+ 1/);
   assert.doesNotMatch(adapterSource, /sheets\.googleapis\.com|BL_SHEET_ID/);
 });
 
 test("Cloud Run exposes only the native B&L table setting", () => {
   assert.match(deploySource, /BIGQUERY_BL_TABLE/);
+  assert.match(deploySource, /TB_RENTABILIDAD_BL_CONSOLIDADA/);
   assert.doesNotMatch(deploySource, /BL_SHEET_ID/);
 });

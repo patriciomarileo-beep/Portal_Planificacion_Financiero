@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 
-import MonthPeriodFilter from "@/app/components/MonthPeriodFilter";
+import MonthPeriodFilter from "@/modules/shared/ui/MonthPeriodFilter";
 import { useProfitabilityBlData } from "../context/profitability-bl-data-context";
 import {
   addMetric,
@@ -27,8 +27,7 @@ import {
   monthShort,
   quarterMonths,
   type ReportPeriod,
-} from "./report-periods";
-
+} from "../model/report-periods";
 export function M2Analysis({ selection }: { selection: StoreRow[] }) {
   const { storeM2, catM2SnapshotStores, catM2SnapshotTotals } = useProfitabilityBlData();
   const [m2Year, setM2Year] = useState<Year>(2027);

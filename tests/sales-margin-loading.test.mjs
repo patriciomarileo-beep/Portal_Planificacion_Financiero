@@ -511,7 +511,7 @@ test("a single-month table filter keeps unique React rows and never mixes quarte
 
 test("the Sales and Margin month filter starts empty and keeps the annual view until a month is selected", () => {
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
-  const monthFilter = readFileSync(new URL("../app/components/MonthPeriodFilter.tsx", import.meta.url), "utf8");
+  const monthFilter = readFileSync(new URL("../modules/shared/ui/MonthPeriodFilter.tsx", import.meta.url), "utf8");
 
   clearSalesMarginData();
   const html = renderToString(createElement(SalesMargin));

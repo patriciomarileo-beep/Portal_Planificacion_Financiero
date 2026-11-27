@@ -70,3 +70,13 @@ export type Quarter =
 export type ReportPeriod =
   | Quarter
   | "MES";
+
+export const quarterMonths: Record<
+  Exclude<Quarter, "ANUAL">,
+  string[]
+> = {
+  Q1: ["ENERO", "FEBRERO", "MARZO"],
+  Q2: ["ABRIL", "MAYO", "JUNIO"],
+  Q3: ["JULIO", "AGOSTO", "SEPTIEMBRE"],
+  Q4: ["OCTUBRE", "NOVIEMBRE", "DICIEMBRE"],
+};

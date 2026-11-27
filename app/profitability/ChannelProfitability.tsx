@@ -31,7 +31,11 @@ import {
   type ProfitabilityForecastPayload,
   type ProfitabilityForecastRow,
 } from "./profitability-types";
-import MonthPeriodFilter, { type MonthPeriod } from "../components/MonthPeriodFilter";
+
+import MonthPeriodFilter, {
+  type MonthPeriod,
+} from "@/modules/shared/ui/MonthPeriodFilter";
+
 import { formatSourceUpdatedAt } from "../source-updated-at";
 
 type Channel = "Ecommerce" | "Marketplace" | "Wholesale" | "Consolidado";

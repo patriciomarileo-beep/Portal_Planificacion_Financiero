@@ -59,3 +59,14 @@ export const monthShort: Record<string, string> = {
   NOVIEMBRE: "Nov",
   DICIEMBRE: "Dic",
 };
+
+export type Quarter =
+  | "ANUAL"
+  | "Q1"
+  | "Q2"
+  | "Q3"
+  | "Q4";
+
+export type ReportPeriod =
+  | Quarter
+  | "MES";

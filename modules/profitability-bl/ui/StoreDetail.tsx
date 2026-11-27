@@ -1,9 +1,16 @@
 import type { StoreRow } from "../domain/store-analysis";
 import { openingType } from "../domain/store-classification";
-import { money, pct } from "./report-format";
+import {
+  money,
+  pct
+} from "../model/report-formatters";
 import { YoY } from "./YoY";
 
-export function StoreDetail({ selection }: { selection: StoreRow[] }) {
+type StoreDetailProps = {
+  selection: StoreRow[];
+};
+
+export function StoreDetail({ selection }: StoreDetailProps ) {
   const rows = selection.map((s) => {
     const m = s.annual[2027];
     const profitability = pct(m.utility, m.sales);

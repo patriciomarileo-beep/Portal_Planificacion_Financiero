@@ -44,14 +44,20 @@ import {
 } from "@/modules/profitability-bl/domain/store-classification";
 
 import { StoreDetail } from "@/modules/profitability-bl/ui/StoreDetail";
-import { money, pct, yearLabel, years } from "@/modules/profitability-bl/ui/report-format";
 import { YoY } from "@/modules/profitability-bl/ui/YoY";
 
+import {
+  money,
+  pct,
+} from "@/modules/profitability-bl/model/report-formatters";
 
+import {
+  yearLabel,
+  years,
+} from "@/modules/profitability-bl/ui/report-format";
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-
 
 import {
   Bar,

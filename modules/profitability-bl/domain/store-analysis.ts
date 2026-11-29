@@ -5,6 +5,8 @@ import type {
 export type Year =
   2024 | 2025 | 2026 | 2027;
 
+export type ProfitMetric = "fourWalls" | "utility"; 
+
 export type Metric = {
   sales: number;
   margin: number;
@@ -335,3 +337,7 @@ export const buildStores = (
 
   return [...stores.values()];
 };
+
+export const years: Year[] = [2024, 2025, 2026, 2027];
+export const yearLabel = (year: Year) =>
+  ({ 2024: "2024R", 2025: "2025R", 2026: "2026E", 2027: "2027P" })[year];

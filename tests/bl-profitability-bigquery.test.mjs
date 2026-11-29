@@ -5,12 +5,16 @@ import test from "node:test";
 const setupSql = readFileSync(new URL("../sql/setup-bl-profitability-tables.sql", import.meta.url), "utf8");
 const refreshSql = readFileSync(new URL("../sql/refresh-bl-profitability.sql", import.meta.url), "utf8");
 const pageSource = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+const portalNavigationSource = readFileSync(
+  new URL("../modules/portal-shell/model/portal-navigation.ts", import.meta.url),
+  "utf8",
+);
 const adapterSource = readFileSync(new URL("../app/api/_shared/store-bigquery.ts", import.meta.url), "utf8");
 const routeSource = readFileSync(new URL("../app/api/portal-data/route.ts", import.meta.url), "utf8");
 const deploySource = readFileSync(new URL("../scripts/deploy-cloudrun.mjs", import.meta.url), "utf8");
 
 test("B&L keeps its six historical frontend views enabled", () => {
-  assert.match(pageSource, /id: "bl", label: "B&L", enabled: true/);
+  assert.match(portalNavigationSource, /id: "bl", label: "B&L", enabled: true/);
   for (const label of [
     "Comparativa anual",
     "Detalle tiendas",

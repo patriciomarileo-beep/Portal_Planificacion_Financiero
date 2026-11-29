@@ -29,6 +29,10 @@ import {
   type ClassificationFilter,
 } from "@/modules/profitability-bl/domain/store-classification";
 
+import { StoreDetail } from "@/modules/profitability-bl/ui/StoreDetail";
+import { money, pct, variation } from "@/modules/profitability-bl/ui/report-format";
+import { YoY } from "@/modules/profitability-bl/ui/YoY";
+
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -53,8 +57,6 @@ import {
 import {
   AlertTriangle,
   Activity,
-  ArrowDownRight,
-  ArrowUpRight,
   BarChart3,
   Building2,
   ChevronDown,
@@ -173,11 +175,6 @@ const chains = [
   "Under Armour", "Parfois", "Billabong", "OTROS",
 ];
 
-const money = (n: number) =>
-  `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n) / 1000).toLocaleString("es-CL")}`;
-const pct = (n: number, d: number) => (d ? (n / d) * 100 : 0);
-const variation = (current: number, prior: number) =>
-  prior ? ((current - prior) / Math.abs(prior)) * 100 : null;
 const displayCell = (value: UserCell) => {
   if (value === null || value === undefined) return "";
   if (typeof value === "boolean") return value ? "Si" : "No";
@@ -206,16 +203,6 @@ const fwBandOf = (store: StoreRow, year: Year, metric: ProfitMetric): FwBand => 
   return value < 0 ? "negative" : value < 6000 ? "low" : "high";
 };
 
-function YoY({ current, prior }: { current: number; prior: number }) {
-  const value = variation(current, prior);
-  if (value === null || !Number.isFinite(value)) return <small>YoY —</small>;
-  const improved = current > prior;
-  return (
-    <small className={improved ? "pos" : "neutral"}>
-      {improved ? <ArrowUpRight /> : <ArrowDownRight />} YoY {Math.abs(value).toFixed(1)}%
-    </small>
-  );
-}
 
 function Tip({ active, payload, label }: { active?: boolean; payload?: TipPayloadItem[]; label?: string | number }) {
   if (!active || !payload?.length) return null;
@@ -643,39 +630,6 @@ function StoreModal({ store, onClose }: { store: StoreRow; onClose: () => void }
         </div>
       </section>
     </div>
-  );
-}
-
-function Detail({ selection }: { selection: StoreRow[] }) {
-  const rows = selection.map((s) => {
-    const m = s.annual[2027];
-    const profitability = pct(m.utility, m.sales);
-    const group = profitability >= 6 ? "Alta" : profitability >= 2 ? "Media" : "Baja";
-    return { ...s, metric: m, profitability, group };
-  }).sort((a, b) => b.profitability - a.profitability);
-  return (
-    <>
-      {(["Alta","Media","Baja"] as const).map((group) => {
-        const list = rows.filter((r) => r.group === group);
-        return (
-          <section className={`detail-group group-${group.toLowerCase()}`} key={group}>
-            <div className="group-head"><div><h2>Rentabilidad {group}</h2><p>{group === "Alta" ? "Utilidad / venta ≥ 6%" : group === "Media" ? "Utilidad / venta entre 2% y 6%" : "Utilidad / venta < 2%"}</p></div><strong>{list.length} tiendas</strong></div>
-            <div className="panel scroll">
-              <table className="detail-table">
-                <thead><tr><th>TIENDA</th><th>CADENA</th><th>APERTURA</th><th>VENTAS</th><th>MARGEN</th><th>MARGEN / VENTA</th><th>ARRIENDOS</th><th>REMUNERACIONES</th><th>COSTO OPERACIONAL</th><th>RESULTADO OPERACIONAL</th><th>UTILIDAD</th><th>VAR. UTILIDAD</th></tr></thead>
-                <tbody>{list.map((s) => <tr key={s.code}>
-                  <td><b>{s.name}</b><small>#{s.code}</small></td><td>{s.chain}</td><td><i className="tag">{openingType(s, 2027)}</i></td>
-                  <td>{money(s.metric.sales)}</td><td>{money(s.metric.margin)}</td><td><b>{pct(s.metric.margin,s.metric.sales).toFixed(2)}%</b></td>
-                  <td>{money(s.metric.rent)}</td><td>{money(s.metric.payroll)}</td><td>{money(s.metric.operatingCost)}</td>
-                  <td className={s.metric.operatingResult >= 0 ? "pos" : "neg"}>{money(s.metric.operatingResult)}</td><td className={s.metric.utility >= 0 ? "pos bold" : "neg bold"}>{money(s.metric.utility)}</td>
-                  <td><YoY current={s.metric.utility} prior={s.annual[2026].utility} /></td>
-                </tr>)}</tbody>
-              </table>
-            </div>
-          </section>
-        );
-      })}
-    </>
   );
 }
 
@@ -1607,7 +1561,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
         {blActiveFilterCount > 0 && <button className="sales-margin-clear bl-filter-clear" type="button" onClick={clearBlFilters} title="Limpiar filtros"><X /> {blActiveFilterCount}</button>}
       </section>
       <div className="content">
-        {activeView === "annual" ? <Executive selection={selection} universe={universe} quadrantYear={quadrantYear} setQuadrantYear={setQuadrantYear} fwBand={fwBand} setFwBand={setFwBand} analysisMetric={analysisMetric} setAnalysisMetric={setAnalysisMetric} /> : activeView === "detail" ? <Detail selection={selection} /> : activeView === "break-even" ? <BreakEven selection={selection} /> : activeView === "m2" ? <M2Analysis selection={selection} /> : activeView === "sensitivity" ? <StoreSensitivity /> : <StoreMonitor selection={selection} />}
+        {activeView === "annual" ? <Executive selection={selection} universe={universe} quadrantYear={quadrantYear} setQuadrantYear={setQuadrantYear} fwBand={fwBand} setFwBand={setFwBand} analysisMetric={analysisMetric} setAnalysisMetric={setAnalysisMetric} /> : activeView === "detail" ? <StoreDetail selection={selection} /> : activeView === "break-even" ? <BreakEven selection={selection} /> : activeView === "m2" ? <M2Analysis selection={selection} /> : activeView === "sensitivity" ? <StoreSensitivity /> : <StoreMonitor selection={selection} />}
       </div>
       <footer>Planificación Financiera · Forus <span>INFORME EN MM$</span></footer>
       </> : portalSection === "ecommerce" ? <ChannelProfitability channel="Ecommerce" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "marketplace" ? <ChannelProfitability channel="Marketplace" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "wholesale" ? <ChannelProfitability channel="Wholesale" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "consolidada" ? <ChannelProfitability channel="Consolidado" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "paises" ? <CountryProfitability /> : portalSection === "benchmark-nacional" ? <NationalBenchmark /> : portalSection === "benchmark-internacional" ? <InternationalBenchmark /> : portalSection === "macroeconomia-ipom" ? <MacroeconomicsMarket /> : portalSection === "mercado-retail-cnc" ? <RetailCncMarket /> : portalSection === "importaciones-retail" ? <ImportacionesIndustria key="retail" /> : portalSection === "importaciones-cosmeticos" ? <ImportacionesIndustria key="cosmetics" variant="cosmetics" /> : <section className="construction-page">

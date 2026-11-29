@@ -5,6 +5,14 @@ import test from "node:test";
 const setupSql = readFileSync(new URL("../sql/setup-bl-profitability-tables.sql", import.meta.url), "utf8");
 const refreshSql = readFileSync(new URL("../sql/refresh-bl-profitability.sql", import.meta.url), "utf8");
 const pageSource = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+const m2Source = readFileSync(
+  new URL("../modules/profitability-bl/ui/M2Analysis.tsx", import.meta.url),
+  "utf8",
+);
+const reportPeriodsSource = readFileSync(
+  new URL("../modules/profitability-bl/ui/report-periods.ts", import.meta.url),
+  "utf8",
+);
 const portalNavigationSource = readFileSync(
   new URL("../modules/portal-shell/model/portal-navigation.ts", import.meta.url),
   "utf8",
@@ -28,14 +36,18 @@ test("B&L keeps its six historical frontend views enabled", () => {
 });
 
 test("B&L annual comparison and M2 share the standardized empty monthly filter", () => {
-  assert.match(pageSource, /"Enero", "Febrero", "Marzo"/);
-  assert.match(pageSource, /"Octubre", "Noviembre", "Diciembre"/);
+  assert.match(reportPeriodsSource, /"Enero", "Febrero", "Marzo"/);
+  assert.match(reportPeriodsSource, /"Octubre", "Noviembre", "Diciembre"/);
+
   assert.match(pageSource, /\[selectedMonths, setSelectedMonths\] = useState<string\[\]>\(\[\]\)/);
-  assert.match(pageSource, /\[m2Months, setM2Months\] = useState<string\[\]>\(\[\]\)/);
-  assert.equal(pageSource.match(/<MonthPeriodFilter/g)?.length, 2);
+  assert.equal((pageSource.match(/<MonthPeriodFilter\b/g) ?? []).length, 1);
   assert.match(pageSource, /ariaLabel="Periodo del informe"/);
-  assert.match(pageSource, /ariaLabel="Periodo del análisis M2"/);
-  assert.doesNotMatch(pageSource, /m2MonthFilterRef|toggleM2Month/);
+  assert.match(pageSource, /<M2Analysis selection=\{selection\}\s*\/>/);
+
+  assert.match(m2Source, /\[m2Months, setM2Months\] = useState<string\[\]>\(\[\]\)/);
+  assert.equal((m2Source.match(/<MonthPeriodFilter\b/g) ?? []).length, 1);
+  assert.match(m2Source, /ariaLabel="Periodo del análisis M2"/);
+  assert.doesNotMatch(m2Source, /m2MonthFilterRef|toggleM2Month/);
 });
 
 test("B&L replicates the Sales and Margin clear-filter control", () => {

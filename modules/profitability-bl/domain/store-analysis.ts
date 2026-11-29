@@ -256,6 +256,13 @@ export const invalidSourceValue = (
   );
 };
 
+export const normalizeStoreKey = (value: string) => value
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^A-Z0-9]/gi, "")
+  .toUpperCase();
+
+
 export const buildStores = (
   baseConsolidada: BaseRow[],
 ): StoreRow[] => {

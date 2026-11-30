@@ -4,6 +4,7 @@ export type PortalMenu = typeof portalMenus[number];
 export const menusForRole = (role: string): readonly PortalMenu[] => {
   switch (role.trim().toUpperCase()) {
     case "ADMINISTRADOR": return portalMenus;
+    case "ANALISTA COMERCIAL": return ["forbox"];
     case "ANALISTA FINANCIERO": return ["home", "sales-margin", "forecast", "mercado", "kpi", "risk-matrix"];
     case "PLANIFICADOR FINANCIERO": return ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix"];
     case "COMEX": return ["comex"];

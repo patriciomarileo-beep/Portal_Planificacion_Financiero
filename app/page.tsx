@@ -44,35 +44,21 @@ import { StoreMonitor } from "@/modules/profitability-bl/ui/StoreMonitor";
 import { UsersAdmin } from "@/modules/identity/ui/UsersAdmin";
 
 import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+  EconomicIndicators,
+} from "@/modules/market/ui/EconomicIndicators";
+import {
+  DollarLoginPanel,
+} from "@/modules/market/ui/DollarLoginPanel";
 
 import {
   AlertTriangle,
-  Activity,
-  BarChart3,
   Building2,
   ChevronDown,
-  CircleDollarSign,
   Filter,
-  Landmark,
   RefreshCw,
   Search,
-  Waves,
   X,
 } from "lucide-react";
-
-
-import { parseMarketIndicators, indicatorDateLabel, type MarketIndicator } from "./market/indicator-data";
-import type { DollarHistoryPayload } from "./market/dollar-history-data";
-
-
 
 import { clearSalesMarginData, loadSalesMargin } from "./sales-margin/sales-margin-data";
 import type { SalesMarginView } from "./sales-margin/SalesMargin";
@@ -95,115 +81,6 @@ const chains = [
   "Shoe Express", "Azaleia", "7Veinte", "Vans", "LOP", "Crocs",
   "Under Armour", "Parfois", "Billabong", "OTROS",
 ];
-
-function EconomicIndicators() {
-  const [indicators, setIndicators] = useState<MarketIndicator[]>([]);
-  const [indicatorError, setIndicatorError] = useState(false);
-  const [indicatorsLoading, setIndicatorsLoading] = useState(true);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/market-indicators", { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Indicadores no disponibles");
-        return response.json() as Promise<unknown>;
-      })
-      .then((payload) => {
-        const valid = parseMarketIndicators(payload);
-        setIndicators(valid);
-        setIndicatorError(valid.length < 4);
-      })
-      .catch((error) => { if (error.name !== "AbortError") setIndicatorError(true); })
-      .finally(() => setIndicatorsLoading(false));
-    return () => controller.abort();
-  }, []);
-
-  const icons = {
-    dolar: CircleDollarSign,
-    uf: Landmark,
-    petroleo: Waves,
-    cobre: Activity,
-  };
-  const indicatorDefinitions: { id: MarketIndicator["id"]; label: string; unit: string }[] = [
-    { id: "dolar", label: "Dólar observado", unit: "CLP" },
-    { id: "uf", label: "Unidad de Fomento", unit: "CLP" },
-    { id: "petroleo", label: "Petróleo Brent", unit: "USD/barril" },
-    { id: "cobre", label: "Libra de cobre", unit: "USD/lb" },
-  ];
-  const indicatorsById = new Map(indicators.map((indicator) => [indicator.id, indicator]));
-  const numberFormat = (indicator: MarketIndicator) => new Intl.NumberFormat("es-CL", {
-    minimumFractionDigits: indicator.id === "uf" ? 2 : 2,
-    maximumFractionDigits: 2,
-  }).format(indicator.value);
-  const chartPoints = (history: number[]) => {
-    if (!history.length) return "";
-    const low = Math.min(...history);
-    const high = Math.max(...history);
-    const range = high - low || 1;
-    return history.map((value, index) => `${(index / Math.max(history.length - 1, 1)) * 100},${34 - ((value - low) / range) * 30}`).join(" ");
-  };
-
-  return <div className="economic-panel">
-    <div className="economic-panel-head"><div><small>PULSO ECONÓMICO</small><h2>Indicadores diarios</h2></div><span className={indicatorError ? "partial" : ""}><i /> {indicatorError ? "Disponibilidad parcial" : "Datos actualizados"}</span></div>
-    <div className="economic-grid">
-      {indicatorsLoading ? Array.from({ length: 4 }, (_, index) => <article className="economic-card loading" key={index}><span /><b /><i /></article>) : indicatorDefinitions.map((definition) => {
-        const indicator = indicatorsById.get(definition.id);
-        const Icon = icons[definition.id];
-        if (!indicator) return <article className="economic-card unavailable" key={definition.id}>
-          <div className="economic-card-title"><i><Icon /></i><span><b>{definition.label}</b><small>{definition.unit}</small></span></div>
-          <strong>Dato no disponible</strong>
-          <div className="economic-trend"><span>Sin conexión</span><small>con la fuente</small></div>
-          <time>Fuente temporalmente no disponible</time>
-        </article>;
-        const hasTrend = indicator.history.length > 1;
-        const direction = indicator.change > 0.001 ? "up" : indicator.change < -0.001 ? "down" : "flat";
-        return <article className={`economic-card ${direction}`} key={indicator.id}>
-          <div className="economic-card-title"><i><Icon /></i><span><b>{indicator.label}</b><small>{indicator.unit}</small></span></div>
-          <strong>{indicator.id === "dolar" || indicator.id === "uf" ? "$" : "US$"} {numberFormat(indicator)}</strong>
-          <div className="economic-trend"><span>{hasTrend ? `${indicator.change >= 0 ? "+" : ""}${indicator.change.toFixed(2)}%` : "Último dato"}</span><small>{hasTrend ? "vs. dato anterior" : "disponible"}</small></div>
-          <svg viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true"><polyline points={chartPoints(indicator.history)} /></svg>
-          <time dateTime={indicator.date}>{indicatorDateLabel(indicator.date)}</time>
-        </article>;
-        })}
-    </div>
-    <div className="economic-source"><span>{indicatorError ? "Algunos indicadores no están disponibles temporalmente." : "Valores referenciales · última observación disponible"}</span><a href="https://www.bcentral.cl/es/areas/estadisticas" target="_blank" rel="noreferrer">BCCh</a><a href="https://fred.stlouisfed.org/series/DCOILBRENTEU" target="_blank" rel="noreferrer">FRED</a></div>
-  </div>;
-}
-
-function DollarLoginPanel() {
-  const [dollarData, setDollarData] = useState<DollarHistoryPayload | null>(null);
-  const [dollarError, setDollarError] = useState("");
-  const [loadAttempt, setLoadAttempt] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/dollar-history", { signal: controller.signal })
-      .then(async (response) => {
-        const payload = await response.json() as DollarHistoryPayload & { error?: string };
-        if (!response.ok) throw new Error(payload.error || "No fue posible cargar el dólar observado.");
-        if (!Array.isArray(payload.points) || !payload.points.length || !Array.isArray(payload.months) || !payload.months.length) throw new Error("No hay observaciones disponibles para este período.");
-        return payload;
-      })
-      .then(setDollarData)
-      .catch((error) => { if (error.name !== "AbortError") setDollarError(error instanceof Error ? error.message : "Fuente no disponible"); });
-    return () => controller.abort();
-  }, [loadAttempt]);
-
-  const peso = (value: number) => `$${new Intl.NumberFormat("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}`;
-  const shortDate = (date: string) => new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
-  const latest = dollarData?.points.at(-1);
-
-  return <div className="finance-board dollar-board">
-    <header><div><i><BarChart3 /></i><span><b>DÓLAR OBSERVADO</b><small>Comportamiento diario · Chile</small></span></div>{latest && <em>{peso(latest.value)} · {shortDate(latest.date)}</em>}</header>
-    {dollarData ? <>
-      <div className="dollar-months">{dollarData.months.map((month) => <article key={month.key} className={month.closed ? "closed" : "current"}><span>{month.label}</span><strong>{peso(month.average)}</strong><small>Promedio mensual · {month.observations} días</small><i>{month.closed ? "MES CERRADO" : "MES ACTUAL"}</i></article>)}</div>
-      <div className="dollar-chart-head"><div><label>EVOLUCIÓN DIARIA</label><h2>Dos meses cerrados + mes actual</h2></div><span><i className="daily" />Valor diario <i className="average" />Promedio del mes</span></div>
-      <div className="dollar-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={dollarData.points} margin={{ top: 16, right: 14, left: 4, bottom: 4 }}><CartesianGrid stroke="#e4e9ef" vertical={false} /><XAxis dataKey="date" tickFormatter={shortDate} minTickGap={34} tick={{ fontSize: 9, fill: "#748196" }} axisLine={{ stroke: "#ccd5df" }} tickLine={false} /><YAxis domain={["dataMin - 5", "dataMax + 5"]} tickFormatter={(value) => `$${new Intl.NumberFormat("es-CL", { maximumFractionDigits: 0 }).format(Number(value))}`} tick={{ fontSize: 9, fill: "#748196" }} axisLine={false} tickLine={false} width={52} /><Tooltip labelFormatter={(label) => shortDate(String(label))} formatter={(value, name) => [peso(Number(value)), name === "value" ? "Dólar observado" : "Promedio mensual"]} contentStyle={{ border: "1px solid #dce2e9", borderRadius: 3, fontSize: 11 }} /><Line type="stepAfter" dataKey="average" name="average" stroke="#23a3cb" strokeWidth={1.7} strokeDasharray="5 5" dot={false} activeDot={false} /><Line type="monotone" dataKey="value" name="value" stroke="#173b70" strokeWidth={3} dot={{ r: 2, fill: "#fff", stroke: "#173b70", strokeWidth: 1.5 }} activeDot={{ r: 5, fill: "#173b70" }} /></LineChart></ResponsiveContainer></div>
-      <p className="dollar-observation">Última observación publicada: {new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${latest!.date}T12:00:00Z`))}. Promedios calculados con las observaciones disponibles.</p>
-      <footer className="dollar-source"><span><i />FUENTE DE INFORMACIÓN</span><b>{dollarData.source}</b><a href={dollarData.sourceUrl} target="_blank" rel="noreferrer">Ver fuente de datos</a></footer>
-    </> : <div className={`dollar-loading ${dollarError ? "error" : ""}`} aria-live="polite">{dollarError ? <><AlertTriangle /><strong>{dollarError}</strong><button type="button" onClick={() => { setDollarError(""); setLoadAttempt(current => current + 1); }}>Reintentar</button></> : <><RefreshCw className="spin" /><strong>Cargando historia del dólar…</strong></>}</div>}
-  </div>;
-}
 
 
 function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshReports }: {

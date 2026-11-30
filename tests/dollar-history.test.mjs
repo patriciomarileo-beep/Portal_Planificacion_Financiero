@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, afterEach, mock } from "node:test";
-import { dollarHistoryWindow, parseBcentralDollarSeries, parseSiiDollarSeries, parseMindicadorDollarSeries, summarizeDollarHistory } from "../app/market/dollar-history-data.ts";
+import { dollarHistoryWindow, parseBcentralDollarSeries, parseSiiDollarSeries, parseMindicadorDollarSeries, summarizeDollarHistory } from "../modules/market/domain/dollar-history-data.ts";
 import { GET } from "../app/api/dollar-history/route.ts";
 
 afterEach(() => mock.restoreAll());

@@ -1,4 +1,10 @@
-import { dollarHistoryWindow, parseBcentralDollarSeries, parseMindicadorDollarSeries, parseSiiDollarSeries, summarizeDollarHistory } from "../../market/dollar-history-data";
+import {
+  dollarHistoryWindow,
+  parseBcentralDollarSeries,
+  parseMindicadorDollarSeries,
+  parseSiiDollarSeries,
+  summarizeDollarHistory,
+} from "@/modules/market/domain/dollar-history-data";
 
 const dollarOrigins = new Set(["https://si3.bcentral.cl", "https://www.sii.cl", "https://mindicador.cl"]);
 const fetchDollarProvider = async (url: URL, options: RequestInit & { next?: { revalidate: number } }) => {

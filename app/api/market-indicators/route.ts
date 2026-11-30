@@ -1,4 +1,8 @@
-import { calendarDate, parseFredSeries } from "../../market/indicator-data";
+import {
+  calendarDate,
+  parseFredSeries,
+} from "@/modules/market/domain/indicator-data";
+
 import { loadDollarHistory } from "../_shared/dollar-history";
 export const runtime = "nodejs";
 

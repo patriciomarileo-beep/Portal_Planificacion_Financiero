@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, afterEach, mock } from "node:test";
-import { calendarDate, indicatorDateLabel, parseFredSeries, parseMarketIndicators } from "../app/market/indicator-data.ts";
+import { calendarDate, indicatorDateLabel, parseFredSeries, parseMarketIndicators } from "../modules/market/domain/indicator-data.ts";
 import { GET } from "../app/api/market-indicators/route.ts";
 afterEach(() => mock.restoreAll());
 const badFred = '<html>\n<link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600">\n</html>';
@@ -52,7 +52,7 @@ test("an invalid fallback timestamp is also rejected", async () => {
 });
 
 test("the home dollar indicator loads from Banco Central when mindicador is unavailable", async () => {
-  const { dollarHistoryWindow } = await import("../app/market/dollar-history-data.ts");
+  const { dollarHistoryWindow } = await import("../modules/market/domain/dollar-history-data.ts");
   const { end } = dollarHistoryWindow(), year = Number(end.slice(0, 4)), month = Number(end.slice(5, 7));
   const cells = Array.from({ length: 12 }, (_, index) => `<td>${index + 1 === month ? "978,56" : ""}</td>`).join("");
   mock.method(globalThis, "fetch", async url => {

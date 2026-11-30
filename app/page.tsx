@@ -41,6 +41,8 @@ import {
 
 import { StoreMonitor } from "@/modules/profitability-bl/ui/StoreMonitor";
 
+import { UsersAdmin } from "@/modules/identity/ui/UsersAdmin";
+
 import {
   CartesianGrid,
   Line,
@@ -61,7 +63,6 @@ import {
   Filter,
   Landmark,
   RefreshCw,
-  Save,
   Search,
   Waves,
   X,
@@ -88,240 +89,12 @@ const StoreSensitivity = dynamic(() => import("./profitability/StoreSensitivity"
 const SalesMargin = dynamic(() => import("./sales-margin/SalesMargin"), { loading: reportLoading });
 
 
-type UserCell = string | number | boolean | null;
-type UserRow = {
-  id: string;
-  data: Record<string, UserCell>;
-};
-type UsersPayload = {
-  columns: string[];
-  rows: UserRow[];
-  keyColumn: string | null;
-  roleColumn: string;
-  roleOptions: string[];
-  activeColumn: string;
-  totalRows: number;
-  rowLimit?: number;
-  capped?: boolean;
-  error?: string;
-};
-type UserDraft = {
-  rol: string;
-  activo: boolean;
-};
-
-
-const hiddenUserColumns = new Set([
-  "fecha_creacion",
-  "sexo",
-  "fecha_nacimiento",
-  "nacionalidad",
-  "username",
-  "email_personal",
-  "celular",
-]);
-
 const chains = [
   "Hush Puppies", "D.House", "Hush Puppies Kids", "Rockford", "Columbia",
   "Mountain Hardwear", "Merrell", "Funsport", "Bsoul", "Caterpillar",
   "Shoe Express", "Azaleia", "7Veinte", "Vans", "LOP", "Crocs",
   "Under Armour", "Parfois", "Billabong", "OTROS",
 ];
-
-const displayCell = (value: UserCell) => {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "boolean") return value ? "Si" : "No";
-  return String(value);
-};
-const isActiveValue = (value: UserCell) => {
-  if (typeof value === "boolean") return value;
-  const normalized = String(value ?? "").trim().toLowerCase();
-  return ["true", "1", "si", "s", "yes", "y", "activo", "activa"].includes(normalized);
-};
-
-function UsuariosAdmin() {
-  const [users, setUsers] = useState<UserRow[]>([]);
-  const [columns, setColumns] = useState<string[]>([]);
-  const [keyColumn, setKeyColumn] = useState<string | null>(null);
-  const [roleColumn, setRoleColumn] = useState("Rol");
-  const [roleOptions, setRoleOptions] = useState<string[]>([]);
-  const [activeColumn, setActiveColumn] = useState("Activo");
-  const [totalRows, setTotalRows] = useState(0);
-  const [usersCapped, setUsersCapped] = useState(false);
-  const [query, setQuery] = useState("");
-  const [drafts, setDrafts] = useState<Record<string, UserDraft>>({});
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState<Record<string, boolean>>({});
-  const [error, setError] = useState("");
-
-  const loadUsers = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const response = await fetch("/api/usuarios?limit=all", { cache: "no-store" });
-      const payload = await response.json() as UsersPayload;
-      if (!response.ok) throw new Error(payload.error || "No se pudo cargar usuarios.");
-      setUsers(payload.rows);
-      setColumns(payload.columns);
-      setKeyColumn(payload.keyColumn);
-      setRoleColumn(payload.roleColumn);
-      setRoleOptions(payload.roleOptions);
-      setActiveColumn(payload.activeColumn);
-      setTotalRows(payload.totalRows);
-      setUsersCapped(Boolean(payload.capped));
-      setDrafts({});
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cargar usuarios.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => void loadUsers(), 0);
-    return () => window.clearTimeout(timer);
-  }, [loadUsers]);
-
-  const visibleRows = useMemo(() => {
-    const needles = query
-      .split(/[,;\n\r]+/)
-      .map((value) => value.trim().toLowerCase())
-      .filter(Boolean);
-    if (!needles.length) return users;
-    return users.filter((row) => {
-      const haystack = columns.map((column) => displayCell(row.data[column]).toLowerCase()).join(" ");
-      return needles.some((needle) => haystack.includes(needle));
-    });
-  }, [columns, query, users]);
-  const visibleColumns = useMemo(
-    () => columns.filter((column) => !hiddenUserColumns.has(column.toLowerCase())),
-    [columns],
-  );
-
-  const editableValue = (row: UserRow): UserDraft => drafts[row.id] ?? {
-    rol: displayCell(row.data[roleColumn]),
-    activo: isActiveValue(row.data[activeColumn]),
-  };
-  const setDraft = (row: UserRow, patch: Partial<UserDraft>) =>
-    setDrafts((current) => ({
-      ...current,
-      [row.id]: { ...editableValue(row), ...patch },
-    }));
-  const saveRow = async (row: UserRow) => {
-    if (!keyColumn) {
-      setError("No hay una columna llave confiable para guardar cambios.");
-      return;
-    }
-    const draft = editableValue(row);
-    setSaving((current) => ({ ...current, [row.id]: true }));
-    setError("");
-    try {
-      const response = await fetch("/api/usuarios", {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          keyColumn,
-          keyValue: row.data[keyColumn],
-          rol: draft.rol,
-          activo: draft.activo,
-        }),
-      });
-      const payload = await response.json() as { ok?: boolean; error?: string };
-      if (!response.ok) throw new Error(payload.error || "No se pudo guardar el usuario.");
-      setUsers((current) => current.map((item) => item.id === row.id
-        ? { ...item, data: { ...item.data, [roleColumn]: draft.rol, [activeColumn]: draft.activo } }
-        : item));
-      setDrafts((current) => {
-        const next = { ...current };
-        delete next[row.id];
-        return next;
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar el usuario.");
-    } finally {
-      setSaving((current) => ({ ...current, [row.id]: false }));
-    }
-  };
-
-  const activeCount = users.filter((row) => isActiveValue(row.data[activeColumn])).length;
-  const pendingCount = Object.keys(drafts).length;
-
-  return (
-    <>
-      <div className="title">
-        <div><i>06</i><span><h2>Usuarios</h2><p>Registros de Personas</p></span></div>
-        <div className="title-actions">
-          <strong>{pendingCount} cambios pendientes</strong>
-          <button className="export-button" onClick={loadUsers} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> SINCRONIZAR</button>
-        </div>
-      </div>
-      <section className="users-kpis">
-        <article><label>REGISTROS CARGADOS</label><strong>{users.length}</strong><span>{usersCapped ? `tope alcanzado: ${totalRows}` : `${totalRows} filas cargadas`}</span></article>
-        <article><label>USUARIOS ACTIVOS</label><strong>{activeCount}</strong><span>{users.length ? ((activeCount / users.length) * 100).toFixed(1) : "0.0"}% de la vista</span></article>
-      </section>
-      {error && <div className="data-warning"><AlertTriangle /><span>{error}</span></div>}
-      <section className="panel users-panel">
-        <div className="monitor-head">
-          <div><label>ADMINISTRACION</label><h3>Roles y estado de acceso</h3></div>
-          <div className="users-search"><Search /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="BUSCAR USUARIO, RUT, EMAIL O ROL..." /></div>
-        </div>
-        <div className="scroll users-scroll">
-          <table className="detail-table compact-table users-table">
-            <thead>
-              <tr>
-                {visibleColumns.map((column) => <th key={column}>{column}</th>)}
-                <th>ACCION</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan={visibleColumns.length + 1}>Cargando usuarios...</td></tr>
-              ) : visibleRows.length ? visibleRows.map((row) => {
-                const draft = editableValue(row);
-                const changed = Boolean(drafts[row.id]);
-                return (
-                  <tr key={row.id}>
-                    {visibleColumns.map((column) => {
-                      if (column === roleColumn) {
-                        return (
-                          <td key={column}>
-                            <select className="user-role-input" value={draft.rol} onChange={(e) => setDraft(row, { rol: e.target.value })}>
-                              <option value="">Selecciona un rol</option>
-                              {draft.rol && !roleOptions.includes(draft.rol) && <option value={draft.rol} disabled>{draft.rol} (no disponible)</option>}
-                              {roleOptions.map((role) => <option key={role} value={role}>{role}</option>)}
-                            </select>
-                          </td>
-                        );
-                      }
-                      if (column === activeColumn) {
-                        return (
-                          <td key={column}>
-                            <label className="active-toggle">
-                              <input type="checkbox" checked={draft.activo} onChange={(e) => setDraft(row, { activo: e.target.checked })} />
-                              <span>{draft.activo ? "Activo" : "Inactivo"}</span>
-                            </label>
-                          </td>
-                        );
-                      }
-                      return <td key={column}>{displayCell(row.data[column])}</td>;
-                    })}
-                    <td>
-                      <button className="save-user-button" onClick={() => void saveRow(row)} disabled={!changed || saving[row.id] || !keyColumn}>
-                        <Save /> {saving[row.id] ? "GUARDANDO" : "GUARDAR"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              }) : (
-                <tr><td colSpan={visibleColumns.length + 1}>No hay usuarios para la busqueda actual.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </>
-  );
-}
 
 function EconomicIndicators() {
   const [indicators, setIndicators] = useState<MarketIndicator[]>([]);
@@ -677,7 +450,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
       />) : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
 
         {reportsError ? <><AlertTriangle /><h2>No pudimos cargar este informe</h2><p>{reportsError}</p><button type="button" onClick={onRetryReports}>Reintentar</button></> : <><RefreshCw className="spin" /><h2>Preparando tu informe</h2><p>Puedes seguir navegando mientras termina la carga.</p></>}
-      </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : blActive ? <><section className="hero">
+      </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsersAdmin/></div> : blActive ? <><section className="hero">
         <div><label>PLANIFICACIÓN FINANCIERA · PRESUPUESTO 2027P</label><h1>Rentabilidad de tiendas.</h1><p>EERR Retail y riesgo Four Walls por tienda.</p></div>
         <span className="unit-badge"><b>INFORME EN MM$</b><small>FUENTE · BIGQUERY</small><small>ACTUALIZACIÓN FUENTE · {snapshotLabel}</small></span>
       </section>

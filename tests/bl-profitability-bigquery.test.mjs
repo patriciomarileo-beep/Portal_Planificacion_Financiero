@@ -25,6 +25,10 @@ const portalNavigationSource = readFileSync(
 const adapterSource = readFileSync(new URL("../app/api/_shared/store-bigquery.ts", import.meta.url), "utf8");
 const routeSource = readFileSync(new URL("../app/api/portal-data/route.ts", import.meta.url), "utf8");
 const deploySource = readFileSync(new URL("../scripts/deploy-cloudrun.mjs", import.meta.url), "utf8");
+const storeMonitorSource = readFileSync(
+  new URL("../modules/profitability-bl/ui/StoreMonitor.tsx", import.meta.url),
+  "utf8",
+);
 
 test("B&L keeps its six historical frontend views enabled", () => {
   assert.match(portalNavigationSource, /id: "bl", label: "B&L", enabled: true/);
@@ -121,4 +125,23 @@ test("Cloud Run exposes only the native B&L table setting", () => {
   assert.match(deploySource, /BIGQUERY_BL_TABLE/);
   assert.match(deploySource, /TB_RENTABILIDAD_BL_CONSOLIDADA/);
   assert.doesNotMatch(deploySource, /BL_SHEET_ID/);
+});
+
+test("B&L extracts the store monitor from the portal shell", () => {
+  assert.match(
+    pageSource,
+    /import \{ StoreMonitor \} from "@\/modules\/profitability-bl\/ui\/StoreMonitor"/,
+  );
+  assert.match(
+    pageSource,
+    /<StoreMonitor selection=\{selection\}\s*\/>/,
+  );
+  assert.match(
+    storeMonitorSource,
+    /export function StoreMonitor/,
+  );
+  assert.match(
+    storeMonitorSource,
+    /useProfitabilityBlData\(\)/,
+  );
 });

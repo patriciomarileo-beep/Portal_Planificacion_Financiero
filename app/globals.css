@@ -793,10 +793,50 @@ header .portal-nav-items button {
 .company-name,.table-company { display:inline-flex; align-items:center; gap:8px; color:#24588f; }
 .dual-bars { display:grid; gap:7px; }.dual-bars i { height:7px; border-radius:5px; background:#eef2f5; overflow:hidden; }.dual-bars em { display:block; height:100%; border-radius:inherit; background:#3f7fc2; }.dual-bars i+ i em { background:#bccddd; }
 .company-comparison-list > div > div:last-child { display:grid; gap:3px; text-align:right; font-size:8px; }.company-comparison-list small { color:#73859a; }.company-comparison-list b.positive,.company-comparison-list b.negative { font-size:8px; }
+
+.national-benchmark .market-filters { flex-wrap: wrap; }
+.benchmark-export-actions { display: flex; gap: 7px; margin-left: auto; }
+.benchmark-export-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 35px; padding: 0 11px; border: 1px solid #b9cbe1; border-radius: 5px; background: #fff; color: #173f78; font-size: 9px; font-weight: 700; cursor: pointer; }
+.benchmark-export-actions button:hover { background: #edf4fc; }
+.benchmark-export-actions svg { width: 14px; height: 14px; }
+.benchmark-matrix-wrap { overflow: auto; max-height: 640px; }
+.benchmark-matrix { min-width: max-content; font-variant-numeric: tabular-nums; }
+.benchmark-section .benchmark-matrix th, .benchmark-section .benchmark-matrix td { min-width: 103px; padding: 9px 12px; white-space: nowrap; font-size: 10px; }
+.benchmark-section .benchmark-matrix thead tr:first-child th { position: sticky; top: 0; z-index: 2; background: #477eb8; color: #fff; text-align: center; font-size: 10px; }
+.benchmark-section .benchmark-matrix thead tr:first-child th:first-child { left: 0; z-index: 4; min-width: 195px; background: #1c3f70; text-align: left; }
+.benchmark-section .benchmark-matrix thead tr:first-child th.forus { background: #173f78; }
+.benchmark-section .benchmark-matrix thead tr:nth-child(2) th { position: sticky; top: 35px; z-index: 2; background: #6c7279; color: #fff; }
+.benchmark-section .benchmark-matrix tbody th { position: sticky; left: 0; z-index: 1; min-width: 195px; padding: 9px 12px; border-top: 1px solid #edf0f4; background: #fff; color: #1c385a; text-align: left; font-size: 10px; }
+.benchmark-section .benchmark-matrix tbody tr:nth-child(even) { background: #f7f9fc; }
+.benchmark-section .benchmark-matrix tbody tr:nth-child(even) th { background: #f7f9fc; }
+.benchmark-section .benchmark-matrix tbody tr.group :is(th, td) { font-weight: 750; }
+.benchmark-section .benchmark-matrix tbody td.forus { background: #edf4fc; color: #173f78; font-weight: 750; }
+.benchmark-data-note { margin: 0; padding: 10px 16px; border-top: 1px solid #e8edf2; color: #718198; font-size: 9px; }
+.benchmark-executive { display: grid; gap: 8px; padding: 20px; color: #36516f; font-size: 11px; line-height: 1.5; }
+.benchmark-executive p { margin: 0; }
+.benchmark-executive-lead { color: #173f78; font-weight: 750; }
+.benchmark-executive small { margin-top: 4px; color: #718198; }
+
 .benchmark-section table { width:100%; border-collapse:collapse; }.benchmark-section th { padding:11px 15px; background:#f7f9fb; color:#77899d; font-size:7px; text-align:right; }.benchmark-section th:first-child,.benchmark-section td:first-child{text-align:left}.benchmark-section td{padding:12px 15px;border-top:1px solid #edf0f4;color:#405570;font-size:8px;text-align:right;vertical-align:middle}
 .indicator-card-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:16px; }.indicator-card-grid > article { padding:16px; border:1px solid #dfe6ec; border-radius:8px; }.indicator-card-grid article > label{color:#a54f2a;font-size:7px;font-weight:800;letter-spacing:.1em}.indicator-card-grid h3{margin:7px 0 12px;color:#1c385a;font-size:12px}.indicator-company{display:grid;grid-template-columns:minmax(105px,1fr) minmax(55px,1fr) 54px 45px;align-items:center;gap:7px;min-height:39px;border-top:1px solid #edf0f2;color:#335b88;font-size:8px}.indicator-company>span{display:flex;align-items:center;gap:6px}.indicator-company .company-logo{width:22px;height:22px;flex-basis:22px}.indicator-company>i{position:relative;height:6px;border-radius:5px;background:#e8eeea;overflow:hidden}.indicator-company>i em{position:absolute;inset:0 auto 50% 0;height:50%;background:#559776}.indicator-company>i em.previous{top:50%;background:#bfcbd5}.indicator-company strong,.indicator-company small{text-align:right}.indicator-company small{color:#8996a5}.ranking-method{margin:16px;padding:15px;background:#f1f5f9;color:#53667d;font-size:9px;line-height:1.6}.ranking-method summary{cursor:pointer;color:#1f405f;font-weight:700}.ranking-method>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.ranking-method>div span{padding:5px 7px;border-radius:4px;background:#fff}.score-track{width:90px;height:5px;margin-top:5px;background:#e1e8ef}.score-track i{display:block;height:100%;background:#3d7fc4}.international-indicators{grid-template-columns:repeat(2,minmax(0,1fr))}.international-indicators .indicator-company{grid-template-columns:minmax(150px,1fr) 90px 90px}.international-ranking .company-name{min-width:150px}.international-forus .company-logo{width:44px;height:44px}
 .ipom-analysis-top,.cnc-analysis-top{margin:0 0 16px;padding:24px;border:1px solid #dce5ed;border-radius:12px;background:#f9fbfa}.ipom-analysis-top>header,.cnc-analysis-top>header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:18px}.ipom-analysis-top header p{margin:6px 0 0;color:#68798d;font-size:9px}.ipom-analysis-top header>a{display:flex;align-items:center;gap:6px;padding:9px 12px;border:1px solid #cbd8d1;border-radius:5px;color:#285c50;font-size:8px;text-decoration:none}.ipom-analysis-top svg{width:12px}.ipom-theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ipom-theme-grid article{padding:18px;border:1px solid #dce4df;border-radius:8px;background:#fff}.ipom-theme-grid h3{margin:13px 0 6px;color:#1f3a32;font-size:10px}.ipom-theme-grid p{margin:0;color:#60736e;font-size:9px;line-height:1.6}.ipom-theme-grid a{display:inline-block;margin-top:9px;color:#2c75b9;font-size:8px}.cnc-analysis-top{background:linear-gradient(135deg,#f8fbff,#f5f8f3)}.cnc-analysis-top>header>span{color:#a15a38;font-size:8px;font-weight:700}.analysis-lead{max-width:900px;margin:-4px 0 14px;color:#52677e;font-size:10px;line-height:1.6}.cnc-analysis-top .market-insights{margin-bottom:0}
 @media(max-width:900px){.indicator-card-grid,.ipom-theme-grid{grid-template-columns:1fr}.company-comparison-list>div{grid-template-columns:120px 1fr}.company-comparison-list>div>div:last-child{grid-column:2}.international-indicators{grid-template-columns:1fr}}
+@media(max-width:900px){.benchmark-export-actions{width:100%;margin-left:0}.benchmark-section .benchmark-matrix th,.benchmark-section .benchmark-matrix td{font-size:9px}}
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body:has(#national-benchmark-report) .portal-topbar,
+  body:has(#national-benchmark-report) .portal-reportbar,
+  body:has(#national-benchmark-report) .national-benchmark .market-filters { display: none !important; }
+  body:has(#national-benchmark-report) .portal-workspace { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+  .national-benchmark { padding: 0 !important; background: #fff !important; }
+  .national-benchmark .market-kpis, .national-benchmark .benchmark-section { width: 100% !important; break-inside: avoid; }
+  .national-benchmark .benchmark-matrix-wrap { max-height: none; overflow: visible; }
+  .national-benchmark .benchmark-matrix { min-width: 0; width: 100%; }
+  .national-benchmark .benchmark-matrix :is(th, td) { min-width: 0 !important; padding: 5px !important; font-size: 7px !important; }
+  .national-benchmark .benchmark-matrix thead th { position: static !important; }
+  .national-benchmark .benchmark-matrix tbody th { position: static !important; }
+  .national-benchmark .benchmark-section { box-shadow: none !important; }
+}
 
 .imports-page { min-height: calc(100vh - 58px); padding: 20px 24px 30px; background: #f5f7fa; color: #17375f; }
 .imports-title-row { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
@@ -1943,8 +1983,8 @@ td:first-child small {
 .tag,
 .status {
   font-style: normal;
-  font-size: 8px;
-  font-weight: bold;
+  font-size: 12px;
+  font-weight: 650;
   background: #edf2f8;
   border-radius: 10px;
   padding: 4px 6px;
@@ -2193,9 +2233,12 @@ footer {
   align-items: center;
   padding: 15px 18px;
 }
+.matrix-title label {
+  font-size: 11px;
+}
 .matrix-title h2 {
   margin: 4px 0;
-  font-size: 20px;
+  font-size: 22px;
 }
 .matrix-title p {
   margin: 0;
@@ -2305,7 +2348,7 @@ footer {
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 12px 30px #172b4930;
-  font-size: 10px;
+  font-size: 12px;
 }
 .month-options-head {
   display: flex;
@@ -2352,7 +2395,7 @@ footer {
   padding: 6px 7px;
   border-radius: 4px;
   color: #304158;
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
 }
 .month-options label:hover { background: #edf4ff; }
@@ -2366,16 +2409,12 @@ footer {
 }
 .executive-matrix .period-breakdown-table th,
 .executive-matrix .period-breakdown-table td {
-  min-width: 112px;
-  padding: 6px 8px;
+  min-width: 104px;
+  padding: 8px 6px;
 }
-.executive-matrix .period-breakdown-table th:first-child,
-.executive-matrix .period-breakdown-table td:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  min-width: 165px;
-  background: inherit;
+.executive-matrix .period-breakdown-table thead tr:first-child > th:first-child,
+.executive-matrix .period-breakdown-table tbody tr > td:first-child {
+  min-width: 150px;
 }
 .period-breakdown-table thead tr:first-child th {
   text-align: center;
@@ -2384,17 +2423,18 @@ footer {
 }
 .period-breakdown-table thead tr:nth-child(2) th {
   text-align: center;
-  font-size: 8px;
+  font-size: 9px;
 }
 .period-breakdown-table .metric-cell-layout {
-  grid-template-columns: auto 44px;
+  grid-template-columns: auto 42px;
+  gap: 4px;
 }
 .period-breakdown-table .metric-value-stack > b {
-  font-size: 10px;
+  font-size: 12px;
 }
 .period-breakdown-table .metric-value-stack small,
 .period-breakdown-table .sales-weight {
-  font-size: 7px;
+  font-size: 9px;
 }
 .period-total-head,
 .period-total-cell {
@@ -2410,10 +2450,10 @@ footer {
 }
 .executive-matrix table td,
 .executive-matrix table th {
-  padding: 9px 16px;
+  padding: 9px 10px;
 }
 .executive-matrix table th {
-  font-size: 9px;
+  font-size: 10px;
 }
 .year-weight-heading {
   display: grid;
@@ -2436,10 +2476,18 @@ footer {
   letter-spacing: .04em;
 }
 .executive-matrix table td {
-  font-size: 11px;
+  font-size: 12px;
 }
 .executive-matrix table td b {
-  font-size: 12px;
+  font-size: 13px;
+}
+.executive-matrix .annual-summary-table {
+  width: 100%;
+  min-width: 100%;
+}
+.executive-matrix .chain-summary-table {
+  width: 100%;
+  min-width: 100%;
 }
 .executive-matrix table td:not(:first-child),
 .executive-matrix table th:not(:first-child) {
@@ -2466,8 +2514,10 @@ footer {
   border-top: 1px solid #cbd9ed;
 }
 .chain-divider {
-  padding: 14px 16px 9px;
-  border-top: 5px solid #f5f7fa;
+  margin-top: 18px;
+  padding: 18px 16px 11px;
+  border-top: 8px solid #eef3f8;
+  box-shadow: inset 0 1px #d8e2ef;
   display: flex;
   justify-content: space-between;
   align-items: end;
@@ -2479,10 +2529,10 @@ footer {
 }
 .chain-divider h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
 }
 .chain-divider span {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--muted);
 }
 .metric-select {
@@ -2518,7 +2568,7 @@ footer {
   display: block;
   margin-top: 3px;
   color: #7c899c;
-  font-size: 9px;
+  font-size: 10px;
 }
 .metric-cell {
   vertical-align: middle;
@@ -2572,7 +2622,41 @@ footer {
   vertical-align: -2px;
 }
 .matrix-scroll {
+  position: relative;
+  isolation: isolate;
+  overflow-x: auto;
   margin: 0;
+  background: #fff;
+  overscroll-behavior-inline: contain;
+}
+.executive-matrix .matrix-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.executive-matrix .matrix-scroll table > thead > tr:first-child > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: #f8fafc;
+  background-clip: padding-box;
+  box-shadow: 1px 0 0 #dce4ef;
+}
+.executive-matrix .matrix-scroll table > tbody > tr > td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: #fff;
+  background-clip: padding-box;
+  box-shadow: 1px 0 0 #edf0f4;
+}
+.executive-matrix .matrix-scroll table > tbody > tr.margin-rate-row > td:first-child {
+  background: #f7faff;
+}
+.executive-matrix .matrix-scroll table > tbody > tr.total-row > td:first-child {
+  background: #edf4ff;
+}
+.executive-matrix .matrix-scroll table > tbody > tr.ebitda-row > td:first-child {
+  background: #f4f8fe;
 }
 .matrix-title > strong {
   display: flex;
@@ -2604,6 +2688,58 @@ footer {
 .compact-table th,
 .compact-table td {
   padding: 8px 10px;
+}
+.four-walls-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(420px, 1fr);
+}
+.four-walls-grid .risk .compact-table th,
+.four-walls-grid .risk .compact-table td {
+  padding-right: 7px;
+  padding-left: 7px;
+}
+.four-walls-grid .risk .compact-table th {
+  font-size: 11px;
+}
+.four-walls-grid .risk .compact-table td {
+  font-size: 11px;
+}
+.four-walls-grid .risk .compact-table td:first-child small {
+  font-size: 10px;
+}
+.four-walls-grid .risk > label {
+  font-size: 10px;
+}
+.four-walls-grid .risk > h3,
+.four-walls-grid .quadrant-panel .panel-toolbar h3 {
+  font-size: 16px;
+}
+.four-walls-grid .quadrant-panel .panel-toolbar > div > label {
+  font-size: 10px;
+}
+.four-walls-grid .quadrant-panel .profit-toggle button,
+.four-walls-grid .quadrant-panel .year-select {
+  font-size: 9px;
+}
+.four-walls-grid .quadrant-panel .recharts-cartesian-axis-tick-value {
+  font-size: 12px;
+}
+.four-walls-grid .quadrant-panel .chart-help {
+  font-size: 11px;
+}
+.four-walls-grid .quadrant-panel .summary-band > i {
+  font-size: 12px;
+}
+.four-walls-grid .quadrant-panel .summary-band b {
+  font-size: 13px;
+}
+.four-walls-grid .quadrant-panel .summary-band strong {
+  font-size: 9px;
+}
+.four-walls-grid .quadrant-panel .summary-band small {
+  font-size: 8px;
+}
+.four-walls-grid .compact-chart {
+  height: 300px;
 }
 .clickable-row {
   cursor: pointer;
@@ -2768,7 +2904,6 @@ footer {
 .monitor-kpis .monitor-kpi:hover { border-color: #8aaed9; }
 .monitor-kpis .monitor-kpi.active { border-color: #1f5eaa; box-shadow: 0 0 0 2px rgba(31, 94, 170, .13); }
 .monitor-kpis .monitor-kpi.missing-m2 { border-top: 3px solid #8b5db5; background: linear-gradient(135deg, #fff, #f8f3fc); }
-.monitor-kpis .monitor-kpi.remodeled { border-top: 3px solid #168b83; background: linear-gradient(135deg, #fff, #effaf8); }
 .monitor-kpis .classification-kpi.sss {
   border-top: 3px solid #2f73c8;
   background: linear-gradient(135deg, #fff, #f3f7fd);
@@ -3079,6 +3214,13 @@ footer {
 .channel-channel-view .channel-total-row td { color: #163b70; background: #eef4fb; border-top: 2px solid #b9cce2; font-weight: 800; }
 .channel-ranking-table { min-width: 1320px; }
 .channel-ranking-table th:not(:first-child), .channel-ranking-table td:not(:first-child) { text-align: center; }
+.channel-ranking-table tfoot td {
+  color: #163b70;
+  background: #e8f1fb;
+  border-top: 2px solid #9dbce0;
+  font-weight: 800;
+}
+.channel-ranking-table tfoot td:first-child { text-align: left; }
 .channel-periods { display: flex; padding: 4px; gap: 3px; border-radius: 12px; background: #eef1f5; }
 .channel-periods > button { min-width: 48px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; color: #74849a; background: transparent; font-size: 9px; font-weight: 800; cursor: pointer; }
 .channel-periods > button.active { color: #183f76; background: #fff; box-shadow: 0 2px 8px rgba(22, 59, 112, .14); }
@@ -3403,42 +3545,87 @@ footer {
   .m2-cat-kpis > div:nth-child(3), .m2-cat-kpis > div:nth-child(4) { border-top: 1px solid var(--line); }
   .m2-cat-kpis > div:nth-child(3) { padding-left: 0; }
 }
+
+
+/* =========================================================
+   BREAK-EVEN: columnas TIENDA y CADENA fijas
+   ========================================================= */
+
+.break-even-table {
+  --be-tienda-width: 220px;
+  --be-cadena-width: 110px;
+
+  min-width: 2150px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Encabezado fijo durante scroll vertical */
 .break-even-table thead {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: 4;
 }
+
+.break-even-table thead th {
+  background-color: #f8fafc;
+}
+
 .break-even-table thead tr:first-child th {
   text-align: center;
   border-left: 1px solid var(--line);
-  background: #eef3f9;
+  background-color: #eef3f9;
 }
-.break-even-table thead tr:first-child th:first-child,
-.break-even-table thead tr:first-child th:nth-child(2) {
-  text-align: left;
-}
-.break-even-table th:first-child,
-.break-even-table td:first-child {
+
+/* Primera columna: TIENDA */
+.break-even-table thead tr:first-child > th:first-child,
+.break-even-table tbody > tr > td:first-child {
   position: sticky;
   left: 0;
-  z-index: 2;
-  min-width: 190px;
-  background: #fff;
+  width: var(--be-tienda-width);
+  min-width: var(--be-tienda-width);
+  max-width: var(--be-tienda-width);
+  box-sizing: border-box;
+  text-align: left;
+  background-color: #fff;
 }
-.break-even-table th:nth-child(2),
-.break-even-table td:nth-child(2) {
+
+/* Segunda columna: CADENA */
+.break-even-table thead tr:first-child > th:nth-child(2),
+.break-even-table tbody > tr > td:nth-child(2) {
   position: sticky;
-  left: 190px;
+  left: var(--be-tienda-width);
+  width: var(--be-cadena-width);
+  min-width: var(--be-cadena-width);
+  max-width: var(--be-cadena-width);
+  box-sizing: border-box;
+  text-align: left;
+  background-color: #fff;
+  box-shadow: 1px 0 1px rgba(32, 57, 87, 0.12);
+}
+
+/* Celdas fijas del cuerpo */
+.break-even-table tbody > tr > td:first-child,
+.break-even-table tbody > tr > td:nth-child(2) {
   z-index: 2;
-  min-width: 100px;
-  background: #fff;
-  box-shadow: 5px 0 8px #2039570b;
+  background-color: #fff;
 }
-.break-even-table thead th:first-child,
-.break-even-table thead th:nth-child(2) {
-  z-index: 5;
-  background: #f8fafc;
+
+/* TIENDA y CADENA por encima de los otros encabezados */
+.break-even-table thead tr:first-child > th:first-child,
+.break-even-table thead tr:first-child > th:nth-child(2) {
+  z-index: 6;
+  background-color: #eef3f9;
 }
+
+/* VENTA, MARGEN % y demás métricas:
+   deben desplazarse horizontalmente */
+.break-even-table thead tr:nth-child(2) > th {
+  position: static;
+  z-index: auto;
+  background-color: #f8fafc;
+}
+
 .break-even-table .sim-head,
 .break-even-table .sim-cell {
   background: #edf8f3;
@@ -3449,10 +3636,32 @@ footer {
   color: #8793a5;
   font-size: 7px;
 }
-.break-even-table tfoot td {
+
+/* Pie de tabla Break-Even */
+.break-even-table tfoot tr.grand-total > td {
   position: static;
   font-weight: 800;
+  background-color: #173e7d;
+  color: #fff;
 }
+
+/* TOTAL: primera columna fija */
+.break-even-table tfoot tr.grand-total > td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background-color: #173e7d;
+}
+
+/* Cantidad de tiendas: segunda columna fija */
+.break-even-table tfoot tr.grand-total > td:nth-child(2) {
+  position: sticky;
+  left: 220px;
+  z-index: 4;
+  background-color: #173e7d;
+  box-shadow: 2px 0 4px rgba(32, 57, 87, 0.06);
+}
+
 .data-warning svg {
   width: 18px;
   flex: 0 0 auto;
@@ -4511,6 +4720,42 @@ body {
   column-gap: 8px;
   text-align: left;
 }
+
+/* Etiquetas MARCA, CANAL, CADENA, CLASE y AÑO */
+.sales-margin-toolbar
+.sales-margin-multiselect
+summary {
+  font-size: 11px;
+}
+
+/* Valor seleccionado: TODAS, TODOS, 5 AÑOS, etc. */
+.sales-margin-toolbar
+.sales-margin-multiselect
+summary strong {
+  font-size: 11px;
+}
+
+/* Opciones dentro de las listas desplegables */
+.sales-margin-toolbar
+.sales-margin-multiselect-options button,
+.sales-margin-toolbar
+.sales-margin-multiselect-options label {
+  font-size: 11px;
+}
+
+/* Texto escrito en el buscador */
+.sales-margin-toolbar
+.sales-margin-option-search input {
+  font-size: 11px;
+}
+
+/* Mensaje “Sin coincidencias” */
+.sales-margin-toolbar
+.sales-margin-option-empty {
+  font-size: 11px;
+}
+
+
 .sales-margin-multiselect-options input[type="checkbox"] {
   width: 14px;
   height: 14px;
@@ -6005,6 +6250,58 @@ body {
   padding: 0 3px;
 }
 
+/* B&L: homologa ambos selectores con el control trimestral de Venta & Margen. */
+.microsoft-shell .executive-matrix .matrix-actions :is(.bl-quarter-filter, .classification-filter) {
+  width: 220px;
+  min-width: 220px;
+  max-width: 220px;
+  height: 46px;
+  display: grid;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 2px;
+  padding: 4px;
+  overflow: visible;
+  border: 0;
+  border-radius: 3px;
+  background: #f0f2f5;
+}
+.microsoft-shell .executive-matrix .matrix-actions .bl-quarter-filter {
+  grid-template-columns: 44px repeat(4, minmax(0, 1fr)) 38px;
+}
+.microsoft-shell .executive-matrix .matrix-actions .classification-filter {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.microsoft-shell .executive-matrix .matrix-actions :is(.bl-quarter-filter, .classification-filter) > button {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 7px;
+  color: #8a95a5;
+  background: transparent;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.microsoft-shell .executive-matrix .matrix-actions :is(.bl-quarter-filter, .classification-filter) > button.active {
+  color: #173c73;
+  background: #fff;
+  box-shadow: 0 2px 7px #1c385322;
+}
+.microsoft-shell .executive-matrix .matrix-actions .bl-quarter-filter .month-period-filter {
+  min-width: 0;
+}
+.microsoft-shell .executive-matrix .matrix-actions .bl-quarter-filter .month-period-filter > summary {
+  min-width: 0;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+}
+
 @media (max-width: 1180px) {
   .microsoft-shell .sales-margin-toolbar details[data-dropdown].sales-margin-multiselect {
     max-width: 180px;
@@ -6323,4 +6620,633 @@ body {
     width: 100%;
     max-width: 100%;
   }
+}
+
+/* Escala tipográfica común para filtros de Rentabilidad Forecast. */
+.microsoft-shell .channel-filters .channel-filter-select:is(.scenario-filter, .brand-filter) summary,
+.microsoft-shell .channel-filters .channel-filter-select:is(.scenario-filter, .brand-filter) summary strong,
+.microsoft-shell .channel-filters .channel-filter-select:is(.scenario-filter, .brand-filter) .channel-searchable-options > button,
+.microsoft-shell .channel-filters .channel-filter-select:is(.scenario-filter, .brand-filter) .channel-searchable-options > label,
+.microsoft-shell .channel-filters .channel-filter-select:is(.scenario-filter, .brand-filter) .sales-margin-option-search input,
+.microsoft-shell .channel-filters .channel-filter-select:is(.scenario-filter, .brand-filter) .sales-margin-option-empty {
+  font-size: 11px;
+}
+
+/* B&L: CADENA y búsqueda por CC comparten la tipografía de la barra de filtros. */
+.microsoft-shell .filters > .chain-multiselect summary,
+.microsoft-shell .filters > .chain-multiselect summary strong,
+.microsoft-shell .filters > .chain-multiselect .chain-options button,
+.microsoft-shell .filters > .chain-multiselect .chain-options label,
+.microsoft-shell .filters > div input {
+  font-size: 11px;
+}
+
+/* B&L: las vistas secundarias heredan la escala de Comparativa Anual. */
+.microsoft-shell :is(.m2-title, .break-even-title, .sensitivity-title, .monitor-title) h2 {
+  font-size: 22px;
+}
+
+.microsoft-shell :is(.m2-title, .break-even-title, .sensitivity-title, .monitor-title) p {
+  font-size: 11px;
+}
+
+.microsoft-shell :is(.detail-group, .be-panel, .m2-cat-analysis, .m2-chart-panel, .m2-table-panel, .sensitivity-page, .monitor-panel) table th {
+  font-size: 10px;
+}
+
+.microsoft-shell :is(.detail-group, .be-panel, .m2-cat-analysis, .m2-table-panel, .sensitivity-page, .monitor-panel) table td {
+  font-size: 12px;
+}
+
+.microsoft-shell :is(.detail-group, .be-panel, .m2-cat-analysis, .m2-table-panel, .sensitivity-page, .monitor-panel) table td > b:not(.m2-cat-badge) {
+  font-size: 13px;
+}
+
+.microsoft-shell :is(.detail-group, .be-panel, .m2-cat-analysis, .m2-table-panel, .sensitivity-page, .monitor-panel) table td small {
+  font-size: 10px;
+}
+
+.microsoft-shell .detail-group .group-head h2,
+.microsoft-shell :is(.be-panel, .m2-chart-panel, .m2-table-panel, .sensitivity-page, .monitor-panel) .monitor-head h3 {
+  font-size: 18px;
+}
+
+.microsoft-shell .detail-group .group-head :is(p, strong),
+.microsoft-shell :is(.be-panel, .m2-chart-panel, .m2-table-panel, .sensitivity-page, .monitor-panel) .monitor-head :is(label, p, span) {
+  font-size: 11px;
+}
+
+.microsoft-shell :is(.be-kpis, .m2-kpis, .monitor-kpis) label,
+.microsoft-shell .sensitivity-controls label,
+.microsoft-shell .sensitivity-controls article small {
+  font-size: 10px;
+}
+
+.microsoft-shell :is(.be-kpis, .m2-kpis, .monitor-kpis) span,
+.microsoft-shell .sensitivity-controls :is(input, label b, label span, label small) {
+  font-size: 10px;
+}
+
+.microsoft-shell :is(.break-even-title, .m2-title) .year-select,
+.microsoft-shell :is(.break-even-title, .m2-title) .year-select select,
+.microsoft-shell .break-even-title .profit-toggle button {
+  font-size: 8px;
+}
+
+.microsoft-shell .be-method,
+.microsoft-shell .sensitivity-note {
+  font-size: 10px;
+}
+
+.microsoft-shell .m2-cat-heading > div > label,
+.microsoft-shell .m2-cat-section-head label,
+.microsoft-shell .m2-cat-kpis label {
+  font-size: 10px;
+}
+
+/* B&L: centraliza las métricas sin mover las columnas descriptivas. */
+.microsoft-shell .executive-matrix table th:not(:first-child),
+.microsoft-shell .executive-matrix table td:not(:first-child),
+.microsoft-shell .break-even-table tbody td:nth-child(n + 3),
+.microsoft-shell .break-even-table tfoot td:nth-child(n + 3),
+.microsoft-shell .m2-table-panel table th:nth-child(n + 3),
+.microsoft-shell .m2-table-panel table td:nth-child(n + 3),
+.microsoft-shell .m2-cat-table th:nth-child(n + 2),
+.microsoft-shell .m2-cat-table td:nth-child(n + 2),
+.microsoft-shell .sensitivity-results table th:not(:first-child),
+.microsoft-shell .sensitivity-results table td:not(:first-child),
+.microsoft-shell .monitor-panel table th:nth-child(1),
+.microsoft-shell .monitor-panel table td:nth-child(1),
+.microsoft-shell .monitor-panel table th:nth-child(5),
+.microsoft-shell .monitor-panel table td:nth-child(5) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.microsoft-shell .break-even-table thead tr:nth-child(2) th,
+.microsoft-shell .break-even-table thead tr:first-child th:nth-child(n + 3),
+.microsoft-shell .executive-matrix .period-breakdown-table thead tr:nth-child(2) th {
+  text-align: center;
+}
+
+.microsoft-shell .m2-cat-clusters th:not(:nth-child(2)),
+.microsoft-shell .m2-cat-clusters td:not(:nth-child(2)),
+.microsoft-shell .sensitivity-candidates th:not(:nth-child(3)),
+.microsoft-shell .sensitivity-candidates td:not(:nth-child(3)) {
+  text-align: center;
+}
+
+
+/* B&L: aumentar tamaño de los valores PESO % */
+.microsoft-shell .executive-matrix .sales-weight {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Vista anual: ampliar espacio de PESO % */
+.microsoft-shell .executive-matrix .annual-summary-table
+:is(.metric-cell-layout, .year-weight-heading) {
+  grid-template-columns: auto 60px;
+}
+
+.microsoft-shell .executive-matrix .weight-heading {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+
+
+/* =========================================================
+   B&L - RESUMEN EJECUTIVO
+   Centrar AÑO, valores financieros y PESO %
+   Solo tabla annual-summary-table
+   ========================================================= */
+
+/* Centrar los encabezados y valores */
+.microsoft-shell .executive-matrix
+.annual-summary-table th:not(:first-child),
+.microsoft-shell .executive-matrix
+.annual-summary-table td:not(:first-child) {
+  text-align: center;
+}
+
+/* Mantener dos columnas internas equilibradas */
+.microsoft-shell .executive-matrix
+.annual-summary-table :is(.year-weight-heading, .metric-cell-layout) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px;
+  align-items: center;
+  justify-content: stretch;
+  justify-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+/* Centrar los años */
+.microsoft-shell .executive-matrix
+.annual-summary-table .year-weight-heading > b {
+  text-align: center;
+}
+
+/* Centrar los valores financieros */
+.microsoft-shell .executive-matrix
+.annual-summary-table .metric-value-stack {
+  width: 100%;
+  text-align: center;
+}
+
+/* Centrar variaciones YoY y diferencias */
+.microsoft-shell .executive-matrix
+.annual-summary-table .metric-change-line,
+.microsoft-shell .executive-matrix
+.annual-summary-table .metric-value-stack small {
+  align-items: center;
+  justify-content: center;
+}
+
+/* Centrar encabezado y porcentajes PESO % */
+.microsoft-shell .executive-matrix
+.annual-summary-table .weight-heading,
+.microsoft-shell .executive-matrix
+.annual-summary-table .sales-weight {
+  width: 100%;
+  text-align: center;
+  justify-self: center;
+}
+
+
+/* =========================================================
+   B&L - DETALLE DE RENTABILIDAD
+   Centrar encabezados y valores numericos
+   ========================================================= */
+
+.microsoft-shell .detail-group .detail-table
+:is(th, td):is(
+  :nth-child(3),  /* APERTURA */
+  :nth-child(4),  /* VENTAS */
+  :nth-child(5),  /* MARGEN */
+  :nth-child(6),  /* MARGEN / VENTA */
+  :nth-child(7),  /* ARRIENDOS */
+  :nth-child(8),  /* REMUNERACIONES */
+  :nth-child(9),  /* COP */
+  :nth-child(10), /* ROP */
+  :nth-child(11), /* UTILIDAD */
+  :nth-child(12)  /* VAR. UTILIDAD */
+) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Centrar el indicador YoY de VAR. UTILIDAD */
+.microsoft-shell .detail-group .detail-table
+td:nth-child(12) > small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+
+
+/* ==========================================
+   DETAIL-TABLE: ACORDEÓN DE RENTABILIDAD
+   ========================================== */
+
+.detail-accordion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.detail-accordion-toggle:hover {
+  color: #173e7d;
+}
+
+.detail-accordion-toggle:focus-visible {
+  outline: 2px solid #285eb2;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+.detail-accordion-toggle svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.2s ease;
+}
+
+.detail-accordion-toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+
+
+/* ==========================================
+   STORE MODAL - MEJORA DE LEGIBILIDAD
+   ========================================== */
+
+/* Título de la tienda */
+.store-modal .modal-head h2 {
+  font-size: 25px;
+}
+
+/* Código, cadena y clasificación */
+.store-modal .modal-head p {
+  font-size: 13px;
+}
+
+/* Etiquetas de sección */
+.store-modal .modal-head label,
+.store-modal .modal-grid > div > label {
+  font-size: 12px;
+}
+
+/* Encabezados de la tabla */
+.store-modal .modal-table th {
+  font-size: 12px;
+}
+
+/* Conceptos y valores financieros */
+.store-modal .modal-table td {
+  font-size: 13px;
+}
+
+/* Variaciones YoY */
+.store-modal .modal-table td small {
+  font-size: 11px;
+}
+
+/* Nota de origen Four Walls */
+.store-modal .fw-origin {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Etiquetas del gráfico */
+.store-modal .modal-chart
+.recharts-cartesian-axis-tick-value {
+  font-size: 12px;
+}
+
+/* Leyenda del gráfico */
+.store-modal .modal-chart
+.recharts-legend-item-text {
+  font-size: 12px !important;
+}
+
+/* Evitar cortes al aumentar la fuente */
+.store-modal .modal-table {
+  overflow-x: auto;
+}
+
+
+
+/* ==========================================
+   STORE MODAL - CENTRAR AÑOS Y VARIACIONES
+   ========================================== */
+
+/* Centrar encabezados y valores:
+   2026E, 2027P y VAR. */
+.store-modal .modal-table th:nth-child(n+2),
+.store-modal .modal-table td:nth-child(n+2) {
+  text-align: center;
+}
+
+/* Centrar indicadores YoY de VAR. */
+.store-modal .modal-table td:nth-child(4) small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* Mantener CONCEPTO alineado a la izquierda */
+.store-modal .modal-table th:first-child,
+.store-modal .modal-table td:first-child {
+  text-align: left;
+}
+
+
+
+/* ==========================================
+   B&L - SELECTOR ÚNICO DE MÉTRICAS
+   Diseño basado en chain-multiselect
+   ========================================== */
+
+.microsoft-shell .metric-single-select {
+  position: relative;
+  width: 210px;
+  min-width: 210px;
+  flex: 0 0 210px;
+}
+
+/* Diseño del selector */
+.microsoft-shell .metric-single-select summary {
+  height: 46px;
+  padding: 6px 28px 4px 10px;
+  border: 1px solid #dce1e7;
+  border-radius: 3px;
+  background: #fafbfc;
+  font-size: 11px;
+}
+
+/* Métrica seleccionada */
+.microsoft-shell .metric-single-select summary strong {
+  font-size: 11px;
+  font-weight: 700;
+  color: #304158;
+}
+
+/* Desplegable alineado a la derecha */
+.microsoft-shell .metric-single-select .metric-options {
+  left: auto;
+  right: 0;
+  width: 240px;
+  max-height: 330px;
+  overflow-y: auto;
+}
+
+/* Opciones disponibles */
+.microsoft-shell .metric-single-select
+.metric-options button {
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* Opción seleccionada */
+.microsoft-shell .metric-single-select
+.metric-options button.active {
+  background: #edf4ff;
+  color: #173e7d;
+  font-weight: 700;
+}
+
+/* Resaltar navegación por teclado */
+.microsoft-shell .metric-single-select
+.metric-options button:focus-visible {
+  outline: 2px solid #285eb2;
+  outline-offset: -2px;
+}
+
+
+
+/* ==========================================
+   B&L - SELECTOR DE AÑO DEL CUADRANTE
+   Basado en chain-multiselect
+   ========================================== */
+
+.microsoft-shell .quadrant-panel
+.quadrant-year-select {
+  position: relative;
+  width: 125px;
+  min-width: 125px;
+  flex: 0 0 125px;
+}
+
+/* Selector principal */
+.microsoft-shell .quadrant-panel
+.quadrant-year-select summary {
+  height: 46px;
+  padding: 6px 28px 4px 10px;
+  border: 1px solid #dce1e7;
+  border-radius: 3px;
+  background: #fafbfc;
+  color: #8793a5;
+  font-size: 11px;
+}
+
+/* Año seleccionado */
+.microsoft-shell .quadrant-panel
+.quadrant-year-select summary strong {
+  font-size: 11px;
+  font-weight: 700;
+  color: #304158;
+}
+
+/* Menú desplegable */
+.microsoft-shell .quadrant-panel
+.quadrant-year-options {
+  left: auto;
+  right: 0;
+  width: 150px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+/* Opciones */
+.microsoft-shell .quadrant-panel
+.quadrant-year-options button {
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* Año activo */
+.microsoft-shell .quadrant-panel
+.quadrant-year-options button.active {
+  background: #edf4ff;
+  color: #173e7d;
+  font-weight: 700;
+}
+
+/* Navegación por teclado */
+.microsoft-shell .quadrant-panel
+.quadrant-year-options button:focus-visible {
+  outline: 2px solid #285eb2;
+  outline-offset: -2px;
+}
+
+/* Mantener el desplegable sobre el gráfico */
+.microsoft-shell .quadrant-panel
+.quadrant-year-select[open] {
+  z-index: 40;
+}
+
+
+
+/* ==========================================
+   B&L - ESPACIADO HORIZONTAL
+   PERIOD-BREAKDOWN-TABLE
+   ========================================== */
+
+/* Ampliar columnas de meses y trimestres */
+.microsoft-shell .executive-matrix
+.period-breakdown-table th,
+.microsoft-shell .executive-matrix
+.period-breakdown-table td {
+  min-width: 160px;
+  padding: 11px 16px;
+}
+
+/* Mayor espacio para la columna CONCEPTO */
+.microsoft-shell .executive-matrix
+.period-breakdown-table thead tr:first-child > th:first-child,
+.microsoft-shell .executive-matrix
+.period-breakdown-table tbody tr > td:first-child {
+  min-width: 200px;
+}
+
+/* Separar valores financieros y PESO % */
+.microsoft-shell .executive-matrix
+.period-breakdown-table .metric-cell-layout {
+  grid-template-columns: minmax(0, 1fr) 50px;
+  gap: 12px;
+}
+
+/* Mantener desplazamiento horizontal */
+.microsoft-shell .executive-matrix
+.period-breakdown-table {
+  width: max-content;
+  min-width: 100%;
+}
+
+
+
+/* ==========================================
+   BREAK-EVEN - CONTROLES HOMOLOGADOS
+   ========================================== */
+
+/* Alinear ambos selectores */
+.microsoft-shell .break-even-title .be-controls {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  flex: 0 0 auto;
+}
+
+/* Profit-toggle: altura del selector de año */
+.microsoft-shell .break-even-title
+.be-controls .profit-toggle {
+  height: 46px;
+  min-height: 46px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  padding: 3px;
+}
+
+/* Botones FOUR WALLS y UTILIDAD */
+.microsoft-shell .break-even-title
+.be-controls .profit-toggle button {
+  height: 100%;
+  min-height: 0;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Selector de año */
+.microsoft-shell .break-even-title
+.be-year-select {
+  position: relative;
+  width: 125px;
+  min-width: 125px;
+  flex: 0 0 125px;
+}
+
+/* Misma dimensión y apariencia que quadrant-year-select */
+.microsoft-shell .break-even-title
+.be-year-select summary {
+  height: 46px;
+  box-sizing: border-box;
+  padding: 6px 28px 4px 10px;
+  border: 1px solid #dce1e7;
+  border-radius: 3px;
+  background: #fafbfc;
+  color: #8793a5;
+  font-size: 11px;
+}
+
+/* Año seleccionado */
+.microsoft-shell .break-even-title
+.be-year-select summary strong {
+  font-size: 11px;
+  font-weight: 700;
+  color: #304158;
+}
+
+/* Menú de años */
+.microsoft-shell .break-even-title
+.be-year-options {
+  top: calc(100% + 4px);
+  left: auto;
+  right: 0;
+  width: 150px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+/* Opciones */
+.microsoft-shell .break-even-title
+.be-year-options button {
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* Año activo */
+.microsoft-shell .break-even-title
+.be-year-options button.active {
+  background: #edf4ff;
+  color: #173e7d;
+  font-weight: 700;
+}
+
+/* Navegación por teclado */
+.microsoft-shell .break-even-title
+.be-year-options button:focus-visible {
+  outline: 2px solid #285eb2;
+  outline-offset: -2px;
+}
+
+/* Mantener el desplegable por encima del contenido */
+.microsoft-shell .break-even-title
+.be-year-select[open] {
+  z-index: 40;
 }

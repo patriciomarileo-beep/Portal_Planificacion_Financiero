@@ -8,6 +8,14 @@ const portalSource = readFileSync(
   new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url),
   "utf8",
 );
+const workspaceSource = readFileSync(
+  new URL("../modules/profitability-bl/ui/ProfitabilityBlWorkspace.tsx", import.meta.url),
+  "utf8",
+);
+const workspaceHookSource = readFileSync(
+  new URL("../modules/profitability-bl/hooks/useProfitabilityBlWorkspace.ts", import.meta.url),
+  "utf8",
+);
 const executiveSource = readFileSync(
   new URL("../modules/profitability-bl/ui/Executive.tsx", import.meta.url),
   "utf8",
@@ -43,8 +51,10 @@ test("B&L keeps its six historical frontend views enabled", () => {
     "Sensibilidad tiendas",
     "Monitor tiendas",
   ]) {
-    assert.match(portalSource, new RegExp(label));
+    assert.match(workspaceSource, new RegExp(label));
   }
+  assert.match(portalSource, /<ProfitabilityBlNavigation/);
+  assert.match(portalSource, /<ProfitabilityBlWorkspace/);
 });
 
 test("B&L annual comparison and M2 share the standardized empty monthly filter", () => {
@@ -69,7 +79,7 @@ test("B&L annual comparison and M2 share the standardized empty monthly filter",
     /ariaLabel="Periodo del informe"/,
   );
 
-  assert.match(portalSource, /<M2Analysis selection=\{selection\}\s*\/>/);
+  assert.match(workspaceSource, /<M2Analysis selection=\{state\.selection\}\s*\/>/);
 
   assert.match(m2Source, /\[m2Months, setM2Months\] = useState<string\[\]>\(\[\]\)/);
   assert.equal((m2Source.match(/<MonthPeriodFilter\b/g) ?? []).length, 1);
@@ -78,13 +88,13 @@ test("B&L annual comparison and M2 share the standardized empty monthly filter",
 });
 
 test("B&L replicates the Sales and Margin clear-filter control", () => {
-  assert.match(portalSource, /const blActiveFilterCount =/);
-  assert.match(portalSource, /const clearBlFilters = \(\) => \{/);
-  assert.match(portalSource, /setSelectedChains\(\[\]\)/);
-  assert.match(portalSource, /setQuery\(""\)/);
-  assert.match(portalSource, /setFwBand\(null\)/);
-  assert.match(portalSource, /className="sales-margin-clear bl-filter-clear"/);
-  assert.match(portalSource, /onClick=\{clearBlFilters\}/);
+  assert.match(workspaceHookSource, /const activeFilterCount =/);
+  assert.match(workspaceHookSource, /const clearFilters = \(\) => \{/);
+  assert.match(workspaceHookSource, /setSelectedChains\(\[\]\)/);
+  assert.match(workspaceHookSource, /setQuery\(""\)/);
+  assert.match(workspaceHookSource, /setFwBand\(null\)/);
+  assert.match(workspaceSource, /className="sales-margin-clear bl-filter-clear"/);
+  assert.match(workspaceSource, /onClick=\{state\.clearFilters\}/);
 });
 
 test("B&L BigQuery setup separates the external and native tables", () => {
@@ -132,12 +142,12 @@ test("Cloud Run exposes only the native B&L table setting", () => {
 
 test("B&L extracts the store monitor from the portal shell", () => {
   assert.match(
-    portalSource,
-    /import \{ StoreMonitor \} from "@\/modules\/profitability-bl\/ui\/StoreMonitor"/,
+    workspaceSource,
+    /import \{ StoreMonitor \} from "\.\/StoreMonitor"/,
   );
   assert.match(
-    portalSource,
-    /<StoreMonitor selection=\{selection\}\s*\/>/,
+    workspaceSource,
+    /<StoreMonitor selection=\{state\.selection\}\s*\/>/,
   );
   assert.match(
     storeMonitorSource,

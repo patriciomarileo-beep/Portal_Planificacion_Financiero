@@ -900,8 +900,8 @@ test("Sales and Margin displays the source update date and time", () => {
 });
 
 test("every MM$ report badge uses the standardized BigQuery source metadata", () => {
-  const portal = readFileSync(
-    new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url),
+  const profitabilityBlWorkspace = readFileSync(
+    new URL("../modules/profitability-bl/ui/ProfitabilityBlWorkspace.tsx", import.meta.url),
     "utf8",
   );
   const salesMargin = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
@@ -909,7 +909,7 @@ test("every MM$ report badge uses the standardized BigQuery source metadata", ()
   const kpi = readFileSync(new URL("../app/kpi/KpiConsolidado.tsx", import.meta.url), "utf8");
   const standardizedBadge = /<b>INFORME EN MM\$<\/b>\s*<small>FUENTE · BIGQUERY<\/small>\s*<small>ACTUALIZACIÓN FUENTE ·/;
 
-  assert.match(portal, standardizedBadge);
+  assert.match(profitabilityBlWorkspace, standardizedBadge);
   assert.match(salesMargin, standardizedBadge);
   assert.match(forecast, standardizedBadge);
   assert.match(kpi, standardizedBadge);

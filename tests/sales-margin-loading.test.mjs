@@ -12,12 +12,14 @@ const { createSessionCookie } = await import("../app/api/_shared/session.ts");
 const { GET: getSalesMargin } = await import("../app/api/sales-margin/route.ts");
 const { clearSalesMarginData, deriveDefaultScenarioYears, getSalesMarginSnapshot, loadSalesMargin, salesMarginDefaultYears, salesMarginYearOptions } = await import("../app/sales-margin/sales-margin-data.ts");
 const { formatSourceUpdatedAt } = await import("../app/source-updated-at.ts");
+const { nextCompressedTopnavGroup } = await import("../app/topnav-state.ts");
 const {
   appendChainGroupedBrandDetails,
   buildDisplayRows,
   chainBrandRowsForAccordion,
   default: SalesMargin,
   reconcileSalesMarginFilters,
+  salesMarginBrandDisplayName,
   salesMarginChainDisplayName,
   salesMarginBrandsForFilters,
   salesMarginChainsForFilters,
@@ -209,7 +211,9 @@ test("Forbox replaces Toolbox AP across navigation and authorization", () => {
   const planning = readFileSync(new URL("../app/toolbox/ToolboxPlanning.tsx", import.meta.url), "utf8");
 
   assert.match(page, /id: "forbox",\s*label: "Forbox"/);
-  assert.match(page, /\["forbox", "risk-matrix"\]\.includes\(portalSection\) \? "PRÓXIMAMENTE"/);
+  assert.match(page, /id: "forbox", label: "Forbox", enabled: true/);
+  assert.match(page, /Forbox disponible/);
+  assert.doesNotMatch(page, /portalSection === "forbox" \? "PRÓXIMAMENTE"/);
   assert.doesNotMatch(page, /Toolbox AP|id: "toolbox"/);
   assert.match(menuAccess, /"forbox"/);
   assert.doesNotMatch(menuAccess, /"toolbox"/);
@@ -231,6 +235,22 @@ test("the topbar exposes Sales and Margin as a dropdown with all its native view
   assert.doesNotMatch(page, /brandClassChannel/);
 });
 
+test("the responsive topbar opens groups only through an explicit click", () => {
+  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /const openTopnavGroupOnHover = \(group: PortalMenu\) => \{\s*if \(!mobileNavOpen\)/);
+  assert.match(page, /const closeTopnavGroupOnHover = \(group\?: PortalMenu\) => \{\s*if \(mobileNavOpen\) return/);
+  assert.match(page, /const toggleTopnavGroup = \(group: PortalMenu\)/);
+  assert.match(page, /if \(mobileNavOpen\) \{\s*setOpenTopnavGroup\(\(current\) => nextCompressedTopnavGroup\(current, group\)\)/);
+  assert.match(page, /onClick=\{\(\) => toggleTopnavGroup\("sales-margin"\)\}/);
+  assert.match(page, /onClick=\{\(\) => group\.id === "forbox" \? openPortalSection\(group\.id, "forbox"\) : toggleTopnavGroup\(group\.id\)\}/);
+});
+
+test("selecting another responsive topbar module closes the previous one immediately", () => {
+  assert.equal(nextCompressedTopnavGroup(null, "sales-margin"), "sales-margin");
+  assert.equal(nextCompressedTopnavGroup("sales-margin", "forecast"), "forecast");
+  assert.equal(nextCompressedTopnavGroup("forecast", "forecast"), null);
+});
+
 test("direct access to Chain by brand activates its Sales and Margin tab", () => {
   const html = renderToString(createElement(SalesMargin, {
     sessionScope: "test-session",
@@ -250,6 +270,34 @@ test("channel options depend on the selected brands", () => {
   assert.deepEqual(salesMarginChannelsForBrands(rows, ["BROOKS"]), ["BRICK & LIFE", "ECOMMERCE", "MARKETPLACE"]);
   assert.deepEqual(salesMarginChannelsForBrands(rows, ["BROOKS", "OTRA MARCA"]), ["BRICK & LIFE", "ECOMMERCE", "MARKETPLACE", "WHOLESALE"]);
   assert.deepEqual(salesMarginChannelsForBrands(rows, []), ["BRICK & LIFE", "ECOMMERCE", "MARKETPLACE", "WHOLESALE"]);
+});
+
+test("channel view appends one consolidated total for annual and selected periods", () => {
+  const base = payload.rows[0];
+  const rows = [
+    { ...base, business: "BRICK & LIFE", sales: 10, marginAmount: 4 },
+    { ...base, business: "ECOMMERCE", sales: 20, marginAmount: 8 },
+  ];
+
+  for (const period of ["ANUAL", "Q1"]) {
+    const display = buildDisplayRows(rows, "channel", period, [1, 2, 3]);
+    const total = display.at(-1);
+    assert.equal(total?.primary, "TOTAL");
+    assert.equal(total?.total, true);
+    assert.equal(total?.metrics["2027P"]?.sales, 30);
+    assert.equal(display.filter((row) => row.primary === "TOTAL").length, 1);
+  }
+});
+
+test("brand labels are abbreviated in tables and in the brand filter", () => {
+  assert.equal(salesMarginBrandDisplayName("MOUNTAIN HARDWEAR"), "MH");
+  assert.equal(salesMarginBrandDisplayName("HUSH PUPPIES KIDS"), "HPK");
+  assert.equal(salesMarginBrandDisplayName("HUSH PUPPIES"), "HP");
+  assert.equal(salesMarginBrandDisplayName("COLUMBIA"), "COLUMBIA");
+
+  const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
+  assert.match(report, /displayOption=\{salesMarginBrandDisplayName\}/);
+  assert.match(report, /view === "brand" \|\| view === "brandChannel" \|\| view === "brandClass"/);
 });
 
 test("brand, channel and class options are bidirectionally faceted", () => {
@@ -439,11 +487,13 @@ test("a single-month table filter keeps unique React rows and never mixes quarte
     assert.equal(display.some((row) => row.expandable), false, `${view} should not show an empty accordion for one month`);
     const periodsAreSelectedMonthOrFlatTotal = display.every((row) => {
       const period = view === "channel" || view === "brand" ? row.secondary : row.tertiary;
-      const isFlatTotal = (view === "brandChannel" || view === "brandClass" || view === "chainBrand") && row.total && period === "";
+      const isFlatTotal = row.total && period === "";
       return period === "ENE" || isFlatTotal;
     });
     assert.equal(periodsAreSelectedMonthOrFlatTotal, true, `${view} must only render the selected month`);
-    assert.equal(display.some((row) => row.metrics["2027P"]?.sales === 20 || row.metrics["2027P"]?.sales === 40), false);
+    assert.equal(display.some((row) => !row.total && (
+      row.metrics["2027P"]?.sales === 20 || row.metrics["2027P"]?.sales === 40
+    )), false);
   }
 
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
@@ -460,7 +510,8 @@ test("the Sales and Margin month filter starts empty and keeps the annual view u
 
   assert.match(report, /useState<number\[\]>\(\[\]\)/);
   assert.match(report, /setSelectedMonths\(\[\]\)/);
-  assert.match(html, /<b>0(?:<!-- -->)? MESES<\/b>/);
+  assert.match(html, /<div class="month-options-head"><b><\/b>/);
+  assert.doesNotMatch(html, /0 MESES/);
   assert.match(html, /type="checkbox"\/>Enero/);
   assert.match(html, /type="checkbox"\/>Diciembre/);
   assert.match(monthFilter, /<summary>MES<\/summary>/);

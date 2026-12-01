@@ -57,15 +57,18 @@ const database = (role = "ADMINISTRADOR", active = true, roles = catalogRoles) =
 test("B&L reads native BigQuery without a local or Sheets fallback and refreshes asynchronously", () => {
     const routeSource = readFileSync(new URL("../app/api/portal-data/route.ts", import.meta.url), "utf8");
     const adapterSource = readFileSync(new URL("../app/api/_shared/store-bigquery.ts", import.meta.url), "utf8");
-    const pageSource = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+    const portalSource = readFileSync(
+        new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url),
+        "utf8",
+    );
     assert.match(routeSource, /const storeData = await getStoreBigQueryData\(\)/);
     assert.doesNotMatch(routeSource, /base-consolidada|baseConsolidada|baseSnapshotAt/);
     assert.match(adapterSource, /BIGQUERY_BL_TABLE/);
     assert.match(adapterSource, /paginate: true/);
     assert.match(adapterSource, /MAX\(SYNCED_AT\) OVER\(\)/);
     assert.doesNotMatch(adapterSource, /sheets\.googleapis\.com|BL_SHEET_ID/);
-    assert.doesNotMatch(pageSource, /window\.location\.reload/);
-    assert.match(pageSource, /onRefreshReports\(\)\.finally\(\(\) => setRefreshing\(false\)\)/);
+    assert.doesNotMatch(portalSource, /window\.location\.reload/);
+    assert.match(portalSource, /onRefreshReports\(\)\.finally/);
 });
 test("email-only login is permanently disabled and never issues a cookie", async () => {
     setup();

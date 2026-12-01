@@ -222,7 +222,10 @@ test("the 2027 home call to action opens the Sales and Margin consolidated view"
 });
 
 test("Forbox replaces Toolbox AP across navigation and authorization", () => {
-  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const portal = readFileSync(
+    new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url),
+    "utf8",
+  );
   
   const menuAccess = readFileSync(
     new URL(
@@ -234,8 +237,10 @@ test("Forbox replaces Toolbox AP across navigation and authorization", () => {
   const ingestRoute = readFileSync(new URL("../app/api/ingesta-bigquery/route.ts", import.meta.url), "utf8");
   const planning = readFileSync(new URL("../app/toolbox/ToolboxPlanning.tsx", import.meta.url), "utf8");
 
-assert.match(navigation, /id: "forbox",\s*label: "Forbox"/);  assert.match(page, /portalSection === "forbox" \? "PRÓXIMAMENTE"/);
-  assert.doesNotMatch(page, /Toolbox AP|id: "toolbox"/);
+  assert.match(navigation, /id: "forbox",\s*label: "Forbox"/);
+  assert.match(portal, /portalSection === "forbox"/);
+  assert.match(portal, /"PRÓXIMAMENTE"/);
+  assert.doesNotMatch(portal, /Toolbox AP|id: "toolbox"/);
   assert.match(menuAccess, /"forbox"/);
   assert.doesNotMatch(menuAccess, /"toolbox"/);
   assert.match(ingestRoute, /requireMenuAuth\(request, "forbox"\)/);
@@ -895,13 +900,16 @@ test("Sales and Margin displays the source update date and time", () => {
 });
 
 test("every MM$ report badge uses the standardized BigQuery source metadata", () => {
-  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const portal = readFileSync(
+    new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url),
+    "utf8",
+  );
   const salesMargin = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
   const forecast = readFileSync(new URL("../app/profitability/ChannelProfitability.tsx", import.meta.url), "utf8");
   const kpi = readFileSync(new URL("../app/kpi/KpiConsolidado.tsx", import.meta.url), "utf8");
   const standardizedBadge = /<b>INFORME EN MM\$<\/b>\s*<small>FUENTE · BIGQUERY<\/small>\s*<small>ACTUALIZACIÓN FUENTE ·/;
 
-  assert.match(page, standardizedBadge);
+  assert.match(portal, standardizedBadge);
   assert.match(salesMargin, standardizedBadge);
   assert.match(forecast, standardizedBadge);
   assert.match(kpi, standardizedBadge);

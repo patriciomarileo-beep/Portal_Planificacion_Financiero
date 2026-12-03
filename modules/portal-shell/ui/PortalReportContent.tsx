@@ -1,13 +1,12 @@
 "use client";
-
 import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
-
 import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
 import { UsersAdmin } from "@/modules/identity/ui/UsersAdmin";
 import type { ProfitabilityBlWorkspaceState } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
 import { ProfitabilityBlWorkspace } from "@/modules/profitability-bl/ui/ProfitabilityBlWorkspace";
 import { PortalConstructionPage } from "./PortalConstructionPage";
+import { getPortalMarketReport } from "./PortalMarketReport";
 
 import type {
   PortalGroup,
@@ -20,27 +19,6 @@ const reportLoading = () => (
     <RefreshCw className="spin" />
     <p>Cargando informe…</p>
   </div>
-);
-
-const NationalBenchmark = dynamic(
-  () => import("@/app/market/NationalBenchmark"),
-  { loading: reportLoading },
-);
-const InternationalBenchmark = dynamic(
-  () => import("@/app/market/InternationalBenchmark"),
-  { loading: reportLoading },
-);
-const ImportacionesIndustria = dynamic(
-  () => import("@/app/market/ImportacionesIndustria"),
-  { loading: reportLoading },
-);
-const MacroeconomicsMarket = dynamic(
-  () => import("@/app/market/MacroeconomicsMarket"),
-  { loading: reportLoading },
-);
-const RetailCncMarket = dynamic(
-  () => import("@/app/market/RetailCncMarket"),
-  { loading: reportLoading },
 );
 const ChannelProfitability = dynamic(
   () => import("@/app/profitability/ChannelProfitability"),
@@ -132,39 +110,27 @@ export function PortalReportContent({
     );
   }
 
-const profitabilityChannel =
-  profitabilityChannelBySection[portalSection];
+  const profitabilityChannel =
+    profitabilityChannelBySection[portalSection];
 
   if (profitabilityChannel) {
     return (
       <ChannelProfitability
-      channel={profitabilityChannel}
-      refreshKey={profitabilityRefreshKey}
-      onRefreshComplete={onProfitabilityRefreshComplete}
+        channel={profitabilityChannel}
+        refreshKey={profitabilityRefreshKey}
+        onRefreshComplete={onProfitabilityRefreshComplete}
       />
     );
+  }
+
+  const marketReport = getPortalMarketReport(portalSection);
+  if (marketReport !== null) {
+    return marketReport;
   }
 
   switch (portalSection) {
     case "paises":
       return <CountryProfitability />;
-    case "benchmark-nacional":
-      return <NationalBenchmark />;
-    case "benchmark-internacional":
-      return <InternationalBenchmark />;
-    case "macroeconomia-ipom":
-      return <MacroeconomicsMarket />;
-    case "mercado-retail-cnc":
-      return <RetailCncMarket />;
-    case "importaciones-retail":
-      return <ImportacionesIndustria key="retail" />;
-    case "importaciones-cosmeticos":
-      return (
-        <ImportacionesIndustria
-          key="cosmetics"
-          variant="cosmetics"
-        />
-      );
   }
 
   return (
@@ -175,5 +141,5 @@ const profitabilityChannel =
       canViewHome={canViewHome}
       onOpenHome={onOpenHome}
     />
-);
+  );
 }

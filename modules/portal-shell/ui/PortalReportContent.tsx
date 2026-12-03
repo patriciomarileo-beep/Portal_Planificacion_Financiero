@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Building2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
 import { UsersAdmin } from "@/modules/identity/ui/UsersAdmin";
 import type { ProfitabilityBlWorkspaceState } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
 import { ProfitabilityBlWorkspace } from "@/modules/profitability-bl/ui/ProfitabilityBlWorkspace";
+import { PortalConstructionPage } from "./PortalConstructionPage";
 
 import type {
   PortalGroup,
@@ -134,15 +135,15 @@ export function PortalReportContent({
 const profitabilityChannel =
   profitabilityChannelBySection[portalSection];
 
-if (profitabilityChannel) {
-  return (
-    <ChannelProfitability
+  if (profitabilityChannel) {
+    return (
+      <ChannelProfitability
       channel={profitabilityChannel}
       refreshKey={profitabilityRefreshKey}
       onRefreshComplete={onProfitabilityRefreshComplete}
-    />
-  );
-}
+      />
+    );
+  }
 
   switch (portalSection) {
     case "paises":
@@ -167,32 +168,12 @@ if (profitabilityChannel) {
   }
 
   return (
-    <section className="construction-page">
-      <div className="construction-card">
-        <i>
-          <Building2 />
-        </i>
-        <label>
-          {portalSection === "forbox"
-            ? "Planificación Financiera"
-            : selectedPortalGroup.label}
-        </label>
-        <h1>{selectedPortalItem.label}</h1>
-        <strong>
-          {portalSection === "forbox"
-            ? "PRÓXIMAMENTE"
-            : "EN CONSTRUCCIÓN"}
-        </strong>
-        <p>
-          Este informe formará parte de Accountability Portal. Su
-          estructura y fuentes de datos todavía están en preparación.
-        </p>
-        {canViewHome && (
-          <button type="button" onClick={onOpenHome}>
-            VOLVER A LA PORTADA
-          </button>
-        )}
-      </div>
-    </section>
-  );
+    <PortalConstructionPage
+      portalSection={portalSection}
+      groupLabel={selectedPortalGroup.label}
+      itemLabel={selectedPortalItem.label}
+      canViewHome={canViewHome}
+      onOpenHome={onOpenHome}
+    />
+);
 }

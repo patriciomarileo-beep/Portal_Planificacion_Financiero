@@ -49,9 +49,43 @@ test("the TypeScript parser's glob consumer bounds pattern amplification and pre
   assert.equal(minimatch(".hidden.ts", "**/*.{ts,tsx}", { dot: true }), true);
   assert.equal(minimatch("docs/manual.md", "**/*.{ts,tsx}", { dot: true }), false);
 
-  const compiled = new Minimatch("a/**/../b/".repeat(16) + "end", {
+  const compiled = new Minimatch("a/**/../b/".repeat(2) + "end", {
     optimizationLevel: 2,
     braceExpandMax: 32,
   });
   assert.ok(compiled.set.length > 0 && compiled.set.length <= 32);
+  assert.throws(() => new Minimatch("a/**/../b/".repeat(16) + "end", {
+    optimizationLevel: 2,
+    braceExpandMax: 32,
+  }), /too many patterns/);
+});
+
+test("escaped file names remain literal in the TypeScript parser's glob consumer", () => {
+  const parserRequire = createRequire(require.resolve("@typescript-eslint/typescript-estree"));
+  const { minimatch, escape } = parserRequire("minimatch");
+  for (const literal of ["!secret.txt", "#notes.md", "report[final].txt", "x{a,b}.txt"]) {
+    const pattern = escape(literal, { magicalBraces: true });
+    assert.equal(minimatch(literal, pattern), true, literal);
+    assert.equal(minimatch("unrelated.txt", pattern), false, literal);
+  }
+});
+
+test("the minifier omits original source contents when includeSources is false", async () => {
+  const { minify } = require("terser");
+  const code = "const internalValue = 42; console.log(internalValue);";
+  const inputMap = {
+    version: 3,
+    file: "input.js",
+    sources: ["original.ts"],
+    sourcesContent: [code],
+    names: [],
+    mappings: "AAAA",
+  };
+  const result = await minify(code, {
+    sourceMap: { content: JSON.stringify(inputMap), filename: "output.js", includeSources: false },
+  });
+  assert.ok(result.code);
+  const map = JSON.parse(result.map);
+  assert.ok(map.sources.includes("original.ts"));
+  assert.equal(Object.hasOwn(map, "sourcesContent"), false);
 });

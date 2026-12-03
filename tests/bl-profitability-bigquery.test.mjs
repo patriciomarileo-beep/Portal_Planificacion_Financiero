@@ -33,6 +33,14 @@ const portalNavigationSource = readFileSync(
   "utf8",
 );
 
+const portalReportContentSource = readFileSync(
+  new URL(
+    "../modules/portal-shell/ui/PortalReportContent.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+
 const adapterSource = readFileSync(new URL("../app/api/_shared/store-bigquery.ts", import.meta.url), "utf8");
 const routeSource = readFileSync(new URL("../app/api/portal-data/route.ts", import.meta.url), "utf8");
 const deploySource = readFileSync(new URL("../scripts/deploy-cloudrun.mjs", import.meta.url), "utf8");
@@ -54,7 +62,7 @@ test("B&L keeps its six historical frontend views enabled", () => {
     assert.match(workspaceSource, new RegExp(label));
   }
   assert.match(portalSource, /<ProfitabilityBlNavigation/);
-  assert.match(portalSource, /<ProfitabilityBlWorkspace/);
+  assert.match(portalReportContentSource, /<ProfitabilityBlWorkspace/);
 });
 
 test("B&L annual comparison and M2 share the standardized empty monthly filter", () => {

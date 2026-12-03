@@ -223,7 +223,10 @@ test("the 2027 home call to action opens the Sales and Margin consolidated view"
 
 test("Forbox replaces Toolbox AP across navigation and authorization", () => {
   const portal = readFileSync(
-    new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url),
+    new URL(
+      "../modules/portal-shell/ui/PortalReportContent.tsx",
+      import.meta.url,
+    ),
     "utf8",
   );
   

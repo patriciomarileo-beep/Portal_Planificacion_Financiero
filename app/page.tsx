@@ -2216,7 +2216,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   const privateData = useContext(PrivateDataContext);
   const baseSnapshotAt = privateData?.baseSnapshotAt ?? "";
   const snapshotLabel = formatSourceUpdatedAt(baseSnapshotAt);
-  const [view, setView] = useState<"annual" | "detail" | "m2" | "monitor" | "break-even" | "sensitivity">("annual");
+  const [view, setView] = useState<"annual" | "detail" | "m2" | "monitor" | "break-even" | "sensitivity" | "brick-life">("annual");
   const [selectedChains, setSelectedChains] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [quadrantYear, setQuadrantYear] = useState<Year>(2027);
@@ -2241,9 +2241,10 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   const requestedMenu = menuForSection(requestedPortalSection);
   const portalSection = requestedMenu && canAccessMenu(authUser.role, requestedMenu) ? requestedPortalSection : defaultSection;
   const blActive = portalSection === "bl";
+  const brickLifeForecastActive = blActive && view === "brick-life";
   const profitabilityForecastActive = ["ecommerce", "marketplace", "wholesale", "consolidada"].includes(portalSection);
-  const needsPrivateData = blActive;
-  const stores = useMemo(() => blActive && privateData ? buildStores(privateData.baseConsolidada) : [], [blActive, privateData]);
+  const needsPrivateData = blActive && !brickLifeForecastActive;
+  const stores = useMemo(() => needsPrivateData && privateData ? buildStores(privateData.baseConsolidada) : [], [needsPrivateData, privateData]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [openTopnavGroup, setOpenTopnavGroup] = useState<PortalMenu | null>(null);
   const workspaceRef = useRef<HTMLElement>(null);
@@ -2280,6 +2281,10 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
       return;
     }
     if (profitabilityForecastActive) {
+      setProfitabilityRefreshKey((current) => current + 1);
+      return;
+    }
+    if (brickLifeForecastActive) {
       setProfitabilityRefreshKey((current) => current + 1);
       return;
     }
@@ -2464,6 +2469,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
           <b>{selectedPortalItem.label}</b>
         </div>
         {blActive && <nav>
+          <button className={activeView === "brick-life" ? "active" : ""} onClick={() => setView("brick-life")}>Brick & Life</button>
           <button className={activeView === "annual" ? "active" : ""} onClick={() => setView("annual")}>Comparativa anual</button>
           <button className={activeView === "detail" ? "active" : ""} onClick={() => setView("detail")}>Detalle tiendas</button>
           <button className={activeView === "break-even" ? "active" : ""} onClick={() => setView("break-even")}>Break-Even</button>
@@ -2508,7 +2514,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
         </div>
       </section> : portalSection === "sales-margin" ? <SalesMargin key={`${salesMarginScope}:${salesMarginInitialView}`} sessionScope={salesMarginScope} initialView={salesMarginInitialView} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
         {reportsError ? <><AlertTriangle /><h2>No pudimos cargar este informe</h2><p>{reportsError}</p><button type="button" onClick={onRetryReports}>Reintentar</button></> : <><RefreshCw className="spin" /><h2>Preparando tu informe</h2><p>Puedes seguir navegando mientras termina la carga.</p></>}
-      </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : blActive ? <><section className="hero">
+      </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : blActive ? activeView === "brick-life" ? <ChannelProfitability channel="Brick&Life" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : <><section className="hero">
         <div><label>PLANIFICACIÓN FINANCIERA · PRESUPUESTO 2027P</label><h1>Rentabilidad de tiendas.</h1><p>EERR Retail y riesgo Four Walls por tienda.</p></div>
         <span className="unit-badge"><b>INFORME EN MM$</b><small>FUENTE · BIGQUERY</small><small>ACTUALIZACIÓN FUENTE · {snapshotLabel}</small></span>
       </section>

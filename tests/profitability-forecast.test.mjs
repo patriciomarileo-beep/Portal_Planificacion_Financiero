@@ -8,6 +8,7 @@ register("../scripts/test-typescript-loader.mjs", import.meta.url);
 const { decodeProfitabilityForecast } = await import("../app/api/profitability-forecast/data.ts");
 const { profitabilityForecastQuery } = await import("../app/api/profitability-forecast/query.ts");
 const channelProfitabilitySource = readFileSync(new URL("../app/profitability/ChannelProfitability.tsx", import.meta.url), "utf8");
+const portalSource = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 const monthFilterSource = readFileSync(new URL("../app/components/MonthPeriodFilter.tsx", import.meta.url), "utf8");
 const stylesSource = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
@@ -55,6 +56,20 @@ test("the forecast query is restricted to the validated BigQuery source and supp
   assert.match(query, /'Consolidado'/);
   assert.match(query, /'2027P'/);
   assert.doesNotMatch(query, /__TABLES__|INFORMATION_SCHEMA/);
+});
+
+test("Brick & Life reuses the native channel forecast report", () => {
+  const rows = decodeProfitabilityForecast(payload([
+    ["2026E", "Q1", "1", "Brick&Life", "Consolidado", "100", "50", "-40", "10", "7"],
+  ]));
+
+  assert.equal(rows[0].channel, "Brick&Life");
+  assert.doesNotMatch(portalSource, /\{ id: "brick-life", label: "Brick & Life", enabled: true \}/);
+  assert.match(portalSource, /activeView === "brick-life" \? "active"/);
+  assert.match(portalSource, /onClick=\{\(\) => setView\("brick-life"\)\}>Brick & Life<\/button>/);
+  assert.match(portalSource, /Brick & Life<\/button>[\s\S]*Comparativa anual[\s\S]*Detalle tiendas[\s\S]*Break-Even[\s\S]*>m2<[\s\S]*Sensibilidad tiendas[\s\S]*Monitor tiendas/);
+  assert.match(portalSource, /blActive \? activeView === "brick-life" \? <ChannelProfitability channel="Brick&Life"/);
+  assert.match(channelProfitabilitySource, /"Brick&Life": "Brick & Life"/);
 });
 
 test("Rentabilidad Forecast displays an unknown source date without inventing an update timestamp", async () => {

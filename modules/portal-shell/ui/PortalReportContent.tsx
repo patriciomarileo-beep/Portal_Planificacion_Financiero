@@ -54,6 +54,18 @@ const SalesMargin = dynamic(
   { loading: reportLoading },
 );
 
+const profitabilityChannelBySection: Partial<
+  Record<
+    PortalSectionId,
+    "Ecommerce" | "Marketplace" | "Wholesale" | "Consolidado"
+  >
+> = {
+  ecommerce: "Ecommerce",
+  marketplace: "Marketplace",
+  wholesale: "Wholesale",
+  consolidada: "Consolidado",
+};
+
 type PortalReportContentProps = {
   portalSection: PortalSectionId;
   canManageUsers: boolean;
@@ -119,39 +131,20 @@ export function PortalReportContent({
     );
   }
 
+const profitabilityChannel =
+  profitabilityChannelBySection[portalSection];
+
+if (profitabilityChannel) {
+  return (
+    <ChannelProfitability
+      channel={profitabilityChannel}
+      refreshKey={profitabilityRefreshKey}
+      onRefreshComplete={onProfitabilityRefreshComplete}
+    />
+  );
+}
+
   switch (portalSection) {
-    case "ecommerce":
-      return (
-        <ChannelProfitability
-          channel="Ecommerce"
-          refreshKey={profitabilityRefreshKey}
-          onRefreshComplete={onProfitabilityRefreshComplete}
-        />
-      );
-    case "marketplace":
-      return (
-        <ChannelProfitability
-          channel="Marketplace"
-          refreshKey={profitabilityRefreshKey}
-          onRefreshComplete={onProfitabilityRefreshComplete}
-        />
-      );
-    case "wholesale":
-      return (
-        <ChannelProfitability
-          channel="Wholesale"
-          refreshKey={profitabilityRefreshKey}
-          onRefreshComplete={onProfitabilityRefreshComplete}
-        />
-      );
-    case "consolidada":
-      return (
-        <ChannelProfitability
-          channel="Consolidado"
-          refreshKey={profitabilityRefreshKey}
-          onRefreshComplete={onProfitabilityRefreshComplete}
-        />
-      );
     case "paises":
       return <CountryProfitability />;
     case "benchmark-nacional":

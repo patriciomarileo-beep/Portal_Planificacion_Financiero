@@ -34,7 +34,7 @@ import {
 import MonthPeriodFilter, { type MonthPeriod } from "../components/MonthPeriodFilter";
 import { formatSourceUpdatedAt } from "../source-updated-at";
 
-type Channel = "Ecommerce" | "Marketplace" | "Wholesale" | "Consolidado";
+type Channel = "Brick&Life" | "Ecommerce" | "Marketplace" | "Wholesale" | "Consolidado";
 type Scenario = ForecastScenario;
 type Period = MonthPeriod;
 type MetricKey = "sales" | "margin" | "operatingCost" | "operatingResult" | "utility";
@@ -47,6 +47,13 @@ type Totals = Record<MetricKey, number>;
 
 const scenarios: Scenario[] = [...forecastScenarios];
 const businessChannels = ["Brick&Life", "Ecommerce", "Wholesale", "Marketplace"] as const;
+const channelDisplayName: Record<Channel, string> = {
+  "Brick&Life": "Brick & Life",
+  Ecommerce: "Ecommerce",
+  Marketplace: "Marketplace",
+  Wholesale: "Wholesale",
+  Consolidado: "Consolidado",
+};
 const months = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
@@ -660,7 +667,7 @@ export default function ChannelProfitability({
   const sourceUpdatedAt = formatSourceUpdatedAt(refreshedAt);
 
   const reportHeader = <header className="channel-hero">
-    <div><label>RENTABILIDAD FORECAST · BASE OFICIAL</label><h1>Rentabilidad <em>{channel}</em></h1><p>Estado de resultados por canal, marca y periodo. Sin análisis Four Walls.</p></div>
+    <div><label>RENTABILIDAD FORECAST · BASE OFICIAL</label><h1>Rentabilidad <em>{channelDisplayName[channel]}</em></h1><p>Estado de resultados por canal, marca y periodo. Sin análisis Four Walls.</p></div>
     <span><b>INFORME EN MM$</b><small>FUENTE · BIGQUERY</small><small>ACTUALIZACIÓN FUENTE · {loading ? "Consultando…" : sourceUpdatedAt}</small></span>
   </header>;
 

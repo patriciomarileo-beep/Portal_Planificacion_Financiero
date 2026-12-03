@@ -18,10 +18,14 @@ import type {
   AuthUser,
 } from "@/modules/identity/domain/auth-user";
 
+import type {
+  PortalSectionId,
+} from "@/modules/portal-shell/model/portal-types";
+
 type UseSalesMarginPortalOptions = {
   authUser: AuthUser;
   canViewSalesMargin: boolean;
-  onOpenSection: (section: string) => void;
+  onOpenSection: (section: PortalSectionId) => void;
   onCloseTopnav: () => void;
   onCloseMobileNav: () => void;
 };

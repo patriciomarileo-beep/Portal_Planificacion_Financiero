@@ -11,6 +11,7 @@ import { ProfitabilityBlWorkspace } from "@/modules/profitability-bl/ui/Profitab
 import type {
   PortalGroup,
   PortalSection,
+  PortalSectionId,
 } from "../model/portal-types";
 
 const reportLoading = () => (
@@ -54,7 +55,7 @@ const SalesMargin = dynamic(
 );
 
 type PortalReportContentProps = {
-  portalSection: string;
+  portalSection: PortalSectionId;
   canManageUsers: boolean;
   canViewHome: boolean;
   selectedPortalGroup: PortalGroup;

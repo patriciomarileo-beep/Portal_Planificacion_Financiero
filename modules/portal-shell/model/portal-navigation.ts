@@ -7,7 +7,10 @@ import {
 } from "lucide-react";
 
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
-import type { PortalGroup } from "./portal-types";
+import type {
+  PortalGroup,
+  PortalSectionId,
+} from "./portal-types";
 
 export const portalGroups: PortalGroup[] = [
   {
@@ -84,7 +87,7 @@ export const portalGroups: PortalGroup[] = [
   },
 ];
 export const menuForSection = (
-  section: string,
+  section: PortalSectionId,
 ): PortalMenu | undefined => {
   if (
     section === "home" ||

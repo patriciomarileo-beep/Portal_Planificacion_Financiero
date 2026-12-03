@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
-import type { PortalGroup } from "../model/portal-types";
+import type { PortalGroup, PortalSectionId } from "../model/portal-types";
 
 const salesMarginNavigationItems = [
   ["summary", "Consolidado"],
@@ -32,8 +32,8 @@ type SalesMarginTargetView =
   (typeof salesMarginNavigationItems)[number][0];
 
 type PortalTopbarProps = {
-  portalSection: string;
-  defaultSection: string;
+  portalSection: PortalSectionId;
+  defaultSection: PortalSectionId;
 
   canViewHome: boolean;
   canViewSalesMargin: boolean;
@@ -49,11 +49,11 @@ type PortalTopbarProps = {
     SetStateAction<PortalMenu | null>
   >;
 
-  setPortalSection: Dispatch<SetStateAction<string>>;
+  setPortalSection: Dispatch<SetStateAction<PortalSectionId>>;
 
   openPortalSection: (
-    groupId: string,
-    itemId: string,
+    groupId: PortalMenu,
+    itemId: PortalSectionId,
   ) => void;
 
   openSalesMargin: (

@@ -13,9 +13,11 @@ import {
   portalGroups,
 } from "../model/portal-navigation";
 
+import type { PortalSectionId, PortalSection } from "../model/portal-types";
+
 type UsePortalNavigationOptions = {
   role: AuthUser["role"];
-  initialSection?: string;
+  initialSection?: PortalSectionId;
 };
 
 export function usePortalNavigation({
@@ -23,7 +25,7 @@ export function usePortalNavigation({
   initialSection = "home",
 }: UsePortalNavigationOptions) {
   const [requestedPortalSection, setPortalSection] =
-    useState(initialSection);
+    useState<PortalSectionId>(initialSection);
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -46,9 +48,9 @@ export function usePortalNavigation({
   const canManageUsers =
     canAccessMenu(role, "users");
 
-  const defaultSection = canViewHome
+  const defaultSection: PortalSectionId = canViewHome
     ? "home"
-    : visiblePortalGroups[0]?.items[0]?.id ?? "";
+    : visiblePortalGroups[0]?.items[0]?.id ?? "home";
 
   const requestedMenu =
     menuForSection(requestedPortalSection);
@@ -58,7 +60,7 @@ export function usePortalNavigation({
       ? requestedPortalSection
       : defaultSection;
 
-  const selectedPortalItem = useMemo(() => {
+  const selectedPortalItem = useMemo<PortalSection>(() => {
     if (portalSection === "home") {
       return {
         id: "home",
@@ -102,7 +104,7 @@ export function usePortalNavigation({
   );
 
   const openPortalSection = useCallback(
-    (groupId: string, itemId: string) => {
+    (groupId: PortalMenu, itemId: PortalSectionId) => {
       const group = visiblePortalGroups.find(
         (candidate) => candidate.id === groupId,
       );

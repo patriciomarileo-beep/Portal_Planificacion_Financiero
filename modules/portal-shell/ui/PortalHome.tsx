@@ -6,7 +6,8 @@ import {
   CircleDollarSign,
 } from "lucide-react";
 
-import type { PortalGroup } from "../model/portal-types";
+import type { PortalGroup, PortalSectionId } from "../model/portal-types";
+import type { PortalMenu } from "@/modules/identity/domain/menu-access";
 
 const salesMarginNavigationItems = [
   ["summary", "Consolidado"],
@@ -30,8 +31,8 @@ type PortalHomeProps = {
   ) => void;
 
   onOpenPortalSection: (
-    groupId: string,
-    itemId: string,
+    groupId: PortalMenu,
+    itemId: PortalSectionId,
   ) => void;
 };
 

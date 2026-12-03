@@ -1,8 +1,37 @@
 import type { LucideIcon } from "lucide-react";
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
 
+export type PortalSectionId =
+  | "home"
+  | "sales-margin"
+  | "users"
+  | "forbox"
+  | "bl"
+  | "ecommerce"
+  | "marketplace"
+  | "wholesale"
+  | "consolidada"
+  | "paises"
+  | "benchmark-nacional"
+  | "benchmark-internacional"
+  | "macroeconomia-ipom"
+  | "mercado-retail-cnc"
+  | "importaciones-retail"
+  | "importaciones-cosmeticos"
+  | "programacion"
+  | "email-no-emb-marca"
+  | "oc-s-originales"
+  | "seguimiento-fpago"
+  | "oc-sin-originales-etd"
+  | "responsables-comex"
+  | "otb-oc-sin-originales-etd"
+  | "proveedores-extranjeros"
+  | "seg-importaciones-invoice"
+  | "kpi-consolidado"
+  | "risk-matrix";
+
 export type PortalSection = {
-  id: string;
+  id: PortalSectionId;
   label: string;
   enabled?: boolean;
 };

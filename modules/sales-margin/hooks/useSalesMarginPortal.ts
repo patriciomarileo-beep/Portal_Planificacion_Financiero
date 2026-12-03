@@ -1,0 +1,72 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  loadSalesMargin,
+} from "@/app/sales-margin/sales-margin-data";
+
+import type { 
+    SalesMarginView 
+} from "@/app/sales-margin/SalesMargin";
+
+import type {
+  AuthUser,
+} from "@/modules/identity/domain/auth-user";
+
+type UseSalesMarginPortalOptions = {
+  authUser: AuthUser;
+  canViewSalesMargin: boolean;
+  onOpenSection: (section: string) => void;
+  onCloseTopnav: () => void;
+  onCloseMobileNav: () => void;
+};
+
+
+export function useSalesMarginPortal({
+  authUser,
+  canViewSalesMargin,
+  onOpenSection,
+  onCloseTopnav,
+  onCloseMobileNav,
+}: UseSalesMarginPortalOptions) {
+  const [salesMarginInitialView, setSalesMarginInitialView] =
+    useState<SalesMarginView>("summary");
+
+  const salesMarginScope =
+    `${authUser.personId}:${authUser.email}:${authUser.role}`;
+
+  useEffect(() => {
+    if (!canViewSalesMargin) {
+      return;
+    }
+
+    void loadSalesMargin(salesMarginScope).catch(() => {
+      // Retry when the report is opened.
+    });
+  }, [canViewSalesMargin, salesMarginScope]);
+
+  const openSalesMargin = useCallback(
+    (targetView: SalesMarginView = "summary") => {
+      setSalesMarginInitialView(targetView);
+      onOpenSection("sales-margin");
+      onCloseTopnav();
+      onCloseMobileNav();
+    },
+    [
+      onCloseMobileNav,
+      onCloseTopnav,
+      onOpenSection,
+    ],
+  );
+
+  return {
+    salesMarginScope,
+    salesMarginInitialView,
+    openSalesMargin,
+  };
+}

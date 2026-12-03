@@ -1,31 +1,19 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import type { AuthUser } from "@/modules/identity/domain/auth-user";
 import { UserMenu } from "@/modules/identity/ui/UserMenu";
 import { EconomicIndicators } from "@/modules/market/ui/EconomicIndicators";
 import { useProfitabilityBlWorkspace } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
-import {
-  ProfitabilityBlNavigation,
-} from "@/modules/profitability-bl/ui/ProfitabilityBlWorkspace";
 import { usePortalNavigation } from "@/modules/portal-shell/hooks/usePortalNavigation";
+import { usePortalReportRefresh } from "@/modules/portal-shell/hooks/usePortalReportRefresh";
 import { PortalHome } from "@/modules/portal-shell/ui/PortalHome";
+import { PortalReportContent } from "@/modules/portal-shell/ui/PortalReportContent";
+import { PortalReportNavigation } from "@/modules/portal-shell/ui/PortalReportNavigation";
 import { PortalReportbar } from "@/modules/portal-shell/ui/PortalReportbar";
 import { PortalTopbar } from "@/modules/portal-shell/ui/PortalTopbar";
-import {
-  loadSalesMargin,
-} from "@/app/sales-margin/sales-margin-data";
-import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
-
-import {
-  PortalReportContent,
-} from "@/modules/portal-shell/ui/PortalReportContent";
+import { useSalesMarginPortal } from "@/modules/sales-margin/hooks/useSalesMarginPortal";
 
 type PortalProps = {
   authUser: AuthUser;
@@ -42,14 +30,6 @@ export function Portal({
   onRetryReports,
   onRefreshReports,
 }: PortalProps) {
-  const [refreshing, setRefreshing] =
-    useState(false);
-  const [salesMarginRefreshKey, setSalesMarginRefreshKey] =
-    useState(0);
-  const [salesMarginInitialView, setSalesMarginInitialView] =
-    useState<SalesMarginView>("summary");
-  const [profitabilityRefreshKey, setProfitabilityRefreshKey] =
-    useState(0);
   const workspaceRef = useRef<HTMLElement>(null);
 
   const {
@@ -67,29 +47,36 @@ export function Portal({
     openTopnavGroup,
     setOpenTopnavGroup,
     openPortalSection,
-  } = usePortalNavigation({
-    role: authUser.role,
+  } = usePortalNavigation({ role: authUser.role });
+
+  const {
+    salesMarginScope,
+    salesMarginInitialView,
+    openSalesMargin,
+  } = useSalesMarginPortal({
+    authUser,
+    canViewSalesMargin,
+    onOpenSection: setPortalSection,
+    onCloseTopnav: () => setOpenTopnavGroup(null),
+    onCloseMobileNav: () => setMobileNavOpen(false),
   });
 
-  const salesMarginScope =
-    `${authUser.personId}:${authUser.email}:${authUser.role}`;
+  const {
+    refreshing,
+    salesMarginRefreshKey,
+    profitabilityRefreshKey,
+    blActive,
+    profitabilityForecastActive,
+    refreshView,
+    completeSalesMarginRefresh,
+    completeProfitabilityRefresh,
+  } = usePortalReportRefresh({
+    portalSection,
+    onRefreshReports,
+  });
 
-  useEffect(() => {
-    if (canViewSalesMargin) {
-      void loadSalesMargin(salesMarginScope).catch(() => {
-        // Retry when the report is opened.
-      });
-    }
-  }, [canViewSalesMargin, salesMarginScope]);
-
-  const blActive = portalSection === "bl";
   const blWorkspace = useProfitabilityBlWorkspace(blActive);
-  const profitabilityForecastActive = [
-    "ecommerce",
-    "marketplace",
-    "wholesale",
-    "consolidada",
-  ].includes(portalSection);
+
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
       window.scrollTo({
@@ -107,63 +94,11 @@ export function Portal({
     return () => window.cancelAnimationFrame(frameId);
   }, [portalSection]);
 
-  const refreshView = () => {
-    setRefreshing(true);
-
-    if (portalSection === "sales-margin") {
-      setSalesMarginRefreshKey(
-        (current) => current + 1,
-      );
-      return;
-    }
-
-    if (profitabilityForecastActive) {
-      setProfitabilityRefreshKey(
-        (current) => current + 1,
-      );
-      return;
-    }
-
-    if (blActive) {
-      void onRefreshReports().finally(() =>
-        setRefreshing(false),
-      );
-      return;
-    }
-
-    setRefreshing(false);
-  };
-
-  const completeSalesMarginRefresh = useCallback(
-    () => setRefreshing(false),
-    [],
-  );
-  const completeProfitabilityRefresh = useCallback(
-    () => setRefreshing(false),
-    [],
-  );
-
-  const openSalesMargin = (
-    targetView: SalesMarginView = "summary",
-  ) => {
-    setSalesMarginInitialView(targetView);
-    setPortalSection("sales-margin");
-    setOpenTopnavGroup(null);
-    setMobileNavOpen(false);
-  };
-
   const openHome = useCallback(() => {
     setPortalSection("home");
     setOpenTopnavGroup(null);
     setMobileNavOpen(false);
   }, [setMobileNavOpen, setOpenTopnavGroup, setPortalSection]);
-
-  const reportNavigation = blActive ? (
-    <ProfitabilityBlNavigation
-      view={blWorkspace.view}
-      onViewChange={blWorkspace.setView}
-    />
-  ) : undefined;
 
   return (
     <div className="portal-shell microsoft-shell">
@@ -182,22 +117,21 @@ export function Portal({
         openPortalSection={openPortalSection}
         openSalesMargin={openSalesMargin}
         userMenu={
-          <UserMenu
-            user={authUser}
-            onLogout={onLogout}
-          />
+          <UserMenu user={authUser} onLogout={onLogout} />
         }
       />
 
-      <main
-        ref={workspaceRef}
-        className="portal-workspace"
-      >
+      <main ref={workspaceRef} className="portal-workspace">
         <PortalReportbar
           portalSection={portalSection}
           selectedPortalGroup={selectedPortalGroup}
           selectedPortalItem={selectedPortalItem}
-          navigation={reportNavigation}
+          navigation={
+            <PortalReportNavigation
+              portalSection={portalSection}
+              blWorkspace={blWorkspace}
+            />
+          }
           showRefresh={
             blActive ||
             portalSection === "sales-margin" ||

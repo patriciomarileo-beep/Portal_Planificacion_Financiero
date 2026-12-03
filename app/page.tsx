@@ -2214,7 +2214,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   const privateData = useContext(PrivateDataContext);
   const baseSnapshotAt = privateData?.baseSnapshotAt ?? "";
   const snapshotLabel = formatSourceUpdatedAt(baseSnapshotAt);
-  const [view, setView] = useState<"annual" | "detail" | "m2" | "monitor" | "break-even" | "sensitivity" | "brick-life">("annual");
+  const [view, setView] = useState<"annual" | "detail" | "m2" | "monitor" | "break-even" | "sensitivity" | "brick-life">("brick-life");
   const [selectedChains, setSelectedChains] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [quadrantYear, setQuadrantYear] = useState<Year>(2027);

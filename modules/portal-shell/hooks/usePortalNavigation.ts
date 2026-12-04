@@ -121,6 +121,12 @@ export function usePortalNavigation({
     [visiblePortalGroups],
   );
 
+  const openHome = useCallback(() => {
+    setPortalSection("home");
+    setOpenTopnavGroup(null);
+    setMobileNavOpen(false);
+  }, []);
+
   return {
     portalSection,
     setPortalSection,
@@ -141,5 +147,6 @@ export function usePortalNavigation({
     setOpenTopnavGroup,
 
     openPortalSection,
+    openHome,
   };
 }

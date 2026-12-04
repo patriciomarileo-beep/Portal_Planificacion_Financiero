@@ -1,7 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
-
 import type { AuthUser } from "@/modules/identity/domain/auth-user";
 import { UserMenu } from "@/modules/identity/ui/UserMenu";
 import { EconomicIndicators } from "@/modules/market/ui/EconomicIndicators";
@@ -46,6 +44,7 @@ export function Portal({
     openTopnavGroup,
     setOpenTopnavGroup,
     openPortalSection,
+    openHome,
   } = usePortalNavigation({ role: authUser.role });
 
   const workspaceRef = usePortalScrollReset(portalSection);
@@ -77,13 +76,6 @@ export function Portal({
   });
 
   const blWorkspace = useProfitabilityBlWorkspace(blActive);
-
-
-  const openHome = useCallback(() => {
-    setPortalSection("home");
-    setOpenTopnavGroup(null);
-    setMobileNavOpen(false);
-  }, [setMobileNavOpen, setOpenTopnavGroup, setPortalSection]);
 
   return (
     <div className="portal-shell microsoft-shell">

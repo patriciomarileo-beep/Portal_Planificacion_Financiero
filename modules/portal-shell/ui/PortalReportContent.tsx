@@ -17,68 +17,76 @@ import type {
 
 type PortalReportContentProps = {
   portalSection: PortalSectionId;
-  canManageUsers: boolean;
-  canViewHome: boolean;
-  selectedPortalGroup: PortalGroup;
-  selectedPortalItem: PortalSection;
-  salesMarginScope: string;
-  salesMarginInitialView: SalesMarginView;
-  salesMarginRefreshKey: number;
-  onSalesMarginRefreshComplete: () => void;
-  blWorkspace: ProfitabilityBlWorkspaceState;
-  reportsError: string;
-  onRetryReports: () => void;
-  profitabilityRefreshKey: number;
-  onProfitabilityRefreshComplete: () => void;
+
+   access: {
+    canManageUsers: boolean;
+    canViewHome: boolean;
+  };
+
+  selection: {
+    portalGroup: PortalGroup;
+    portalItem: PortalSection;
+  };
+
+  salesMargin: {
+    scope: string;
+    initialView: SalesMarginView;
+    refreshKey: number;
+    onRefreshComplete: () => void;
+  };
+
+  bl: {
+    workspace: ProfitabilityBlWorkspaceState;
+    reportsError: string;
+    onRetry: () => void;
+  };
+
+  profitability: {
+    refreshKey: number;
+    onRefreshComplete: () => void;
+  };
+
   onOpenHome: () => void;
 };
 
 export function PortalReportContent({
   portalSection,
-  canManageUsers,
-  canViewHome,
-  selectedPortalGroup,
-  selectedPortalItem,
-  salesMarginScope,
-  salesMarginInitialView,
-  salesMarginRefreshKey,
-  onSalesMarginRefreshComplete,
-  blWorkspace,
-  reportsError,
-  onRetryReports,
-  profitabilityRefreshKey,
-  onProfitabilityRefreshComplete,
+  access,
+  selection,
+  salesMargin,
+  bl,
+  profitability,
   onOpenHome,
 }: PortalReportContentProps) {
   if (portalSection === "sales-margin") {
     return (
       <PortalSalesMarginReport
-        salesMarginScope={salesMarginScope}
-        initialView={salesMarginInitialView}
-        refreshKey={salesMarginRefreshKey}
-        onRefreshComplete={onSalesMarginRefreshComplete}
+        salesMarginScope={salesMargin.scope}
+        initialView={salesMargin.initialView}
+        refreshKey={salesMargin.refreshKey}
+        onRefreshComplete={salesMargin.onRefreshComplete}
       />
     );
   }
 
-  if (portalSection === "users" && canManageUsers) {
+  if (portalSection === "users" && access.canManageUsers) {
     return <PortalUsersReport />;
   }
 
   if (portalSection === "bl") {
     return (
       <PortalBlReport
-        state={blWorkspace}
-        reportsError={reportsError}
-        onRetryReports={onRetryReports}
+        state={bl.workspace}
+        reportsError={bl.reportsError}
+        onRetryReports={bl.onRetry}
       />
     );
   }
 
   const profitabilityReport = getPortalProfitabilityReport({
     portalSection,
-    refreshKey: profitabilityRefreshKey,
-    onRefreshComplete: onProfitabilityRefreshComplete,
+    refreshKey: profitability.refreshKey,
+    onRefreshComplete: profitability.onRefreshComplete,
   });
 
   if (profitabilityReport !== null) {
@@ -93,9 +101,9 @@ export function PortalReportContent({
   return (
     <PortalConstructionPage
       portalSection={portalSection}
-      groupLabel={selectedPortalGroup.label}
-      itemLabel={selectedPortalItem.label}
-      canViewHome={canViewHome}
+      groupLabel={selection.portalGroup.label}
+      itemLabel={selection.portalItem.label}
+      canViewHome={access.canViewHome}
       onOpenHome={onOpenHome}
     />
   );

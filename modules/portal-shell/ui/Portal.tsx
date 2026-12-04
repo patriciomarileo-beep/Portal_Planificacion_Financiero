@@ -151,21 +151,31 @@ export function Portal({
           />
         ) : (
           <PortalReportContent
-            portalSection={portalSection}
-            canManageUsers={canManageUsers}
-            canViewHome={canViewHome}
-            selectedPortalGroup={selectedPortalGroup}
-            selectedPortalItem={selectedPortalItem}
-            salesMarginScope={salesMarginScope}
-            salesMarginInitialView={salesMarginInitialView}
-            salesMarginRefreshKey={salesMarginRefreshKey}
-            onSalesMarginRefreshComplete={completeSalesMarginRefresh}
-            blWorkspace={blWorkspace}
-            reportsError={reportsError}
-            onRetryReports={onRetryReports}
-            profitabilityRefreshKey={profitabilityRefreshKey}
-            onProfitabilityRefreshComplete={completeProfitabilityRefresh}
-            onOpenHome={openHome}
+           portalSection={portalSection}
+           access={{
+             canManageUsers,
+             canViewHome,
+           }}
+           selection={{
+             portalGroup: selectedPortalGroup,
+             portalItem: selectedPortalItem,
+           }}
+           salesMargin={{
+             scope: salesMarginScope,
+             initialView: salesMarginInitialView,
+             refreshKey: salesMarginRefreshKey,
+             onRefreshComplete: completeSalesMarginRefresh,
+           }}
+           bl={{
+             workspace: blWorkspace,
+             reportsError,
+             onRetry: onRetryReports,
+           }}
+           profitability={{
+             refreshKey: profitabilityRefreshKey,
+             onRefreshComplete: completeProfitabilityRefresh,
+           }}
+           onOpenHome={openHome}
           />
         )}
       </main>

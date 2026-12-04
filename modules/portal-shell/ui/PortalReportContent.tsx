@@ -1,6 +1,5 @@
 "use client";
 
-import { UsersAdmin } from "@/modules/identity/ui/UsersAdmin";
 import type { ProfitabilityBlWorkspaceState } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
 import { ProfitabilityBlWorkspace } from "@/modules/profitability-bl/ui/ProfitabilityBlWorkspace";
 import { PortalConstructionPage } from "./PortalConstructionPage";
@@ -8,6 +7,7 @@ import { getPortalMarketReport } from "./PortalMarketReport";
 import { getPortalProfitabilityReport } from "./PortalProfitabilityReport";
 import { PortalSalesMarginReport } from "./PortalSalesMarginReport";
 import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
+import { PortalUsersReport } from "./PortalUsersReport";
 
 import type {
   PortalGroup,
@@ -62,11 +62,7 @@ export function PortalReportContent({
   }
 
   if (portalSection === "users" && canManageUsers) {
-    return (
-      <div className="content">
-        <UsersAdmin />
-      </div>
-    );
+    return <PortalUsersReport />;
   }
 
   if (portalSection === "bl") {

@@ -2,36 +2,28 @@
 
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import { RefreshCw } from "lucide-react";
-
+import { PortalReportLoading } from "./PortalReportLoading";
 import type { PortalSectionId } from "../model/portal-types";
-
-const reportLoading = () => (
-  <div className="portal-data-status" role="status">
-    <RefreshCw className="spin" />
-    <p>Cargando informe…</p>
-  </div>
-);
 
 const NationalBenchmark = dynamic(
   () => import("@/app/market/NationalBenchmark"),
-  { loading: reportLoading },
+  { loading: () => <PortalReportLoading /> }
 );
 const InternationalBenchmark = dynamic(
   () => import("@/app/market/InternationalBenchmark"),
-  { loading: reportLoading },
+  { loading: () => <PortalReportLoading /> }
 );
 const ImportacionesIndustria = dynamic(
   () => import("@/app/market/ImportacionesIndustria"),
-  { loading: reportLoading },
+  { loading: () => <PortalReportLoading /> },
 );
 const MacroeconomicsMarket = dynamic(
   () => import("@/app/market/MacroeconomicsMarket"),
-  { loading: reportLoading },
+  { loading: () => <PortalReportLoading /> },
 );
 const RetailCncMarket = dynamic(
   () => import("@/app/market/RetailCncMarket"),
-  { loading: reportLoading },
+  { loading: () => <PortalReportLoading /> },
 );
 
 export function getPortalMarketReport(

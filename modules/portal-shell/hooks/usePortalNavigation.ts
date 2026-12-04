@@ -9,11 +9,13 @@ import {
 } from "@/modules/identity/domain/menu-access";
 
 import {
+  getPortalGroup,
+  getPortalItem,
   menuForSection,
   portalGroups,
 } from "../model/portal-navigation";
 
-import type { PortalSectionId, PortalSection } from "../model/portal-types";
+import type { PortalSectionId } from "../model/portal-types";
 
 type UsePortalNavigationOptions = {
   role: AuthUser["role"];
@@ -60,48 +62,9 @@ export function usePortalNavigation({
       ? requestedPortalSection
       : defaultSection;
 
-  const selectedPortalItem = useMemo<PortalSection>(() => {
-    if (portalSection === "home") {
-      return {
-        id: "home",
-        label: "Portada",
-        enabled: true,
-      };
-    }
+  const selectedPortalItem = getPortalItem(portalSection);
 
-    if (portalSection === "sales-margin") {
-      return {
-        id: "sales-margin",
-        label: "Venta & Margen",
-        enabled: true,
-      };
-    }
-
-    if (portalSection === "users") {
-      return {
-        id: "users",
-        label: "Usuarios",
-        enabled: true,
-      };
-    }
-
-    return (
-      portalGroups
-        .flatMap((group) => group.items)
-        .find((item) => item.id === portalSection) ??
-      portalGroups[0].items[0]
-    );
-  }, [portalSection]);
-
-  const selectedPortalGroup = useMemo(
-    () =>
-      portalGroups.find((group) =>
-        group.items.some(
-          (item) => item.id === portalSection,
-        ),
-      ) ?? portalGroups[0],
-    [portalSection],
-  );
+  const selectedPortalGroup = getPortalGroup(portalSection);
 
   const openPortalSection = useCallback(
     (groupId: PortalMenu, itemId: PortalSectionId) => {

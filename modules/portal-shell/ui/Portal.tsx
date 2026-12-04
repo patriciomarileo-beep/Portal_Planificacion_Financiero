@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 
 import type { AuthUser } from "@/modules/identity/domain/auth-user";
 import { UserMenu } from "@/modules/identity/ui/UserMenu";
@@ -14,6 +14,7 @@ import { PortalReportNavigation } from "@/modules/portal-shell/ui/PortalReportNa
 import { PortalReportbar } from "@/modules/portal-shell/ui/PortalReportbar";
 import { PortalTopbar } from "@/modules/portal-shell/ui/PortalTopbar";
 import { useSalesMarginPortal } from "@/modules/sales-margin/hooks/useSalesMarginPortal";
+import { usePortalScrollReset } from "@/modules/portal-shell/hooks/usePortalScrollReset";
 
 type PortalProps = {
   authUser: AuthUser;
@@ -30,8 +31,6 @@ export function Portal({
   onRetryReports,
   onRefreshReports,
 }: PortalProps) {
-  const workspaceRef = useRef<HTMLElement>(null);
-
   const {
     portalSection,
     setPortalSection,
@@ -48,6 +47,8 @@ export function Portal({
     setOpenTopnavGroup,
     openPortalSection,
   } = usePortalNavigation({ role: authUser.role });
+
+  const workspaceRef = usePortalScrollReset(portalSection);
 
   const {
     salesMarginScope,
@@ -77,22 +78,6 @@ export function Portal({
 
   const blWorkspace = useProfitabilityBlWorkspace(blActive);
 
-  useEffect(() => {
-    const frameId = window.requestAnimationFrame(() => {
-      window.scrollTo({
-        top: 0,
-        left: 0,
-        behavior: "auto",
-      });
-      workspaceRef.current?.scrollTo({
-        top: 0,
-        left: 0,
-        behavior: "auto",
-      });
-    });
-
-    return () => window.cancelAnimationFrame(frameId);
-  }, [portalSection]);
 
   const openHome = useCallback(() => {
     setPortalSection("home");

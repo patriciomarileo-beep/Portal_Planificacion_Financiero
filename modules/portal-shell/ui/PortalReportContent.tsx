@@ -1,13 +1,13 @@
 "use client";
 
 import type { ProfitabilityBlWorkspaceState } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
-import { ProfitabilityBlWorkspace } from "@/modules/profitability-bl/ui/ProfitabilityBlWorkspace";
 import { PortalConstructionPage } from "./PortalConstructionPage";
 import { getPortalMarketReport } from "./PortalMarketReport";
 import { getPortalProfitabilityReport } from "./PortalProfitabilityReport";
 import { PortalSalesMarginReport } from "./PortalSalesMarginReport";
 import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
 import { PortalUsersReport } from "./PortalUsersReport";
+import { PortalBlReport } from "./PortalBlReport";
 
 import type {
   PortalGroup,
@@ -67,15 +67,13 @@ export function PortalReportContent({
 
   if (portalSection === "bl") {
     return (
-      <ProfitabilityBlWorkspace
+      <PortalBlReport
         state={blWorkspace}
         reportsError={reportsError}
         onRetryReports={onRetryReports}
       />
     );
   }
-
-
 
   const profitabilityReport = getPortalProfitabilityReport({
     portalSection,

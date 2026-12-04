@@ -12,8 +12,9 @@ import {
   getPortalGroup,
   getPortalItem,
   menuForSection,
-  portalGroups,
 } from "../model/portal-navigation";
+
+import { portalGroups } from "../model/portal-groups";
 
 import type { PortalSectionId } from "../model/portal-types";
 

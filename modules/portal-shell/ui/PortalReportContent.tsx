@@ -1,32 +1,19 @@
 "use client";
-import dynamic from "next/dynamic";
-import { RefreshCw } from "lucide-react";
-import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
+
 import { UsersAdmin } from "@/modules/identity/ui/UsersAdmin";
 import type { ProfitabilityBlWorkspaceState } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
 import { ProfitabilityBlWorkspace } from "@/modules/profitability-bl/ui/ProfitabilityBlWorkspace";
 import { PortalConstructionPage } from "./PortalConstructionPage";
 import { getPortalMarketReport } from "./PortalMarketReport";
 import { getPortalProfitabilityReport } from "./PortalProfitabilityReport";
+import { PortalSalesMarginReport } from "./PortalSalesMarginReport";
+import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
 
 import type {
   PortalGroup,
   PortalSection,
   PortalSectionId,
 } from "../model/portal-types";
-
-const reportLoading = () => (
-  <div className="portal-data-status" role="status">
-    <RefreshCw className="spin" />
-    <p>Cargando informe…</p>
-  </div>
-);
-
-
-const SalesMargin = dynamic(
-  () => import("@/app/sales-margin/SalesMargin"),
-  { loading: reportLoading },
-);
 
 type PortalReportContentProps = {
   portalSection: PortalSectionId;
@@ -65,9 +52,8 @@ export function PortalReportContent({
 }: PortalReportContentProps) {
   if (portalSection === "sales-margin") {
     return (
-      <SalesMargin
-        key={`${salesMarginScope}:${salesMarginInitialView}`}
-        sessionScope={salesMarginScope}
+      <PortalSalesMarginReport
+        salesMarginScope={salesMarginScope}
         initialView={salesMarginInitialView}
         refreshKey={salesMarginRefreshKey}
         onRefreshComplete={onSalesMarginRefreshComplete}

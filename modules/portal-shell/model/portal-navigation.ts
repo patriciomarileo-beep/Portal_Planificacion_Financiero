@@ -6,18 +6,18 @@ import type {
 } from "./portal-types";
 
 import { portalGroups } from "./portal-groups";
+import {
+  standalonePortalMenus,
+  standalonePortalSections,
+} from "./portal-special-sections";
 
 export const menuForSection = (
   section: PortalSectionId,
 ): PortalMenu | undefined => {
-  if (
-    section === "home" ||
-    section === "sales-margin" ||
-    section === "users"
-  ) {
-    return section;
+  const standaloneMenu = standalonePortalMenus[section];
+  if (standaloneMenu) {
+    return standaloneMenu;
   }
-
   return portalGroups.find((group) =>
     group.items.some((item) => item.id === section),
   )?.id;
@@ -26,28 +26,12 @@ export const menuForSection = (
 export function getPortalItem(
   section: PortalSectionId,
 ): PortalSection {
-  if (section === "home") {
-    return {
-      id: "home",
-      label: "Portada",
-      enabled: true,
-    };
-  }
+  const standaloneItem = standalonePortalSections.find(
+    (item) => item.id === section,
+  );
 
-  if (section === "sales-margin") {
-    return {
-      id: "sales-margin",
-      label: "Venta & Margen",
-      enabled: true,
-    };
-  }
-
-  if (section === "users") {
-    return {
-      id: "users",
-      label: "Usuarios",
-      enabled: true,
-    };
+  if (standaloneItem) {
+    return standaloneItem;
   }
 
   return (

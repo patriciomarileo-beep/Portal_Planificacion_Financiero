@@ -14,6 +14,10 @@ const { portalGroups } = await import(
   "../modules/portal-shell/model/portal-groups.ts"
 );
 
+const { resolvePortalNavigationAccess } = await import(
+  "../modules/portal-shell/model/portal-navigation-access.ts"
+);
+
 test("portal item selector resolves the special sections", () => {
   assert.equal(getPortalItem("home").label, "Portada");
   assert.equal(getPortalItem("sales-margin").label, "Venta & Margen");
@@ -42,4 +46,27 @@ test("special portal sections resolve to their own menu entries", () => {
   assert.equal(menuForSection("home"), "home");
   assert.equal(menuForSection("sales-margin"), "sales-margin");
   assert.equal(menuForSection("users"), "users");
+});
+
+test("keeps an accessible requested section and defaults to home", () => {
+  const access = resolvePortalNavigationAccess(
+    "ADMINISTRADOR",
+    "ecommerce",
+  );
+
+  assert.equal(access.portalSection, "ecommerce");
+  assert.equal(access.defaultSection, "home");
+  assert.equal(access.canViewHome, true);
+});
+
+test("falls back to the first accessible section for COMEX", () => {
+  const access = resolvePortalNavigationAccess("COMEX", "home");
+
+  assert.equal(access.portalSection, "programacion");
+  assert.equal(access.defaultSection, "programacion");
+  assert.equal(access.canViewHome, false);
+  assert.deepEqual(
+    access.visiblePortalGroups.map((group) => group.id),
+    ["comex"],
+  );
 });

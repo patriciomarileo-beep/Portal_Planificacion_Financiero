@@ -4,19 +4,16 @@ import { useCallback, useMemo, useState } from "react";
 
 import type { AuthUser } from "@/modules/identity/domain/auth-user";
 import {
-  canAccessMenu,
   type PortalMenu,
 } from "@/modules/identity/domain/menu-access";
 
 import {
   getPortalGroup,
   getPortalItem,
-  menuForSection,
 } from "../model/portal-navigation";
 
-import { portalGroups } from "../model/portal-groups";
-
 import type { PortalSectionId } from "../model/portal-types";
+import { resolvePortalNavigationAccess } from "../model/portal-navigation-access";
 
 type UsePortalNavigationOptions = {
   role: AuthUser["role"];
@@ -35,33 +32,17 @@ export function usePortalNavigation({
   const [openTopnavGroup, setOpenTopnavGroup] =
     useState<PortalMenu | null>(null);
 
-  const visiblePortalGroups = useMemo(
-    () =>
-      portalGroups.filter((group) =>
-        canAccessMenu(role, group.id),
-      ),
-    [role],
+  const {
+    visiblePortalGroups,
+    canViewHome,
+    canViewSalesMargin,
+    canManageUsers,
+    defaultSection,
+    portalSection,
+  } = useMemo(
+    () => resolvePortalNavigationAccess(role, requestedPortalSection),
+    [role, requestedPortalSection],
   );
-
-  const canViewHome = canAccessMenu(role, "home");
-
-  const canViewSalesMargin =
-    canAccessMenu(role, "sales-margin");
-
-  const canManageUsers =
-    canAccessMenu(role, "users");
-
-  const defaultSection: PortalSectionId = canViewHome
-    ? "home"
-    : visiblePortalGroups[0]?.items[0]?.id ?? "home";
-
-  const requestedMenu =
-    menuForSection(requestedPortalSection);
-
-  const portalSection =
-    requestedMenu && canAccessMenu(role, requestedMenu)
-      ? requestedPortalSection
-      : defaultSection;
 
   const selectedPortalItem = getPortalItem(portalSection);
 

@@ -7,6 +7,7 @@ import type { ProfitabilityBlWorkspaceState } from "@/modules/profitability-bl/h
 import { ProfitabilityBlWorkspace } from "@/modules/profitability-bl/ui/ProfitabilityBlWorkspace";
 import { PortalConstructionPage } from "./PortalConstructionPage";
 import { getPortalMarketReport } from "./PortalMarketReport";
+import { getPortalProfitabilityReport } from "./PortalProfitabilityReport";
 
 import type {
   PortalGroup,
@@ -20,30 +21,12 @@ const reportLoading = () => (
     <p>Cargando informe…</p>
   </div>
 );
-const ChannelProfitability = dynamic(
-  () => import("@/app/profitability/ChannelProfitability"),
-  { loading: reportLoading },
-);
-const CountryProfitability = dynamic(
-  () => import("@/app/profitability/CountryProfitability"),
-  { loading: reportLoading },
-);
+
+
 const SalesMargin = dynamic(
   () => import("@/app/sales-margin/SalesMargin"),
   { loading: reportLoading },
 );
-
-const profitabilityChannelBySection: Partial<
-  Record<
-    PortalSectionId,
-    "Ecommerce" | "Marketplace" | "Wholesale" | "Consolidado"
-  >
-> = {
-  ecommerce: "Ecommerce",
-  marketplace: "Marketplace",
-  wholesale: "Wholesale",
-  consolidada: "Consolidado",
-};
 
 type PortalReportContentProps = {
   portalSection: PortalSectionId;
@@ -110,27 +93,21 @@ export function PortalReportContent({
     );
   }
 
-  const profitabilityChannel =
-    profitabilityChannelBySection[portalSection];
 
-  if (profitabilityChannel) {
-    return (
-      <ChannelProfitability
-        channel={profitabilityChannel}
-        refreshKey={profitabilityRefreshKey}
-        onRefreshComplete={onProfitabilityRefreshComplete}
-      />
-    );
+
+  const profitabilityReport = getPortalProfitabilityReport({
+    portalSection,
+    refreshKey: profitabilityRefreshKey,
+    onRefreshComplete: onProfitabilityRefreshComplete,
+  });
+
+  if (profitabilityReport !== null) {
+    return profitabilityReport;
   }
 
   const marketReport = getPortalMarketReport(portalSection);
   if (marketReport !== null) {
     return marketReport;
-  }
-
-  switch (portalSection) {
-    case "paises":
-      return <CountryProfitability />;
   }
 
   return (

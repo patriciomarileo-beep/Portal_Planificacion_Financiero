@@ -6,7 +6,14 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
 register("../scripts/test-typescript-loader.mjs", import.meta.url);
-const { clearSalesMarginData, deriveDefaultScenarioYears, getSalesMarginSnapshot, loadSalesMargin, salesMarginDefaultYears, salesMarginYearOptions } = await import("../app/sales-margin/sales-margin-data.ts");
+const {
+  clearSalesMarginData,
+  deriveDefaultScenarioYears,
+  getSalesMarginSnapshot,
+  loadSalesMargin,
+  salesMarginDefaultYears,
+  salesMarginYearOptions,
+} = await import("../modules/sales-margin/services/sales-margin-data.ts");
 const { formatSourceUpdatedAt } = await import("../app/source-updated-at.ts");
 const {
   appendChainGroupedBrandDetails,

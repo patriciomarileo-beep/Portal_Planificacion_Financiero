@@ -6,13 +6,8 @@ import {
   useState,
 } from "react";
 
-import {
-  loadSalesMargin,
-} from "@/app/sales-margin/sales-margin-data";
-
-import type { 
-    SalesMarginView 
-} from "@/app/sales-margin/SalesMargin";
+import { loadSalesMargin } from "@/modules/sales-margin/services/sales-margin-data";
+import type { SalesMarginView } from "@/modules/sales-margin/model/sales-margin-types";
 
 import type {
   AuthUser,

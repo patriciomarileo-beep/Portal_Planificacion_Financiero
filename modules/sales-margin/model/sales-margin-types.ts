@@ -1,0 +1,1 @@
+export type SalesMarginView = "summary" | "channel" | "chainBrand" | "brand" | "brandChannel" | "brandClass";

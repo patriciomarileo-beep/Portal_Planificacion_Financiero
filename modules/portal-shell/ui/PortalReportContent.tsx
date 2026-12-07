@@ -5,7 +5,7 @@ import { PortalConstructionPage } from "./PortalConstructionPage";
 import { getPortalMarketReport } from "./PortalMarketReport";
 import { getPortalProfitabilityReport } from "./PortalProfitabilityReport";
 import { PortalSalesMarginReport } from "./PortalSalesMarginReport";
-import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
+import type { SalesMarginView } from "@/modules/sales-margin/model/sales-margin-types";
 import { PortalUsersReport } from "./PortalUsersReport";
 import { PortalBlReport } from "./PortalBlReport";
 

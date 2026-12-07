@@ -13,7 +13,10 @@ import {
   type SalesMarginPayload as Payload,
   type SalesMarginRow as ApiRow,
   type SalesMarginYearStatus,
-} from "./sales-margin-data";
+} from "@/modules/sales-margin/services/sales-margin-data";
+
+import type { SalesMarginView } from "@/modules/sales-margin/model/sales-margin-types";
+
 import {
   ArrowDown,
   ArrowUp,
@@ -42,7 +45,6 @@ import { formatSourceUpdatedAt } from "../source-updated-at";
 type Scenario = string;
 type ScenarioLabel = string;
 
-export type SalesMarginView = "summary" | "channel" | "chainBrand" | "brand" | "brandChannel" | "brandClass";
 type QuarterFilter = MonthPeriod;
 type Metric = { sales: number; marginAmount: number };
 type ScenarioMetrics = Partial<Record<Scenario, Metric>>;

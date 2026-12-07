@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { RefreshCw } from "lucide-react";
 
-import type { SalesMarginView } from "@/app/sales-margin/SalesMargin";
+import type { SalesMarginView } from "@/modules/sales-margin/model/sales-margin-types";
 
 type PortalSalesMarginReportProps = {
   salesMarginScope: string;

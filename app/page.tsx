@@ -14,7 +14,7 @@ import { usePortalData } from "@/modules/profitability-bl/hooks/usePortalData";
 import { Portal } from "@/modules/portal-shell/ui/Portal";
 import {
   clearSalesMarginData,
-} from "@/app/sales-margin/sales-margin-data";
+} from "@/modules/sales-margin/services/sales-margin-data";
 
 // B&L se actualiza desde la tabla nativa de BigQuery mediante /api/portal-data.
 // El estado se reemplaza en memoria para conservar la vista y los filtros activos.

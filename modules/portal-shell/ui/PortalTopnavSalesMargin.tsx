@@ -13,6 +13,7 @@ import {
 
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
 import type { PortalSectionId } from "../model/portal-types";
+import { usePortalTopnavInteraction } from "../hooks/usePortalTopnavInteraction";
 
 export const salesMarginNavigationItems = [
   ["summary", "Consolidado"],
@@ -28,6 +29,7 @@ export type SalesMarginTargetView =
 
 type PortalTopnavSalesMarginProps = {
   portalSection: PortalSectionId;
+  mobileNavOpen: boolean;
   openTopnavGroup: PortalMenu | null;
   setOpenTopnavGroup: Dispatch<
     SetStateAction<PortalMenu | null>
@@ -39,34 +41,32 @@ type PortalTopnavSalesMarginProps = {
 
 export function PortalTopnavSalesMargin({
   portalSection,
+  mobileNavOpen,
   openTopnavGroup,
   setOpenTopnavGroup,
   openSalesMargin,
 }: PortalTopnavSalesMarginProps) {
+  const {
+    groupOpen,
+    onMouseEnter,
+    onMouseLeave,
+    onToggleClick,
+    onBlur,
+  } = usePortalTopnavInteraction({
+    menu: "sales-margin",
+    openTopnavGroup,
+    setOpenTopnavGroup,
+    mobileNavOpen,
+  });
+
   return (
     <div
       className={`portal-topnav-group sales-margin-topnav-group ${
-        openTopnavGroup === "sales-margin" ? "open" : ""
+        groupOpen ? "open" : ""
       }`}
-      onMouseEnter={() =>
-        setOpenTopnavGroup("sales-margin")
-      }
-      onMouseLeave={() =>
-        setOpenTopnavGroup((current) =>
-          current === "sales-margin" ? null : current,
-        )
-      }
-      onBlur={(event) => {
-        if (
-          !event.currentTarget.contains(
-            event.relatedTarget as Node | null,
-          )
-        ) {
-          setOpenTopnavGroup((current) =>
-            current === "sales-margin" ? null : current,
-          );
-        }
-      }}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      onBlur={onBlur}
     >
       <button
         type="button"
@@ -74,8 +74,8 @@ export function PortalTopnavSalesMargin({
           portalSection === "sales-margin" ? "active" : ""
         }
         aria-haspopup="true"
-        aria-expanded={openTopnavGroup === "sales-margin"}
-        onClick={() => setOpenTopnavGroup("sales-margin")}
+        aria-expanded={groupOpen}
+        onClick={onToggleClick}
       >
         <CircleDollarSign />
         <span>Venta &amp; Margen</span>

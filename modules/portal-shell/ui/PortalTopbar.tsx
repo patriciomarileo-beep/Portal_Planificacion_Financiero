@@ -153,6 +153,7 @@ export function PortalTopbar({
 
         {canViewSalesMargin && (
           <PortalTopnavSalesMargin
+            mobileNavOpen={mobileNavOpen}
             portalSection={portalSection}
             openTopnavGroup={openTopnavGroup}
             setOpenTopnavGroup={setOpenTopnavGroup}
@@ -162,6 +163,7 @@ export function PortalTopbar({
 
         {visiblePortalGroups.map((group) => (
           <PortalTopnavGroup
+            mobileNavOpen={mobileNavOpen}
             key={group.id}
             group={group}
             portalSection={portalSection}

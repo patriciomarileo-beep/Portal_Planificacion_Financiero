@@ -16,8 +16,11 @@ import type {
   PortalSectionId,
 } from "../model/portal-types";
 
+import { usePortalTopnavInteraction } from "../hooks/usePortalTopnavInteraction";
+
 type PortalTopnavGroupProps = {
   group: PortalGroup;
+  mobileNavOpen: boolean;
   portalSection: PortalSectionId;
   openTopnavGroup: PortalMenu | null;
   setOpenTopnavGroup: Dispatch<
@@ -32,6 +35,7 @@ type PortalTopnavGroupProps = {
 
 export function PortalTopnavGroup({
   group,
+  mobileNavOpen,
   portalSection,
   openTopnavGroup,
   setOpenTopnavGroup,
@@ -39,30 +43,27 @@ export function PortalTopnavGroup({
   openPortalSection,
 }: PortalTopnavGroupProps) {
   const GroupIcon = group.icon;
-  const groupOpen = openTopnavGroup === group.id;
+  const {
+    groupOpen,
+    onMouseEnter,
+    onMouseLeave,
+    onToggleClick,
+    onBlur,
+  } = usePortalTopnavInteraction({
+    menu: group.id,
+    openTopnavGroup,
+    setOpenTopnavGroup,
+    mobileNavOpen,
+  });
 
   return (
     <div
       className={`portal-topnav-group ${
         groupOpen ? "open" : ""
       }`}
-      onMouseEnter={() => setOpenTopnavGroup(group.id)}
-      onMouseLeave={() =>
-        setOpenTopnavGroup((current) =>
-          current === group.id ? null : current,
-        )
-      }
-      onBlur={(event) => {
-        if (
-          !event.currentTarget.contains(
-            event.relatedTarget as Node | null,
-          )
-        ) {
-          setOpenTopnavGroup((current) =>
-            current === group.id ? null : current,
-          );
-        }
-      }}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      onBlur={onBlur}
     >
       <button
         type="button"
@@ -73,7 +74,7 @@ export function PortalTopnavGroup({
         }
         aria-haspopup="true"
         aria-expanded={groupOpen}
-        onClick={() => setOpenTopnavGroup(group.id)}
+        onClick={onToggleClick}
       >
         <GroupIcon />
         <span>{group.label}</span>

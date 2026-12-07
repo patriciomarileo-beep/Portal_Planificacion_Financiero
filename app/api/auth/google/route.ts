@@ -1,6 +1,7 @@
 import { OAuth2Client } from "google-auth-library";
 import { createSessionCookie } from "../../_shared/session";
 import { activeUser } from "../../_shared/auth";
+import { recordAccountability } from "../../_shared/accountability";
 import { errorResponse, HttpError, json, readJson, requireSameOrigin } from "../../_shared/http";
 export const runtime = "nodejs";
 let client = new OAuth2Client();
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
     if (!token?.sub || token.email_verified !== true || token.hd !== "forus.cl" || !/^[^\s@]+@forus\.cl$/.test(email)) throw new HttpError(403, "Debes usar tu cuenta corporativa de Google habilitada.");
     const user = await activeUser(email);
     if (!user) throw new HttpError(403, "La cuenta no está habilitada para acceder.");
-    return json({ user }, { headers: { "set-cookie": await createSessionCookie(user) } });
+    const cookie = await createSessionCookie(user);
+    await recordAccountability(request, user, { action: "LOGIN", module: "auth", description: "Inicio de sesión con cuenta corporativa de Google." });
+    return json({ user }, { headers: { "set-cookie": cookie } });
   } catch (error) { return errorResponse(error, "auth.google"); }
 }

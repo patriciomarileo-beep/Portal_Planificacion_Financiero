@@ -28,6 +28,7 @@ security-regression:
     - node --test tests/private-access.test.mjs
     - npm run audit:production
     - npm run test:security
+    - npm run test:accountability
     - npm run test:sales-margin
     - npm run test:profitability-forecast
     - node scripts/test-dollar-history.mjs

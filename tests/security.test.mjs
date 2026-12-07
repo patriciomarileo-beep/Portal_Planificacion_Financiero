@@ -47,7 +47,7 @@ const database = (role = "ADMINISTRADOR", active = true, roles = catalogRoles) =
             schema: { fields: [{ name: "id_persona", type: "INTEGER" }, { name: "rol", type: "STRING" }, { name: "activo", type: "BOOLEAN" }] },
             rows: [{ f: ["42", role, "true"].map(v => ({ v })) }],
         });
-        if (query.startsWith("UPDATE")) return Response.json({ numDmlAffectedRows: "1" });
+        if (query.startsWith("DECLARE previous_values") || query.startsWith("INSERT INTO")) return Response.json({ jobComplete: true });
         throw Error("Unexpected database query in test");
     });
 };
@@ -352,7 +352,7 @@ test("catalog roles can be assigned and removing one blocks subsequent updates",
     body: JSON.stringify({ keyColumn: "id_persona", keyValue: "42", rol, activo }),
   });
   assert.equal((await updateUser(patch(" tesoreria "))).status, 200);
-  const updates = () => upstream.mock.calls.map(call => JSON.parse(call.arguments[1].body)).filter(body => body.query.startsWith("UPDATE"));
+  const updates = () => upstream.mock.calls.map(call => JSON.parse(call.arguments[1].body)).filter(body => body.query.startsWith("DECLARE previous_values"));
   assert.equal(updates()[0].queryParameters.find(parameter => parameter.name === "rol").parameterValue.value, "TESORERIA");
   roles.pop();
   assert.equal((await updateUser(patch("TESORERIA"))).status, 400);
@@ -369,7 +369,7 @@ test("administrators can assign EJECUTIVO COMERCIAL to active users", async () =
     body: JSON.stringify({ keyColumn: "id_persona", keyValue: "42", rol: " ejecutivo comercial ", activo: true }),
   });
   assert.equal((await updateUser(request)).status, 200);
-  const updates = upstream.mock.calls.map(call => JSON.parse(call.arguments[1].body)).filter(body => body.query.startsWith("UPDATE"));
+  const updates = upstream.mock.calls.map(call => JSON.parse(call.arguments[1].body)).filter(body => body.query.startsWith("DECLARE previous_values"));
   assert.equal(updates.length, 1);
   assert.equal(updates[0].queryParameters.find(parameter => parameter.name === "rol").parameterValue.value, "EJECUTIVO COMERCIAL");
 });

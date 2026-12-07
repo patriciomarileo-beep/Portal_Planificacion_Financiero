@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 const fingerprints = [];
-for (const [file, name] of [["app/base-consolidada.ts", "baseConsolidada"], ["app/profitability/profitability-data.ts", "profitabilityData"]]) {
+for (const [file, name] of [["app/base-consolidada.ts", "baseConsolidada"]]) {
   const source = readFileSync(file, "utf8");
   const assignment = source.indexOf("export const " + name);
   const begin = source.indexOf("[[", assignment);

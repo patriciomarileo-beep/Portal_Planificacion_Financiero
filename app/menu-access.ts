@@ -1,4 +1,4 @@
-export const portalMenus = ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix", "users"] as const;
+export const portalMenus = ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix", "users", "data-sources"] as const;
 export type PortalMenu = typeof portalMenus[number];
 
 export const menusForRole = (role: string): readonly PortalMenu[] => {

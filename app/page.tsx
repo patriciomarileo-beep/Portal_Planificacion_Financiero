@@ -29,6 +29,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDollarSign,
+  Database,
   Filter,
   Download,
   Globe2,
@@ -55,6 +56,7 @@ import {
   type StoreClassification,
 } from "./store-classification";
 import { canAccessMenu, type PortalMenu } from "./menu-access";
+import DataSourcesMonitor, { type DataSourceFeed } from "./data-sources/DataSourcesMonitor";
 import { nextCompressedTopnavGroup } from "./topnav-state";
 import { clearSalesMarginData, loadSalesMargin } from "./sales-margin/sales-margin-data";
 import type { SalesMarginView } from "./sales-margin/SalesMargin";
@@ -275,7 +277,7 @@ const portalGroups: { id: PortalMenu; label: string; description: string; icon: 
   },
 ];
 const menuForSection = (section: string): PortalMenu | undefined => {
-  if (section === "home" || section === "sales-margin" || section === "users") return section;
+  if (section === "home" || section === "sales-margin" || section === "users" || section === "data-sources") return section;
   return portalGroups.find(group => group.items.some(item => item.id === section))?.id;
 };
 const hiddenUserColumns = new Set([
@@ -528,14 +530,15 @@ function Executive({
     : period === "MES" ? chronologicalSelectedMonths : quarterMonths[period];
   const metricForMonths = (store: StoreRow, year: Year, months: string[]) => {
     const historicalScenario = `${year}R`;
+    const forecastYear = year as 2026 | 2027;
     const monthlyMetrics = year <= 2025
       ? store.realMonthly[historicalScenario] ?? {}
-      : store.monthly[year] ?? {};
+      : store.monthly[forecastYear] ?? {};
 
     return months.reduce((sum, month) => {
       const sourceClassification = year <= 2025
         ? store.realMonthlyClassification[historicalScenario]?.[month]
-        : openingType(store, year, month);
+        : openingType(store, forecastYear, month);
       // En los periodos reales, una tienda sin NS informado pertenece a SSS.
       // REMODELACION deja de ser una clasificacion visible del portal.
       const monthClassification = year <= 2025 && (
@@ -2236,6 +2239,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   }, [canViewSalesMargin, salesMarginScope]);
   const defaultSection = canViewHome ? "home" : visiblePortalGroups[0]?.items[0]?.id ?? "";
   const [requestedPortalSection, setPortalSection] = useState("home");
+  const [auditView, setAuditView] = useState<"monitoring" | "sources">("sources");
   const requestedMenu = menuForSection(requestedPortalSection);
   const portalSection = requestedMenu && canAccessMenu(authUser.role, requestedMenu) ? requestedPortalSection : defaultSection;
   const blActive = portalSection === "bl";
@@ -2327,6 +2331,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   };
 
   const canManageUsers = canAccessMenu(authUser.role, "users");
+  const canManageDataSources = canAccessMenu(authUser.role, "data-sources");
   const activeView = view;
   const selectedPortalItem = portalSection === "home"
     ? { id: "home", label: "Portada", enabled: true }
@@ -2334,6 +2339,8 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
       ? { id: "sales-margin", label: "Venta & Margen", enabled: true }
     : portalSection === "users"
       ? { id: "users", label: "Usuarios", enabled: true }
+    : portalSection === "data-sources"
+      ? { id: "data-sources", label: "Auditoría", enabled: true }
 
     : portalGroups.flatMap((group) => group.items).find((item) => item.id === portalSection) ?? portalGroups[0].items[0];
   const selectedPortalGroup = portalGroups.find((group) => group.items.some((item) => item.id === portalSection)) ?? portalGroups[0];
@@ -2347,6 +2354,24 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   const openSalesMargin = (targetView: SalesMarginView = "summary") => {
     setSalesMarginInitialView(targetView);
     setPortalSection("sales-margin");
+    setOpenTopnavGroup(null);
+    setMobileNavOpen(false);
+  };
+  const openDataSourceFeed = (feed: DataSourceFeed) => {
+    if (feed.section === "sales-margin") {
+      openSalesMargin((feed.view ?? "summary") as SalesMarginView);
+      return;
+    }
+    if (feed.section === "bl") {
+      if (feed.view) setView(feed.view as typeof view);
+      setPortalSection("bl");
+      setOpenTopnavGroup(null);
+      setMobileNavOpen(false);
+      return;
+    }
+    const targetMenu = menuForSection(feed.section);
+    if (!targetMenu || !canAccessMenu(authUser.role, targetMenu)) return;
+    setPortalSection(feed.section);
     setOpenTopnavGroup(null);
     setMobileNavOpen(false);
   };
@@ -2443,6 +2468,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               </div>
             </div>;
           })}
+          {canManageDataSources && <button type="button" className={portalSection === "data-sources" ? "active" : ""} aria-current={portalSection === "data-sources" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setAuditView("sources"); setPortalSection("data-sources"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Database /> Auditoría</button>}
           {canManageUsers && <button type="button" className={portalSection === "users" ? "active" : ""} aria-current={portalSection === "users" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setPortalSection("users"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Users /> Usuarios</button>}
         </nav>
         <UserMenu user={authUser} onLogout={onLogout} />
@@ -2455,6 +2481,8 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               ? "Accountability Portal"
               : portalSection === "users"
                 ? "Administración"
+                : portalSection === "data-sources"
+                  ? "Administración"
                 : portalSection === "sales-margin"
                   ? "Planificación Financiera"
                   : selectedPortalGroup.label}
@@ -2469,6 +2497,10 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
           <button className={activeView === "m2" ? "active" : ""} onClick={() => setView("m2")}>m2</button>
           <button className={activeView === "sensitivity" ? "active" : ""} onClick={() => setView("sensitivity")}>Sensibilidad tiendas</button>
           <button className={activeView === "monitor" ? "active" : ""} onClick={() => setView("monitor")}>Monitor tiendas</button>
+        </nav>}
+        {portalSection === "data-sources" && canManageDataSources && <nav aria-label="Secciones de Auditoría">
+          <button type="button" className={auditView === "monitoring" ? "active" : ""} aria-current={auditView === "monitoring" ? "page" : undefined} onClick={() => setAuditView("monitoring")}>Monitoreo</button>
+          <button type="button" className={auditView === "sources" ? "active" : ""} aria-current={auditView === "sources" ? "page" : undefined} onClick={() => setAuditView("sources")}>Orígenes</button>
         </nav>}
         {(blActive || portalSection === "sales-margin" || profitabilityForecastActive) && <button className="refresh-button" onClick={refreshView} disabled={refreshing} title="Recargar la última versión disponible"><RefreshCw className={refreshing ? "spin" : ""} /> {refreshing ? "ACTUALIZANDO…" : "ACTUALIZAR"}</button>}
       </header>
@@ -2500,7 +2532,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               </article>;
             })}
         </div>
-      </section> : portalSection === "sales-margin" ? <SalesMargin key={`${salesMarginScope}:${salesMarginInitialView}`} sessionScope={salesMarginScope} initialView={salesMarginInitialView} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
+      </section> : portalSection === "sales-margin" ? <SalesMargin key={`${salesMarginScope}:${salesMarginInitialView}`} sessionScope={salesMarginScope} initialView={salesMarginInitialView} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : portalSection === "data-sources" && canManageDataSources ? auditView === "sources" ? <DataSourcesMonitor onOpenFeed={openDataSourceFeed} /> : <section className="data-sources-placeholder"><small>AUDITORÍA · MONITOREO</small><h1>Monitoreo</h1><p>Esta sección está reservada para indicadores de control. Los datos que se visualizarán aún están por definirse.</p><span>En preparación</span></section> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
         {reportsError ? <><AlertTriangle /><h2>No pudimos cargar este informe</h2><p>{reportsError}</p><button type="button" onClick={onRetryReports}>Reintentar</button></> : <><RefreshCw className="spin" /><h2>Preparando tu informe</h2><p>Puedes seguir navegando mientras termina la carga.</p></>}
       </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : blActive ? activeView === "brick-life" ? <ChannelProfitability channel="Brick&Life" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : <><section className="hero">
         <div><label>PLANIFICACIÓN FINANCIERA · PRESUPUESTO 2027P</label><h1>Rentabilidad de tiendas.</h1><p>EERR Retail y riesgo Four Walls por tienda.</p></div>

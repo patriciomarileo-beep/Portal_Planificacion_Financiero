@@ -103,7 +103,7 @@ test("all sensitive handlers reject anonymous requests before reading source or 
         assert.equal(result.status, 401);
         assert.equal((await result.json()).error, "Sesión requerida.");
     }
-    assert.equal((await privateFile(request, { params: Promise.resolve({ path: ["profitability-channels.csv"] }) })).status, 401);
+    assert.equal((await privateFile(request, { params: Promise.resolve({ path: ["market", "national-source.csv"] }) })).status, 401);
     assert.equal((await ingest(post("/api/ingesta-bigquery", {}))).status, 401);
 });
 test("the national source requires a valid session and Mercado permission", async () => {
@@ -248,7 +248,7 @@ test("upstream authorization failures never return financial fallbacks or intern
 });
 test("proxy blocks unknown APIs and data files by default, with security headers", async () => {
     setup();
-    for (const path of ["/api/future-route", "/api/importaciones-industria", "/data/profitability-channels.csv"]) {
+    for (const path of ["/api/future-route", "/api/importaciones-industria", "/data/market/national-source.csv"]) {
         const result = await proxy(new NextRequest("https://portal.example.com" + path));
         assert.equal(result.status, 401);
         assert.equal(result.headers.get("x-frame-options"), "DENY");
@@ -264,8 +264,8 @@ test("proxy blocks unknown APIs and data files by default, with security headers
 test("private files remain readable after authorization and traversal is rejected", async () => {
   setup(); database();
   const cookie = await createSessionCookie(user);
-  const request = new Request("https://portal.example.com/data/profitability-channels.csv", { headers: { cookie } });
-  const allowed = await privateFile(request, { params: Promise.resolve({ path: ["profitability-channels.csv"] }) });
+  const request = new Request("https://portal.example.com/data/market/national-source.csv", { headers: { cookie } });
+  const allowed = await privateFile(request, { params: Promise.resolve({ path: ["market", "national-source.csv"] }) });
   assert.equal(allowed.status, 200); assert.match(allowed.headers.get("content-type"), /csv/); assert.ok((await allowed.text()).length > 1000);
   const denied = await privateFile(request, { params: Promise.resolve({ path: ["..", ".env.local"] }) });
   assert.equal(denied.status, 404);
@@ -413,7 +413,7 @@ test("COMEX cannot read financial or market endpoints, private files or write pl
     assert.equal(response.status, 403);
     assert.doesNotMatch(await response.text(), /overview|countries|baseConsolidada|roleOptions/);
   }
-  for (const path of [["profitability-channels.csv"], ["market", "national-source.csv"]]) {
+  for (const path of [["market", "national-source.csv"]]) {
     assert.equal((await privateFile(request, { params: Promise.resolve({ path }) })).status, 403);
   }
   assert.equal((await ingest(post("/api/ingesta-bigquery", {}, cookie))).status, 403);

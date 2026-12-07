@@ -214,13 +214,29 @@ export const loadSalesMargin = (
       }
       if (requestGeneration === generation) {
         const currentDataset = cached.get(datasetKey);
-        const responseYears = normalizeYears(body.years?.length ? body.years : yearsToFetch);
+
+        if (!Array.isArray(body.rows)) {
+          throw new Error("La actualización devolvió una respuesta de datos inválida.");
+        }
+        if (body.rows.length === 0 && currentDataset?.payload.rows.length) {
+          throw new Error(
+            "La actualización no devolvió registros. Se conservó la última carga disponible.",
+          );
+        }
+        const responseYears = normalizeYears(
+          body.years?.length ? body.years : yearsToFetch,
+        );
         const replacedYears = new Set<string>(responseYears);
         const rows = [
-          ...(currentDataset?.payload.rows ?? []).filter((row) => !replacedYears.has(row.scenario)),
+          ...(currentDataset?.payload.rows ?? []).filter(
+            (row) => !replacedYears.has(row.scenario),
+          ),
           ...body.rows,
         ];
-        const mergedYears = normalizeYears([...(currentDataset?.payload.years ?? []), ...responseYears]);
+        const mergedYears = normalizeYears([
+          ...(currentDataset?.payload.years ?? []),
+          ...responseYears,
+        ]);
         const nextPayload = {
           ...body,
           rows,
@@ -233,7 +249,8 @@ export const loadSalesMargin = (
           expiresAt: Date.now() + cacheDurationMs,
         });
         return nextPayload;
-      }
+    }
+
       return body;
     })
     .finally(() => {

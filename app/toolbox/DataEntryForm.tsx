@@ -20,9 +20,9 @@ export default function DataEntryForm({ toast, setToast }: { toast: Toast; setTo
         headers: { "content-type": "application/json" },
         body: JSON.stringify(values),
       });
-      const payload = await response.json() as { ok?: boolean; error?: string; details?: string[] };
+      const payload = await response.json() as { ok?: boolean; error?: string; details?: string[]; warning?: string };
       if (!response.ok) throw new Error(payload.details?.join(" · ") || payload.error || "No se pudo guardar el registro.");
-      setToast({ kind: "success", message: "Proyección enviada correctamente a BigQuery." });
+      setToast({ kind: "success", message: payload.warning || "Proyección enviada correctamente a BigQuery." });
       reset({ ...values, valorProyectado: 0, comentarios: "" });
     } catch (error) {
       setToast({ kind: "error", message: error instanceof Error ? error.message : "Error inesperado al enviar." });

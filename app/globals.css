@@ -7274,6 +7274,208 @@ td:nth-child(12) > small {
   background: #f3f6f9;
 }
 
+.sales-reconciliation-page {
+  width: 100%;
+  min-width: 0;
+  min-height: calc(100vh - 118px);
+  padding-bottom: 38px;
+  background: #f3f6f9;
+}
+
+.sales-reconciliation-heading {
+  box-sizing: border-box;
+  min-height: 208px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 44px max(42px, calc((100% - 1340px) / 2));
+  color: #173d69;
+  background: linear-gradient(118deg, #f8fbff 0%, #fff 58%, #e6eef8 100%);
+}
+
+.sales-reconciliation-heading > div { max-width: 780px; }
+.sales-reconciliation-heading label,
+.sales-reconciliation-toolbar small,
+.sales-reconciliation-monthly-heading small {
+  display: block;
+  color: #285a94;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.sales-reconciliation-heading h1 {
+  margin: 17px 0 8px;
+  font-size: clamp(34px, 4vw, 54px);
+  font-weight: 400;
+  letter-spacing: -.04em;
+}
+
+.sales-reconciliation-heading h1 em { color: #2765aa; font-style: normal; }
+.sales-reconciliation-heading p { margin: 0; color: #526a86; font-size: 17px; }
+.sales-reconciliation-heading > aside {
+  min-width: 260px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 19px;
+  border: 1px solid #d3dfec;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .9);
+}
+.sales-reconciliation-heading > aside > svg { width: 27px; color: #2765aa; }
+.sales-reconciliation-heading > aside span,
+.sales-reconciliation-heading > aside b,
+.sales-reconciliation-heading > aside small { display: block; }
+.sales-reconciliation-heading > aside b { color: #173d69; font-size: 12px; letter-spacing: .07em; }
+.sales-reconciliation-heading > aside small { margin-top: 5px; color: #718197; font-size: 9px; }
+
+.sales-reconciliation-summary {
+  width: min(1340px, calc(100% - 84px));
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px auto;
+}
+.sales-reconciliation-summary article {
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #dce4ec;
+  border-top: 3px solid #56708d;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 8px 20px #1635520b;
+}
+.sales-reconciliation-summary article > svg { width: 23px; color: #56708d; }
+.sales-reconciliation-summary article span,
+.sales-reconciliation-summary article small,
+.sales-reconciliation-summary article b,
+.sales-reconciliation-summary article em { display: block; }
+.sales-reconciliation-summary article small { color: #718197; font-size: 8px; font-weight: 800; letter-spacing: .11em; }
+.sales-reconciliation-summary article b { margin-top: 3px; color: #173d69; font-size: 25px; line-height: 1; }
+.sales-reconciliation-summary article b.date { font-size: 12px; line-height: 1.35; }
+.sales-reconciliation-summary article em { margin-top: 4px; color: #8794a4; font-size: 9px; font-style: normal; }
+.sales-reconciliation-summary article.matched { border-top-color: #168b62; }
+.sales-reconciliation-summary article.matched > svg { color: #168b62; }
+.sales-reconciliation-summary article.mismatch { border-top-color: #c64c4c; }
+.sales-reconciliation-summary article.mismatch > svg { color: #c64c4c; }
+.sales-reconciliation-summary article.missing { border-top-color: #c38a2c; }
+.sales-reconciliation-summary article.missing > svg { color: #c38a2c; }
+
+.sales-reconciliation-panel {
+  width: min(1340px, calc(100% - 84px));
+  margin: 0 auto;
+  border: 1px solid #dce4ec;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 15px 38px #1635520d;
+}
+.sales-reconciliation-toolbar {
+  min-height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 18px;
+}
+.sales-reconciliation-toolbar h2,
+.sales-reconciliation-monthly-heading h3 { margin: 5px 0 0; color: #193b61; font-size: 21px; font-weight: 500; }
+.sales-reconciliation-filters { display: flex; align-items: end; justify-content: flex-end; gap: 9px; flex-wrap: wrap; }
+.sales-reconciliation-filters label > span { display: block; margin-bottom: 5px; color: #718197; font-size: 8px; font-weight: 800; letter-spacing: .1em; }
+.sales-reconciliation-filters label > div { position: relative; }
+.sales-reconciliation-filters select {
+  min-width: 145px;
+  height: 38px;
+  padding: 0 34px 0 11px;
+  appearance: none;
+  border: 1px solid #cfd9e4;
+  border-radius: 4px;
+  outline: 0;
+  color: #18355d;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.sales-reconciliation-filters label svg { position: absolute; top: 10px; right: 9px; width: 16px; color: #62758d; pointer-events: none; }
+.sales-reconciliation-filters > button {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid #1678a9;
+  border-radius: 4px;
+  color: #fff;
+  background: #1678a9;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sales-reconciliation-filters > button svg { width: 14px; }
+.sales-reconciliation-filters > button:disabled { opacity: .6; cursor: wait; }
+.sales-reconciliation-loading { min-height: 280px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #607086; }
+.sales-reconciliation-loading svg { width: 18px; color: #2765aa; }
+.sales-reconciliation-scroll { overflow-x: auto; border-top: 1px solid #e2e8ef; }
+.sales-reconciliation-scroll.monthly { max-height: 410px; overflow: auto; }
+.sales-reconciliation-table { width: 100%; min-width: 1040px; border-collapse: collapse; color: #405169; font-size: 12px; }
+.sales-reconciliation-table th,
+.sales-reconciliation-table td { height: 48px; padding: 7px 13px; border-bottom: 1px solid #e7ebf0; text-align: right; }
+.sales-reconciliation-table thead th { height: 36px; color: #fff; background: #173d69; font-size: 9px; letter-spacing: .08em; }
+.sales-reconciliation-table thead th:first-child,
+.sales-reconciliation-table tbody th { text-align: left; }
+.sales-reconciliation-table tbody tr:hover th,
+.sales-reconciliation-table tbody tr:hover td,
+.sales-reconciliation-table tbody tr.selected th,
+.sales-reconciliation-table tbody tr.selected td { background: #f3f8fd; }
+.sales-reconciliation-table tbody th button { width: 100%; display: flex; align-items: center; gap: 9px; padding: 0; border: 0; color: #193b61; background: transparent; text-align: left; cursor: pointer; }
+.sales-reconciliation-table tbody th button > svg { width: 17px; color: #2765aa; }
+.sales-reconciliation-table tbody th button span,
+.sales-reconciliation-table tbody th button small { display: block; }
+.sales-reconciliation-table tbody th button small { margin-top: 2px; color: #8794a4; font-size: 9px; font-weight: 400; }
+.sales-reconciliation-table.expanded-months thead th { position: sticky; top: 0; z-index: 3; }
+.sales-reconciliation-annual-row th,
+.sales-reconciliation-annual-row td { color: #193b61; background: #eef4fa; font-weight: 750; }
+.sales-reconciliation-month-row th { padding-left: 46px; color: #607086; font-weight: 500; }
+.sales-reconciliation-month-row th > span::before { content: ""; display: inline-block; width: 13px; margin: 0 9px 3px 0; border-top: 1px solid #b9c7d6; }
+.sales-reconciliation-table td.difference { color: #b13939; background: #fff7f7; font-weight: 800; }
+.sales-reconciliation-status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 20px; font-size: 9px; font-weight: 800; white-space: nowrap; }
+.sales-reconciliation-status svg { width: 13px; height: 13px; }
+.sales-reconciliation-status.matched { color: #147351; background: #e9f7f1; }
+.sales-reconciliation-status.mismatch { color: #aa3939; background: #faeeee; }
+.sales-reconciliation-status.missing { color: #89601e; background: #fff5df; }
+.sales-reconciliation-empty { height: 110px !important; color: #718197; text-align: center !important; }
+.sales-reconciliation-monthly-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 22px 18px 13px; }
+.sales-reconciliation-monthly-heading span { color: #718197; font-size: 10px; }
+.sales-reconciliation-sources { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 16px 18px; border-top: 1px solid #dce4ec; background: #f8fafc; }
+.sales-reconciliation-sources div { min-width: 0; }
+.sales-reconciliation-sources b,
+.sales-reconciliation-sources span,
+.sales-reconciliation-sources small { display: block; }
+.sales-reconciliation-sources b { color: #193b61; font-size: 10px; }
+.sales-reconciliation-sources span { overflow: hidden; margin-top: 4px; color: #52657a; font-family: monospace; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.sales-reconciliation-sources small { margin-top: 4px; color: #8794a4; font-size: 9px; }
+
+@media (max-width: 900px) {
+  .sales-reconciliation-heading { align-items: flex-start; flex-direction: column; padding: 32px 24px; }
+  .sales-reconciliation-heading > aside { box-sizing: border-box; width: 100%; }
+  .sales-reconciliation-summary { width: calc(100% - 36px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sales-reconciliation-panel { width: calc(100% - 36px); }
+  .sales-reconciliation-toolbar { align-items: flex-start; flex-direction: column; }
+  .sales-reconciliation-filters { width: 100%; flex-wrap: wrap; }
+  .sales-reconciliation-filters label { flex: 1 1 140px; }
+  .sales-reconciliation-filters select { width: 100%; }
+  .sales-reconciliation-filters > button { flex: 1 1 170px; justify-content: center; }
+}
+
+@media (max-width: 560px) {
+  .sales-reconciliation-summary { grid-template-columns: 1fr; }
+  .sales-reconciliation-sources { grid-template-columns: 1fr; }
+}
+
 .data-sources-placeholder {
   box-sizing: border-box;
   display: grid;
@@ -7871,3 +8073,118 @@ td:nth-child(12) > small {
     padding: 16px;
   }
 }
+
+/* Auditoría reutiliza el tema efectivo de Venta & Margen bajo .microsoft-shell.
+   Solo se adapta la distribución al número de controles de cada vista. */
+.microsoft-shell .audit-finance-summary.sales-margin-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.microsoft-shell .data-sources-summary.sales-margin-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.microsoft-shell .audit-finance-summary article {
+  display: block;
+}
+.microsoft-shell .audit-finance-summary .sales-margin-kpi-head {
+  min-height: 20px;
+}
+.microsoft-shell .audit-finance-summary .sales-margin-kpi-variation small {
+  color: #6d8099;
+  font-size: 8px;
+}
+.microsoft-shell .audit-finance-summary .audit-summary-date .sales-margin-kpi-value b {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.microsoft-shell .audit-finance-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.microsoft-shell .audit-finance-toolbar > div:first-child {
+  flex: 0 0 160px;
+}
+.microsoft-shell .sales-reconciliation-filters {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+}
+.microsoft-shell .sales-reconciliation-filters > .sales-margin-select {
+  flex: 1 1 130px;
+  width: 140px;
+}
+.microsoft-shell .sales-reconciliation-filters .sales-margin-select select {
+  min-width: 0;
+}
+.microsoft-shell .audit-finance-panel.data-sources-panel {
+  padding: 0;
+}
+.microsoft-shell .audit-finance-panel .data-sources-toolbar {
+  margin: 0;
+}
+.microsoft-shell .audit-finance-panel .data-sources-scroll,
+.microsoft-shell .audit-finance-panel .sales-reconciliation-scroll {
+  max-height: 650px;
+  overflow: auto;
+}
+.microsoft-shell .audit-finance-table {
+  table-layout: auto;
+}
+.microsoft-shell .audit-finance-table tbody td {
+  font-size: 12px;
+}
+.microsoft-shell .audit-finance-table thead th {
+  text-align: right;
+}
+.microsoft-shell .audit-finance-table thead th:first-child,
+.microsoft-shell .data-sources-table thead th {
+  text-align: left;
+}
+.microsoft-shell .audit-finance-table .sales-reconciliation-month-row th {
+  padding-left: 26px;
+  font-weight: 500;
+}
+.microsoft-shell .audit-finance-table td.difference {
+  color: var(--red);
+  font-weight: 700;
+}
+.microsoft-shell .audit-finance-table :is(.data-source-expand, th button) {
+  font: inherit;
+}
+.microsoft-shell .data-source-expand b { font-size: 12px; }
+.microsoft-shell .data-source-expand small,
+.microsoft-shell .data-source-detail { font-size: 9px; }
+.microsoft-shell .data-sources-footnote {
+  margin: 0;
+  padding: 14px 18px;
+  border-top: 1px solid var(--portal-border);
+  font-size: 9px;
+}
+.microsoft-shell .sales-reconciliation-sources {
+  background: #fff;
+  font-size: 9px;
+}
+.microsoft-shell .audit-finance-page .data-warning {
+  width: min(1340px, calc(100% - 68px));
+  box-sizing: border-box;
+  margin: 0 auto 16px;
+}
+@media (max-width: 1100px) {
+  .microsoft-shell .audit-finance-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .microsoft-shell .audit-finance-toolbar > div:first-child { flex: auto; }
+  .microsoft-shell .sales-reconciliation-filters { justify-content: flex-start; }
+}
+@media (max-width: 900px) {
+  .microsoft-shell .audit-finance-heading > aside { box-sizing: border-box; }
+  .microsoft-shell .audit-finance-summary.sales-margin-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .microsoft-shell .audit-finance-summary.sales-margin-kpis { grid-template-columns: 1fr; }
+  .microsoft-shell .audit-finance-page .sales-margin-panel { margin-top: 20px; }
+}
+

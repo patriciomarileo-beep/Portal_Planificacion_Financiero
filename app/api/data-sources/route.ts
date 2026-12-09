@@ -46,8 +46,32 @@ const sourceDocumentation: Record<string, { description: string; feeds: SourceFe
   "portal-users": { description: "Registros de usuarios y atributos de identidad que se utilizan para validar el acceso corporativo.", feeds: [sourceFeed("Administración de usuarios", "users")] },
   "portal-roles": { description: "Relación entre usuarios y roles autorizados para acceder a las secciones del portal.", feeds: [sourceFeed("Administración de usuarios", "users")] },
   "sales-margin": { description: "Ventas, margen, escenarios y dimensiones de marca, canal, clase y período para el informe consolidado.", feeds: [sourceFeed("Venta & Margen · Consolidado", "sales-margin", "summary")] },
-  "profitability-forecast": { description: "Forecast anual con apertura por marca y canal, utilizado para analizar resultados y variaciones por escenario.", feeds: [sourceFeed("Ecommerce", "ecommerce"), sourceFeed("Marketplace", "marketplace"), sourceFeed("Wholesale", "wholesale"), sourceFeed("Consolidada", "consolidada")] },
-  "bl-consolidated": { description: "Estado de resultados consolidado por tienda, período y clasificación para las vistas financieras de Brick & Life.", feeds: [sourceFeed("B&L · Brick & Life", "bl", "brick-life"), sourceFeed("B&L · Comparativa anual", "bl", "annual"), sourceFeed("B&L · Detalle tiendas", "bl", "detail"), sourceFeed("B&L · Break-Even", "bl", "break-even"), sourceFeed("B&L · m2", "bl", "m2"), sourceFeed("B&L · Sensibilidad tiendas", "bl", "sensitivity"), sourceFeed("B&L · Monitor tiendas", "bl", "monitor")] },
+  
+  "profitability-forecast": { 
+    description: 
+      "Forecast anual con apertura por marca y canal, utilizado para analizar resultados y variaciones por escenario.", 
+    feeds: [
+      sourceFeed("B&L · Brick & Life", "bl", "brick-life"),
+      sourceFeed("Ecommerce", "ecommerce"), 
+      sourceFeed("Marketplace", "marketplace"), 
+      sourceFeed("Wholesale", "wholesale"), 
+      sourceFeed("Consolidada", "consolidada")
+    ] 
+  },
+
+  "bl-consolidated": { 
+    description: 
+      "Estado de resultados consolidado por tienda, período y clasificación para las vistas financieras de Brick & Life.", 
+    feeds: [
+      sourceFeed("B&L · Comparativa anual", "bl", "annual"), 
+      sourceFeed("B&L · Detalle tiendas", "bl", "detail"), 
+      sourceFeed("B&L · Break-Even", "bl", "break-even"), 
+      sourceFeed("B&L · m2", "bl", "m2"), 
+      sourceFeed("B&L · Sensibilidad tiendas", "bl", "sensitivity"), 
+      sourceFeed("B&L · Monitor tiendas", "bl", "monitor")
+    ] 
+  },
+  
   "imports-industry": { description: "Registros de importación de la industria retail usados en los análisis de mercado.", feeds: [sourceFeed("Importaciones Industria Retail", "importaciones-retail")] },
   "imports-cosmetics": { description: "Registros de importación de cosméticos usados en el análisis de mercado de esa categoría.", feeds: [sourceFeed("Importaciones Cosméticos", "importaciones-cosmeticos")] },
   "national-benchmark-csv": { description: "Datos de referencia del benchmark nacional cargados desde un archivo CSV local.", feeds: [sourceFeed("Benchmark Nacional", "benchmark-nacional")] },

@@ -1,5 +1,7 @@
 "use client";
 
+import AuditSummaryCard from "./AuditSummaryCard";
+
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Clock3, Database, FileText, RefreshCw, Search, X, XCircle } from "lucide-react";
 
@@ -53,7 +55,11 @@ const formatSize = (value: number | null) => {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-export default function DataSourcesMonitor({ onOpenFeed }: { onOpenFeed: (feed: DataSourceFeed) => void }) {
+export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefreshComplete }: {
+  onOpenFeed: (feed: DataSourceFeed) => void;
+  refreshKey?: number;
+  onRefreshComplete?: () => void;
+}) {
   const [sources, setSources] = useState<Source[]>(() => clientSourcesCache?.payload.sources ?? []);
   const [checkedAt, setCheckedAt] = useState(() => clientSourcesCache?.payload.checkedAt ?? "");
   const [loading, setLoading] = useState(() =>
@@ -71,39 +77,36 @@ export default function DataSourcesMonitor({ onOpenFeed }: { onOpenFeed: (feed: 
     return payload;
   }, []);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const payload = await fetchSources(undefined, true);
-      clientSourcesCache = { payload, cachedAt: Date.now() };
-      setSources(payload.sources);
-      setCheckedAt(payload.checkedAt);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "No fue posible consultar los orígenes.");
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchSources]);
-
   useEffect(() => {
-    if (clientSourcesCache && Date.now() - clientSourcesCache.cachedAt < CLIENT_CACHE_TTL_MS) return;
+    if (refreshKey === 0 && clientSourcesCache && Date.now() - clientSourcesCache.cachedAt < CLIENT_CACHE_TTL_MS) {
+      onRefreshComplete?.();
+      return;
+    }
     const controller = new AbortController();
-    void fetchSources(controller.signal)
+    void Promise.resolve().then(() => {
+      if (controller.signal.aborted) return;
+      setLoading(true);
+      setError("");
+      return fetchSources(controller.signal, refreshKey > 0);
+    })
       .then((payload) => {
+        if (!payload || controller.signal.aborted) return;
         clientSourcesCache = { payload, cachedAt: Date.now() };
         setSources(payload.sources);
         setCheckedAt(payload.checkedAt);
       })
       .catch((loadError: unknown) => {
-        if (loadError instanceof DOMException && loadError.name === "AbortError") return;
+        if (controller.signal.aborted) return;
         setError(loadError instanceof Error ? loadError.message : "No fue posible consultar los orígenes.");
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          onRefreshComplete?.();
+        }
       });
     return () => controller.abort();
-  }, [fetchSources]);
+  }, [fetchSources, onRefreshComplete, refreshKey]);
 
   const visibleSources = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("es");
@@ -120,35 +123,32 @@ export default function DataSourcesMonitor({ onOpenFeed }: { onOpenFeed: (feed: 
   const availableCount = sources.filter((source) => source.status === "available").length;
 
   return (
-    <section className="data-sources-page">
-      <header className="data-sources-heading">
+    <section className="sales-margin-module data-sources-page audit-finance-page">
+      <header className="sales-margin-hero data-sources-heading audit-finance-heading">
         <div>
           <label>ADMINISTRACIÓN · CONTROL OPERATIVO</label>
           <h1>Orígenes de <em>datos</em></h1>
           <p>Disponibilidad y última actualización de las fuentes que alimentan los informes del portal.</p>
         </div>
-        <aside className="data-sources-heading-meta">
+        <aside className="sales-margin-hero-meta data-sources-heading-meta">
           <b>{sources.length} FUENTES</b>
           <small>VERIFICACIÓN · {formatDate(checkedAt || null)}</small>
         </aside>
       </header>
 
-      <div className="data-sources-summary">
-        <article><small>FUENTES DISPONIBLES</small><b>{availableCount}</b><span>Conexiones operativas</span></article>
-        <article><small>REQUIEREN REVISIÓN</small><b>{unavailableCount + staleCount}</b><span>Sin datos, atrasadas o no disponibles</span></article>
-        <article><small>ÚLTIMA VERIFICACIÓN</small><b>{formatDate(checkedAt || null)}</b><span>Hora local · America/Santiago</span></article>
+      <div className="sales-margin-kpis data-sources-summary audit-finance-summary">
+        <AuditSummaryCard label="FUENTES DISPONIBLES" value={availableCount} description="Conexiones operativas" icon={CheckCircle2} />
+        <AuditSummaryCard label="REQUIEREN REVISIÓN" value={unavailableCount + staleCount} description="Sin datos, atrasadas o no disponibles" icon={AlertTriangle} />
+        <AuditSummaryCard label="ÚLTIMA VERIFICACIÓN" value={formatDate(checkedAt || null)} description="Hora local · America/Santiago" icon={Clock3} date />
       </div>
 
       {error && <div className="data-warning" role="alert"><AlertTriangle /><span>{error}</span></div>}
 
-      <section className="data-sources-panel">
-        <div className="data-sources-toolbar">
+      <section className="sales-margin-panel data-sources-panel audit-finance-panel">
+        <div className="sales-margin-toolbar data-sources-toolbar audit-finance-toolbar">
           <div><small>DETALLE DEL INFORME</small><h2>Inventario de fuentes</h2></div>
           <div className="data-sources-actions">
             <label className="data-sources-search"><Search aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar fuente, módulo o ubicación…" /><button className="data-sources-clear" type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda" disabled={!query}><X /></button></label>
-            <button type="button" className="data-sources-refresh" onClick={() => void refresh()} disabled={loading}>
-          <RefreshCw className={loading ? "spin" : ""} /> {loading ? "VERIFICANDO…" : "VERIFICAR AHORA"}
-            </button>
           </div>
         </div>
 
@@ -156,7 +156,7 @@ export default function DataSourcesMonitor({ onOpenFeed }: { onOpenFeed: (feed: 
           <div className="data-sources-loading" role="status"><RefreshCw className="spin" /> Consultando BigQuery, archivos y conexiones externas…</div>
         ) : (
           <div className="data-sources-scroll">
-            <table className="data-sources-table">
+            <table className="sales-margin-table data-sources-table audit-finance-table">
               <colgroup>
                 <col className="data-sources-col-origin" />
                 <col className="data-sources-col-module" />

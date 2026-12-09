@@ -59,6 +59,17 @@ test("the forecast query is restricted to the validated BigQuery source and supp
   assert.match(query, /AS refreshed_at/);
 });
 
+test("2026P Wholesale replaces the source Consolidado with the sum of brand detail", () => {
+  const query = profitabilityForecastQuery("project_id.dataset_name.table_name");
+
+  assert.match(query, /year = '2026P'/);
+  assert.match(query, /UPPER\(channel\) = 'WHOLESALE'/);
+  assert.match(query, /UPPER\(brand\) <> 'CONSOLIDADO'/);
+  assert.match(query, /'Consolidado' AS brand/);
+  assert.match(query, /SUM\(sales\) AS sales/);
+  assert.match(query, /GROUP BY year, quarter, month, channel/);
+});
+
 test("Brick & Life reuses the native channel forecast report", () => {
   const rows = decodeProfitabilityForecast(payload([
     ["2026E", "Q1", "1", "Brick&Life", "Consolidado", "100", "50", "-40", "10", "7"],

@@ -57,6 +57,7 @@ import {
 } from "./store-classification";
 import { canAccessMenu, type PortalMenu } from "./menu-access";
 import DataSourcesMonitor, { type DataSourceFeed } from "./data-sources/DataSourcesMonitor";
+import SalesReconciliationMonitor from "./data-sources/SalesReconciliationMonitor";
 import { nextCompressedTopnavGroup } from "./topnav-state";
 import { clearSalesMarginData, loadSalesMargin } from "./sales-margin/sales-margin-data";
 import type { SalesMarginView } from "./sales-margin/SalesMargin";
@@ -2239,7 +2240,9 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   }, [canViewSalesMargin, salesMarginScope]);
   const defaultSection = canViewHome ? "home" : visiblePortalGroups[0]?.items[0]?.id ?? "";
   const [requestedPortalSection, setPortalSection] = useState("home");
-  const [auditView, setAuditView] = useState<"monitoring" | "sources">("sources");
+  const [auditView, setAuditView] = useState<"monitoring" | "sources">("monitoring");
+  const [auditRefreshKeys, setAuditRefreshKeys] = useState({ monitoring: 0, sources: 0 });
+  const [auditRefreshing, setAuditRefreshing] = useState({ monitoring: false, sources: false });
   const requestedMenu = menuForSection(requestedPortalSection);
   const portalSection = requestedMenu && canAccessMenu(authUser.role, requestedMenu) ? requestedPortalSection : defaultSection;
   const blActive = portalSection === "bl";
@@ -2277,6 +2280,11 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
 
 
   const refreshView = () => {
+    if (portalSection === "data-sources") {
+      setAuditRefreshing((current) => ({ ...current, [auditView]: true }));
+      setAuditRefreshKeys((current) => ({ ...current, [auditView]: current[auditView] + 1 }));
+      return;
+    }
     setRefreshing(true);
     if (portalSection === "sales-margin") {
       setSalesMarginRefreshKey((current) => current + 1);
@@ -2298,6 +2306,9 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   };
   const completeSalesMarginRefresh = useCallback(() => setRefreshing(false), []);
   const completeProfitabilityRefresh = useCallback(() => setRefreshing(false), []);
+  const completeMonitoringRefresh = useCallback(() => setAuditRefreshing((current) => current.monitoring ? { ...current, monitoring: false } : current), []);
+  const completeSourcesRefresh = useCallback(() => setAuditRefreshing((current) => current.sources ? { ...current, sources: false } : current), []);
+  const reportbarRefreshing = portalSection === "data-sources" ? auditRefreshing[auditView] : refreshing;
   const universe = useMemo(() => stores.filter((s) => {
     const matchesChain = selectedChains.length === 0 || selectedChains.includes(s.chain);
     const needles = query
@@ -2468,7 +2479,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               </div>
             </div>;
           })}
-          {canManageDataSources && <button type="button" className={portalSection === "data-sources" ? "active" : ""} aria-current={portalSection === "data-sources" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setAuditView("sources"); setPortalSection("data-sources"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Database /> Auditoría</button>}
+          {canManageDataSources && <button type="button" className={portalSection === "data-sources" ? "active" : ""} aria-current={portalSection === "data-sources" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setAuditView("monitoring"); setPortalSection("data-sources"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Database /> Auditoría</button>}
           {canManageUsers && <button type="button" className={portalSection === "users" ? "active" : ""} aria-current={portalSection === "users" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setPortalSection("users"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Users /> Usuarios</button>}
         </nav>
         <UserMenu user={authUser} onLogout={onLogout} />
@@ -2502,7 +2513,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
           <button type="button" className={auditView === "monitoring" ? "active" : ""} aria-current={auditView === "monitoring" ? "page" : undefined} onClick={() => setAuditView("monitoring")}>Monitoreo</button>
           <button type="button" className={auditView === "sources" ? "active" : ""} aria-current={auditView === "sources" ? "page" : undefined} onClick={() => setAuditView("sources")}>Orígenes</button>
         </nav>}
-        {(blActive || portalSection === "sales-margin" || profitabilityForecastActive) && <button className="refresh-button" onClick={refreshView} disabled={refreshing} title="Recargar la última versión disponible"><RefreshCw className={refreshing ? "spin" : ""} /> {refreshing ? "ACTUALIZANDO…" : "ACTUALIZAR"}</button>}
+        {(blActive || portalSection === "sales-margin" || profitabilityForecastActive || (portalSection === "data-sources" && canManageDataSources)) && <button className="refresh-button" onClick={refreshView} disabled={reportbarRefreshing} title="Recargar la última versión disponible"><RefreshCw className={reportbarRefreshing ? "spin" : ""} /> {reportbarRefreshing ? "ACTUALIZANDO…" : "ACTUALIZAR"}</button>}
       </header>
       {portalSection === "home" ? <section className="portal-home-page">
         <div className="portal-home-heading">
@@ -2532,7 +2543,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               </article>;
             })}
         </div>
-      </section> : portalSection === "sales-margin" ? <SalesMargin key={`${salesMarginScope}:${salesMarginInitialView}`} sessionScope={salesMarginScope} initialView={salesMarginInitialView} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : portalSection === "data-sources" && canManageDataSources ? auditView === "sources" ? <DataSourcesMonitor onOpenFeed={openDataSourceFeed} /> : <section className="data-sources-placeholder"><small>AUDITORÍA · MONITOREO</small><h1>Monitoreo</h1><p>Esta sección está reservada para indicadores de control. Los datos que se visualizarán aún están por definirse.</p><span>En preparación</span></section> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
+      </section> : portalSection === "sales-margin" ? <SalesMargin key={`${salesMarginScope}:${salesMarginInitialView}`} sessionScope={salesMarginScope} initialView={salesMarginInitialView} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : portalSection === "data-sources" && canManageDataSources ? auditView === "sources" ? <DataSourcesMonitor onOpenFeed={openDataSourceFeed} refreshKey={auditRefreshKeys.sources} onRefreshComplete={completeSourcesRefresh} /> : <SalesReconciliationMonitor refreshKey={auditRefreshKeys.monitoring} onRefreshComplete={completeMonitoringRefresh} /> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
         {reportsError ? <><AlertTriangle /><h2>No pudimos cargar este informe</h2><p>{reportsError}</p><button type="button" onClick={onRetryReports}>Reintentar</button></> : <><RefreshCw className="spin" /><h2>Preparando tu informe</h2><p>Puedes seguir navegando mientras termina la carga.</p></>}
       </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : blActive ? activeView === "brick-life" ? <ChannelProfitability channel="Brick&Life" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : <><section className="hero">
         <div><label>PLANIFICACIÓN FINANCIERA · PRESUPUESTO 2027P</label><h1>Rentabilidad de tiendas.</h1><p>EERR Retail y riesgo Four Walls por tienda.</p></div>

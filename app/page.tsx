@@ -2,6 +2,7 @@
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Visitas from "./usuarios/Visitas";
 import dynamic from "next/dynamic";
 import {
   Bar,
@@ -276,6 +277,7 @@ const portalGroups: { id: PortalMenu; label: string; description: string; icon: 
   },
 ];
 const menuForSection = (section: string): PortalMenu | undefined => {
+  if (section === "visits") return "users";
   if (section === "home" || section === "sales-margin" || section === "users") return section;
   return portalGroups.find(group => group.items.some(item => item.id === section))?.id;
 };
@@ -2334,8 +2336,8 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
     ? { id: "home", label: "Portada", enabled: true }
     : portalSection === "sales-margin"
       ? { id: "sales-margin", label: "Venta & Margen", enabled: true }
-    : portalSection === "users"
-      ? { id: "users", label: "Usuarios", enabled: true }
+    : portalSection === "users" || portalSection === "visits"
+      ? { id: portalSection, label: portalSection === "visits" ? "Visitas" : "Usuario", enabled: true }
 
     : portalGroups.flatMap((group) => group.items).find((item) => item.id === portalSection) ?? portalGroups[0].items[0];
   const selectedPortalGroup = portalGroups.find((group) => group.items.some((item) => item.id === portalSection)) ?? portalGroups[0];
@@ -2450,7 +2452,10 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               </div>}
             </div>;
           })}
-          {canManageUsers && <button type="button" className={portalSection === "users" ? "active" : ""} aria-current={portalSection === "users" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setPortalSection("users"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Users /> Usuarios</button>}
+          {canManageUsers && <div className={`portal-topnav-group ${openTopnavGroup === "users" ? "open" : ""}`} onMouseEnter={() => openTopnavGroupOnHover("users")} onMouseLeave={() => closeTopnavGroupOnHover("users")} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenTopnavGroup(current => current === "users" ? null : current); }}>
+            <button type="button" className={portalSection === "users" || portalSection === "visits" ? "active" : ""} aria-haspopup="true" aria-expanded={openTopnavGroup === "users"} onClick={() => toggleTopnavGroup("users")}><Users /><span>Usuarios</span><ChevronDown /></button>
+            <div className="portal-mega-menu"><div className="portal-mega-intro"><Users /><small>ADMINISTRACIÓN</small><strong>Usuarios</strong><p>Administra el acceso y revisa la actividad del portal.</p></div><div className="portal-mega-links">{([["users", "Usuario"], ["visits", "Visitas"]] as const).map(([id, label]) => <button type="button" className="available" key={id} onClick={() => { setPortalSection(id); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><span><b>{label}</b><small>Disponible</small></span><ChevronRight /></button>)}</div></div>
+          </div>}
         </nav>
         <UserMenu user={authUser} onLogout={onLogout} />
       </header>
@@ -2460,7 +2465,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
           <small>
             {portalSection === "home"
               ? "Accountability Portal"
-              : portalSection === "users"
+              : portalSection === "users" || portalSection === "visits"
                 ? "Administración"
                 : portalSection === "sales-margin"
                   ? "Planificación Financiera"
@@ -2514,7 +2519,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
         </div>
       </section> : portalSection === "sales-margin" ? <SalesMargin key={`${salesMarginScope}:${salesMarginInitialView}`} sessionScope={salesMarginScope} initialView={salesMarginInitialView} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
         {reportsError ? <><AlertTriangle /><h2>No pudimos cargar este informe</h2><p>{reportsError}</p><button type="button" onClick={onRetryReports}>Reintentar</button></> : <><RefreshCw className="spin" /><h2>Preparando tu informe</h2><p>Puedes seguir navegando mientras termina la carga.</p></>}
-      </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : blActive ? activeView === "brick-life" ? <ChannelProfitability channel="Brick&Life" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : <><section className="hero">
+      </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : portalSection === "visits" && canManageUsers ? <Visitas /> : blActive ? activeView === "brick-life" ? <ChannelProfitability channel="Brick&Life" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : <><section className="hero">
         <div><label>PLANIFICACIÓN FINANCIERA · PRESUPUESTO 2027P</label><h1>Rentabilidad de tiendas.</h1><p>EERR Retail y riesgo Four Walls por tienda.</p></div>
         <span className="unit-badge"><b>INFORME EN MM$</b><small>FUENTE · BIGQUERY</small><small>ACTUALIZACIÓN FUENTE · {snapshotLabel}</small></span>
       </section>

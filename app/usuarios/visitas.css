@@ -1,0 +1,63 @@
+.microsoft-shell .visits-page .visits-filter-box {
+  margin: 0 28px 8px;
+  padding: 22px 24px 18px;
+  background: #f5f8fb;
+  border: 1px solid #e0e8f0;
+  border-radius: 12px;
+}
+.microsoft-shell .visits-page .visits-filter-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.microsoft-shell .visits-page .visits-filter-title div { display: flex; align-items: center; gap: 9px; color: #193c5a; font-size: 14px; }
+.microsoft-shell .visits-page .visits-filter-title svg { width: 16px; height: 16px; color: #176eaa; }
+.microsoft-shell .visits-page .visits-filter-title > span { color: #6a7f93; font-size: 12px; }
+.microsoft-shell .visits-page .visits-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(175px, 1.1fr) minmax(145px, .8fr) minmax(145px, .8fr) auto;
+  align-items: end;
+  gap: 14px;
+}
+.microsoft-shell .visits-page .visits-control { display: flex; flex-direction: column; align-items: stretch; gap: 7px; min-width: 0; color: #3e5870; font-size: 12px; font-weight: 700; }
+.microsoft-shell .visits-page .visits-control > span:first-child { line-height: 1.3; }
+.microsoft-shell .visits-page .visits-control > input,
+.microsoft-shell .visits-page .visits-control > select,
+.microsoft-shell .visits-page .visits-control .visits-search { width: 100%; max-width: none; height: 42px; min-width: 0; box-sizing: border-box; border: 1px solid #cddbe7; border-radius: 7px; background: #fff; color: #263f57; font-size: 13px; font-weight: 400; }
+.microsoft-shell .visits-page .visits-control > input,
+.microsoft-shell .visits-page .visits-control > select { padding: 0 10px; }
+.microsoft-shell .visits-page .visits-search { display: flex; align-items: center; gap: 8px; padding: 0 11px; }
+.microsoft-shell .visits-page .visits-search svg { width: 16px; height: 16px; flex: 0 0 16px; color: #718aa0; }
+.microsoft-shell .visits-page .visits-search input { width: 100%; height: 100%; min-height: 40px; min-width: 0; box-sizing: border-box; padding: 0; border: 0; outline: 0; color: #263f57; font-size: 13px; background: transparent; }
+.microsoft-shell .visits-page .visits-search input::placeholder { color: #8192a2; opacity: 1; text-transform: none; }
+.microsoft-shell .visits-page .visits-filter-actions { display: flex; gap: 8px; }
+.microsoft-shell .visits-page .visits-filter-actions button { height: 42px; padding: 0 14px; border: 1px solid #096ba9; border-radius: 7px; background: #096ba9; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.microsoft-shell .visits-page .visits-filter-actions button.visits-clear-dates { background: #fff; border-color: #cddbe7; color: #405d75; }
+.microsoft-shell .visits-page .visits-filter-actions button:disabled { opacity: .5; cursor: default; }
+.microsoft-shell .visits-page .visits-filter-note { margin-top: 13px; color: #6c8193; font-size: 11px; }
+.microsoft-shell .visits-page .visits-date-error { padding: 10px 0 0; }
+.microsoft-shell .visits-page .visits-results-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 28px; padding: 20px 0 16px; }
+.microsoft-shell .visits-page .visits-results-heading > div { display: flex; align-items: center; gap: 10px; }
+.microsoft-shell .visits-page .visits-results-heading strong { color: #213e59; font-size: 14px; }
+.microsoft-shell .visits-page .visits-results-heading div > span { padding: 4px 9px; border-radius: 20px; background: #edf4f9; color: #56758f; font-size: 11px; font-weight: 700; }
+.microsoft-shell .visits-page .visits-results-heading small { color: #71879a; font-size: 11px; }
+.microsoft-shell .visits-page .visits-filter-box :is(input, select, button):focus-visible { outline: 3px solid #7dbbe4; outline-offset: 2px; }
+.microsoft-shell .visits-page .visits-search:focus-within { border-color: #408ec4; box-shadow: 0 0 0 3px #2584c21c; }
+@media (max-width: 1250px) {
+  .microsoft-shell .visits-page .visits-filter-grid { grid-template-columns: minmax(220px, 1.6fr) minmax(180px, 1fr) repeat(2, minmax(145px, 1fr)); }
+  .microsoft-shell .visits-page .visits-filter-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 800px) {
+  .microsoft-shell .visits-page .visits-filter-box { margin: 0 14px 8px; padding: 18px; }
+  .microsoft-shell .visits-page .visits-filter-title { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .microsoft-shell .visits-page .visits-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .microsoft-shell .visits-page .visits-control-search { grid-column: 1 / -1; }
+  .microsoft-shell .visits-page .visits-results-heading { margin: 0 14px; }
+}
+@media (max-width: 440px) {
+  .microsoft-shell .visits-page .visits-filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .microsoft-shell .visits-page .visits-control-search, .microsoft-shell .visits-page .visits-filter-actions { grid-column: auto; }
+  .microsoft-shell .visits-page .visits-results-heading { align-items: flex-start; flex-direction: column; }
+}

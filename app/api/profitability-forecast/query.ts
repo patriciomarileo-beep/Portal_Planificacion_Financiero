@@ -44,4 +44,3 @@ export const profitabilityForecastQuery = (sourceTable: string) => `WITH source_
 SELECT *
 FROM forecast_rows
 ORDER BY year, month, channel, brand`;
-

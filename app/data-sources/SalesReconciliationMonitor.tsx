@@ -2,8 +2,8 @@
 
 import AuditSummaryCard from "./AuditSummaryCard";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Clock3, RefreshCw, Scale, X, XCircle } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Clock3, RefreshCw, Scale, Search, X, XCircle } from "lucide-react";
 import MonthPeriodFilter, { type MonthPeriod } from "../components/MonthPeriodFilter";
 
 type ReconciliationStatus = "matched" | "mismatch" | "missing";
@@ -40,7 +40,8 @@ const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Juli
 const monthOptions = monthNames.map((label, index) => ({ value: index + 1, label }));
 const monitoringPeriods = ["2025R", "2026E", "2026P", "2027P"];
 const quarterMonths: Record<Exclude<MonthPeriod, "ANUAL" | "MES">, number[]> = { Q1: [1, 2, 3], Q2: [4, 5, 6], Q3: [7, 8, 9], Q4: [10, 11, 12] };
-const channelOrder = ["Brick&Life", "Ecommerce", "Marketplace", "Wholesale", "Consolidada"];
+const channelOrder = ["Brick&Life", "Ecommerce", "Marketplace", "Wholesale"];
+const channelDisplayName = (channel: string) => channel === "Brick&Life" ? "Brick & Life" : channel;
 const statusLabel: Record<ReconciliationStatus, string> = { matched: "Conciliado", mismatch: "Con diferencia", missing: "Dato faltante" };
 let clientCache: { payload: ReconciliationPayload; cachedAt: number } | null = null;
 
@@ -82,7 +83,7 @@ const aggregate = (
     forecast,
     difference,
     absoluteDifference: difference === null ? null : Math.abs(difference),
-    differencePct: difference === null || forecast === 0 ? null : difference / Math.abs(forecast),
+    differencePct: difference === null || forecast === null || forecast === 0 ? null : difference / Math.abs(forecast),
     status: statusFor(salesMargin, forecast, toleranceMm, complete),
   };
 };
@@ -92,6 +93,109 @@ const StatusIcon = ({ status }: { status: ReconciliationStatus }) => {
   return <span className={`sales-reconciliation-status ${status}`}><Icon aria-hidden="true" />{statusLabel[status]}</span>;
 };
 
+function ReconciliationSingleSelect({
+  label,
+  value,
+  options,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  const optionsId = useId();
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const visibleOptions = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase("es");
+    return options.filter((option) => option.label.toLocaleLowerCase("es").includes(normalizedQuery));
+  }, [options, query]);
+  const selectedLabel = options.find((option) => option.value === value)?.label ?? "—";
+
+  const chooseOption = (nextValue: string) => {
+    onChange(nextValue);
+    setQuery("");
+    setActiveIndex(-1);
+    const details = document.getElementById(optionsId)?.closest("details");
+    if (details) {
+      details.removeAttribute("open");
+      details.querySelector("summary")?.focus();
+    }
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      const details = event.currentTarget.closest("details");
+      if (details) {
+        details.removeAttribute("open");
+        details.querySelector("summary")?.focus();
+      }
+      setActiveIndex(-1);
+      return;
+    }
+    if ((event.key === "Home" || event.key === "End") && visibleOptions.length) {
+      event.preventDefault();
+      setActiveIndex(event.key === "Home" ? 0 : visibleOptions.length - 1);
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!visibleOptions.length) return;
+      setActiveIndex((index) => event.key === "ArrowDown"
+        ? index < 0 ? 0 : (index + 1) % visibleOptions.length
+        : index < 0 ? visibleOptions.length - 1 : (index - 1 + visibleOptions.length) % visibleOptions.length);
+      return;
+    }
+    if (event.key === "Enter" && visibleOptions.length) {
+      event.preventDefault();
+      const index = activeIndex >= 0 && activeIndex < visibleOptions.length ? activeIndex : 0;
+      chooseOption(visibleOptions[index].value);
+    }
+  };
+
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    document.getElementById(optionsId)
+      ?.querySelector<HTMLElement>("[data-keyboard-option].keyboard-active")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+  }, [activeIndex, optionsId, query]);
+
+  return <div className="sales-reconciliation-filter-dropdown">
+    <details data-dropdown name="portal-dropdown" className="chain-multiselect sales-margin-multiselect">
+      <summary><span>{label}<strong>{selectedLabel}</strong></span><ChevronDown aria-hidden="true" /></summary>
+      <div id={optionsId} className="chain-options sales-margin-multiselect-options">
+        <div className="sales-margin-option-search">
+          <Search aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }}
+            onKeyDown={handleSearchKeyDown}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls={optionsId}
+            aria-expanded="true"
+            placeholder={placeholder}
+            aria-label={placeholder}
+          />
+        </div>
+        {visibleOptions.map((option, index) => <button
+          key={option.value}
+          type="button"
+          data-keyboard-option
+          className={`${option.value === value ? "active" : ""} ${index === activeIndex ? "keyboard-active" : ""}`.trim()}
+          onMouseEnter={() => setActiveIndex(index)}
+          onClick={() => chooseOption(option.value)}
+        >{option.label}</button>)}
+        {visibleOptions.length === 0 && <small className="sales-margin-option-empty">Sin coincidencias</small>}
+      </div>
+    </details>
+  </div>;
+}
+
 export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshComplete }: {
   refreshKey?: number;
   onRefreshComplete?: () => void;
@@ -100,12 +204,15 @@ export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshCo
   const [loading, setLoading] = useState(() => !clientCache || Date.now() - clientCache.cachedAt >= CLIENT_CACHE_TTL_MS);
   const [error, setError] = useState("");
   const [period, setPeriod] = useState("2026P");
-  const [channel, setChannel] = useState("all");
+  const [channels, setChannels] = useState<string[]>([]);
+  const [channelQuery, setChannelQuery] = useState("");
+  const [activeChannelOptionIndex, setActiveChannelOptionIndex] = useState(-1);
   const [brand, setBrand] = useState("all");
   const [status, setStatus] = useState<"all" | ReconciliationStatus>("all");
   const [temporalPeriod, setTemporalPeriod] = useState<MonthPeriod>("ANUAL");
   const [selectedMonths, setSelectedMonths] = useState<number[]>([]);
   const [expandedChannels, setExpandedChannels] = useState<Set<string>>(() => new Set());
+  const channelOptionsId = useId();
 
   const fetchReconciliation = useCallback(async (signal?: AbortSignal, force = false) => {
     const response = await fetch(force ? "/api/sales-reconciliation?force=1" : "/api/sales-reconciliation", { cache: "no-store", signal });
@@ -150,12 +257,32 @@ export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshCo
   const periodRows = useMemo(() => (payload?.monthly ?? []).filter((row) => row.period === period), [payload, period]);
   const availablePeriods = useMemo(() => monitoringPeriods.filter((item) => payload?.dimensions.periods.includes(item)), [payload]);
   const brandOptions = useMemo(() => [...new Set(periodRows.map((row) => row.brand))].sort((left, right) => left.localeCompare(right, "es")), [periodRows]);
+  const periodFilterOptions = useMemo(() => availablePeriods.map((item) => ({ value: item, label: item })), [availablePeriods]);
+  const brandFilterOptions = useMemo(() => [
+    { value: "all", label: "TODAS" },
+    ...brandOptions.map((item) => ({ value: item, label: item })),
+  ], [brandOptions]);
+  const statusFilterOptions = [
+    { value: "all", label: "TODOS" },
+    { value: "mismatch", label: "Con diferencia" },
+    { value: "missing", label: "Dato faltante" },
+    { value: "matched", label: "Conciliado" },
+  ];
   const effectiveBrand = brand === "all" || brandOptions.includes(brand) ? brand : "all";
   const selectedBrands = useMemo(() => effectiveBrand === "all" ? brandOptions : [effectiveBrand], [effectiveBrand, brandOptions]);
-  const selectedChannels = useMemo(() => {
-    const available = channelOrder.filter((item) => payload?.dimensions.channels.includes(item));
-    return channel === "all" ? available : available.filter((item) => item === channel);
-  }, [channel, payload]);
+  const availableChannelOptions = useMemo(
+    () => channelOrder.filter((item) => payload?.dimensions.channels.includes(item)),
+    [payload],
+  );
+  const selectedChannelFilters = useMemo(
+    () => channels.filter((item) => availableChannelOptions.includes(item)),
+    [availableChannelOptions, channels],
+  );
+  const selectedChannels = selectedChannelFilters.length === 0 ? availableChannelOptions : selectedChannelFilters;
+  const visibleChannelOptions = useMemo(() => {
+    const query = channelQuery.trim().toLocaleLowerCase("es");
+    return availableChannelOptions.filter((item) => item.toLocaleLowerCase("es").includes(query));
+  }, [availableChannelOptions, channelQuery]);
   const activeMonths = useMemo(() => {
     if (temporalPeriod === "ANUAL") return monthOptions.map(({ value }) => value);
     if (temporalPeriod === "MES") return selectedMonths;
@@ -185,6 +312,17 @@ export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshCo
     return annual.status === status || monthly.some((row) => row.status === status);
   }), [annualRows, monthlyByChannel, status]);
 
+  const consolidatedAnnualRow = useMemo(() => {
+    const visibleChannelNames = new Set(visibleAnnualRows.map((row) => row.channel));
+    const visibleMonthlyRows = monthlyByChannel.filter((row) => visibleChannelNames.has(row.channel));
+    if (visibleMonthlyRows.length === 0) return null;
+    return aggregate(
+      visibleMonthlyRows,
+      { period, month: 0, quarter: temporalPeriod, channel: "Consolidado" },
+      payload?.toleranceMm ?? 0.01,
+    );
+  }, [monthlyByChannel, payload, period, temporalPeriod, visibleAnnualRows]);
+
   const periodSummary = useMemo(() => ({
     total: annualRows.length,
     matched: annualRows.filter((row) => row.status === "matched").length,
@@ -197,8 +335,62 @@ export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshCo
     if (next.has(value)) next.delete(value); else next.add(value);
     return next;
   });
+  const toggleChannelFilter = (value: string) => {
+    const next = selectedChannelFilters.includes(value)
+      ? selectedChannelFilters.filter((item) => item !== value)
+      : [...selectedChannelFilters, value];
+    const nextSelection = next.length === availableChannelOptions.length ? [] : next;
+    const nextVisibleChannels = nextSelection.length === 0 ? availableChannelOptions : nextSelection;
+    const wasVisibleAccordionExpanded = selectedChannels.some((item) => expandedChannels.has(item));
+
+    setChannels(nextSelection);
+    if (wasVisibleAccordionExpanded && !nextVisibleChannels.some((item) => expandedChannels.has(item))) {
+      const nextChannelToExpand = nextVisibleChannels[0];
+      if (nextChannelToExpand) {
+        setExpandedChannels((current) => new Set(current).add(nextChannelToExpand));
+      }
+    }
+  };
+  const handleChannelSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      const details = event.currentTarget.closest("details");
+      if (details) {
+        details.open = false;
+        details.querySelector("summary")?.focus();
+      }
+      setActiveChannelOptionIndex(-1);
+      return;
+    }
+    if ((event.key === "Home" || event.key === "End") && visibleChannelOptions.length) {
+      event.preventDefault();
+      setActiveChannelOptionIndex(event.key === "Home" ? 0 : visibleChannelOptions.length - 1);
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!visibleChannelOptions.length) return;
+      setActiveChannelOptionIndex((index) => event.key === "ArrowDown"
+        ? index < 0 ? 0 : (index + 1) % visibleChannelOptions.length
+        : index < 0 ? visibleChannelOptions.length - 1 : (index - 1 + visibleChannelOptions.length) % visibleChannelOptions.length);
+      return;
+    }
+    if (event.key === "Enter" && visibleChannelOptions.length) {
+      event.preventDefault();
+      const index = activeChannelOptionIndex >= 0 && activeChannelOptionIndex < visibleChannelOptions.length
+        ? activeChannelOptionIndex
+        : 0;
+      toggleChannelFilter(visibleChannelOptions[index]);
+    }
+  };
+  useEffect(() => {
+    if (activeChannelOptionIndex < 0) return;
+    document.getElementById(channelOptionsId)
+      ?.querySelector<HTMLElement>("[data-keyboard-option].keyboard-active")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+  }, [activeChannelOptionIndex, channelOptionsId, channelQuery]);
   const activeFilterCount = Number(period !== "2026P")
-    + Number(channel !== "all")
+    + Number(selectedChannelFilters.length > 0)
     + Number(effectiveBrand !== "all")
     + Number(status !== "all")
     + Number(temporalPeriod !== "ANUAL");
@@ -207,7 +399,9 @@ export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshCo
     : temporalPeriod;
   const clearFilters = () => {
     setPeriod(availablePeriods.includes("2026P") ? "2026P" : availablePeriods.at(-1) ?? "");
-    setChannel("all");
+    setChannels([]);
+    setChannelQuery("");
+    setActiveChannelOptionIndex(-1);
     setBrand("all");
     setStatus("all");
     setTemporalPeriod("ANUAL");
@@ -235,10 +429,57 @@ export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshCo
         <div className="sales-margin-toolbar sales-reconciliation-toolbar audit-finance-toolbar">
           <div><small>CONTROL ANUAL CON APERTURA MENSUAL</small><h2>Estado de conciliación</h2></div>
           <div className="sales-reconciliation-filters">
-            <label className="sales-margin-select"><span>PERÍODO</span><div><select value={period} onChange={(event) => { setPeriod(event.target.value); setBrand("all"); }}>{availablePeriods.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown /></div></label>
-            <label className="sales-margin-select"><span>CANAL</span><div><select value={channel} onChange={(event) => setChannel(event.target.value)}><option value="all">Todos los canales</option>{channelOrder.filter((item) => payload?.dimensions.channels.includes(item)).map((item) => <option key={item}>{item}</option>)}</select><ChevronDown /></div></label>
-            <label className="sales-margin-select"><span>MARCA</span><div><select value={effectiveBrand} onChange={(event) => setBrand(event.target.value)}><option value="all">Todas las marcas</option>{brandOptions.map((item) => <option key={item}>{item}</option>)}</select><ChevronDown /></div></label>
-            <label className="sales-margin-select"><span>ESTADO</span><div><select value={status} onChange={(event) => setStatus(event.target.value as typeof status)}><option value="all">Todos</option><option value="mismatch">Con diferencia</option><option value="missing">Dato faltante</option><option value="matched">Conciliado</option></select><ChevronDown /></div></label>
+            <ReconciliationSingleSelect
+              label="PERÍODO"
+              value={period}
+              options={periodFilterOptions}
+              placeholder="Buscar período"
+              onChange={setPeriod}
+            />
+            <div className="sales-reconciliation-filter-dropdown"><details data-dropdown name="portal-dropdown" className="chain-multiselect sales-margin-multiselect">
+              <summary><span>CANAL<strong>{selectedChannelFilters.length === 0 ? "TODOS" : selectedChannelFilters.length === 1 ? channelDisplayName(selectedChannelFilters[0]).toLocaleUpperCase("es") : `${selectedChannelFilters.length} CANALES`}</strong></span><ChevronDown aria-hidden="true" /></summary>
+              <div id={channelOptionsId} className="chain-options sales-margin-multiselect-options">
+                <div className="sales-margin-option-search">
+                  <Search aria-hidden="true" />
+                  <input
+                    value={channelQuery}
+                    onChange={(event) => { setChannelQuery(event.target.value); setActiveChannelOptionIndex(0); }}
+                    onKeyDown={handleChannelSearchKeyDown}
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-controls={channelOptionsId}
+                    aria-expanded="true"
+                    placeholder="Buscar canal"
+                    aria-label="Buscar canal"
+                  />
+                </div>
+                <button type="button" className={selectedChannelFilters.length === 0 ? "active" : ""} onClick={() => setChannels([])}>Todos los canales</button>
+                {visibleChannelOptions.map((item, index) => <label
+                  key={item}
+                  data-keyboard-option
+                  className={activeChannelOptionIndex === index ? "keyboard-active" : ""}
+                  onMouseEnter={() => setActiveChannelOptionIndex(index)}
+                >
+                  <input type="checkbox" checked={selectedChannelFilters.includes(item)} onChange={() => toggleChannelFilter(item)} />
+                  {channelDisplayName(item)}
+                </label>)}
+                {visibleChannelOptions.length === 0 && <small className="sales-margin-option-empty">Sin coincidencias</small>}
+              </div>
+            </details></div>
+            <ReconciliationSingleSelect
+              label="MARCA"
+              value={effectiveBrand}
+              options={brandFilterOptions}
+              placeholder="Buscar marca"
+              onChange={setBrand}
+            />
+            <ReconciliationSingleSelect
+              label="ESTADO"
+              value={status}
+              options={statusFilterOptions}
+              placeholder="Buscar estado"
+              onChange={(value) => setStatus(value as typeof status)}
+            />
             <MonthPeriodFilter
               period={temporalPeriod}
               onPeriodChange={setTemporalPeriod}
@@ -269,6 +510,16 @@ export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshCo
                   </tr>) : []),
                 ];
               })}
+              {consolidatedAnnualRow && <tr className="sales-reconciliation-total-row">
+                <th scope="row">CONSOLIDADO</th>
+                <td>{temporalLabel}</td>
+                <td>{effectiveBrand === "all" ? "Todas" : effectiveBrand}</td>
+                <td className="number">{formatAmount(consolidatedAnnualRow.salesMargin)}</td>
+                <td className="number">{formatAmount(consolidatedAnnualRow.forecast)}</td>
+                <td className={consolidatedAnnualRow.status === "mismatch" ? "difference" : ""}>{formatDifference(consolidatedAnnualRow.difference)}</td>
+                <td>{formatPercent(consolidatedAnnualRow.differencePct)}</td>
+                <td><StatusIcon status={consolidatedAnnualRow.status} /></td>
+              </tr>}
               {visibleAnnualRows.length === 0 && <tr><td colSpan={8} className="sales-reconciliation-empty">No hay controles que coincidan con los filtros seleccionados.</td></tr>}
             </tbody>
           </table>

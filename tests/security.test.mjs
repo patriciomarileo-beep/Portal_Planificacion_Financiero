@@ -405,7 +405,7 @@ test("COMEX retains its session while SIN ROL grants no access", async () => {
 
 const expectedMenus = {
   "SIN ROL": [],
-  "ADMINISTRADOR": ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix", "users"],
+  "ADMINISTRADOR": ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix", "users", "data-sources"],
   "EJECUTIVO COMERCIAL": ["home", "sales-margin", "forbox", "forecast", "mercado", "kpi"],
   "ANALISTA COMERCIAL": ["forbox"],
   "ANALISTA FINANCIERO": ["home", "sales-margin", "forecast", "mercado", "kpi", "risk-matrix"],

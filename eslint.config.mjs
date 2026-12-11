@@ -18,6 +18,7 @@ const eslintConfig = defineConfig([
     ".vinext/**",
     ".wrangler/**",
     ".wrangler-config/**",
+    ".gcloud/**",
   ]),
 ]);
 

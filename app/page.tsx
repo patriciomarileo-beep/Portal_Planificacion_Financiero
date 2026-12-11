@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import {
@@ -35,7 +35,6 @@ import {
   Globe2,
   Landmark,
   LogOut,
-  Menu,
   PackageCheck,
   RefreshCw,
   Save,
@@ -63,6 +62,16 @@ import { clearSalesMarginData, loadSalesMargin } from "./sales-margin/sales-marg
 import type { SalesMarginView } from "./sales-margin/SalesMargin";
 import MonthPeriodFilter, { type MonthPeriod } from "./components/MonthPeriodFilter";
 import { formatSourceUpdatedAt } from "./source-updated-at";
+
+const compactTopnavQuery = "(max-width: 1280px)";
+const subscribeToCompactTopnav = (onChange: () => void) => {
+  const mediaQuery = window.matchMedia(compactTopnavQuery);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+};
+const getCompactTopnavSnapshot = () => window.matchMedia(compactTopnavQuery).matches;
+const getServerCompactTopnavSnapshot = () => false;
+
 const reportLoading = () => <div className="portal-data-status" role="status"><RefreshCw className="spin" /><p>Cargando informe…</p></div>;
 const NationalBenchmark = dynamic(() => import("./market/NationalBenchmark"), { loading: reportLoading });
 const InternationalBenchmark = dynamic(() => import("./market/InternationalBenchmark"), { loading: reportLoading });
@@ -2250,7 +2259,11 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   const profitabilityForecastActive = ["ecommerce", "marketplace", "wholesale", "consolidada"].includes(portalSection);
   const needsPrivateData = blActive && !brickLifeForecastActive;
   const stores = useMemo(() => needsPrivateData && privateData ? buildStores(privateData.baseConsolidada) : [], [needsPrivateData, privateData]);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const mobileNavOpen = useSyncExternalStore(
+    subscribeToCompactTopnav,
+    getCompactTopnavSnapshot,
+    getServerCompactTopnavSnapshot,
+  );
   const [openTopnavGroup, setOpenTopnavGroup] = useState<PortalMenu | null>(null);
   const workspaceRef = useRef<HTMLElement>(null);
 
@@ -2366,7 +2379,6 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
     setSalesMarginInitialView(targetView);
     setPortalSection("sales-margin");
     setOpenTopnavGroup(null);
-    setMobileNavOpen(false);
   };
   const openDataSourceFeed = (feed: DataSourceFeed) => {
     if (feed.section === "sales-margin") {
@@ -2377,26 +2389,23 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
       if (feed.view) setView(feed.view as typeof view);
       setPortalSection("bl");
       setOpenTopnavGroup(null);
-      setMobileNavOpen(false);
       return;
     }
     const targetMenu = menuForSection(feed.section);
     if (!targetMenu || !canAccessMenu(authUser.role, targetMenu)) return;
     setPortalSection(feed.section);
     setOpenTopnavGroup(null);
-    setMobileNavOpen(false);
   };
 
   return (
     <div className="portal-shell microsoft-shell">
       <header className="portal-topbar">
-        <button className="portal-brand" type="button" onClick={() => { setPortalSection(defaultSection); setOpenTopnavGroup(null); setMobileNavOpen(false); }} aria-label={canViewHome ? "Ir a la portada" : "Ir a Comex"}>
+        <button className="portal-brand" type="button" onClick={() => { setPortalSection(defaultSection); setOpenTopnavGroup(null); }} aria-label={canViewHome ? "Ir a la portada" : "Ir a Comex"}>
           <Image src="/forus.png" width={549} height={429} alt="Forus" />
           <span><b>Accountability Portal</b><small>Planificación · Forus</small></span>
         </button>
-        <button className="portal-mobile-toggle" type="button" onClick={() => { setMobileNavOpen((current) => !current); setOpenTopnavGroup(null); }} aria-expanded={mobileNavOpen} aria-label="Abrir menú"><Menu /></button>
         <nav className={`portal-topnav ${mobileNavOpen ? "open" : ""}`} aria-label="Informes financieros">
-          {canViewHome && <button type="button" className={portalSection === "home" ? "active" : ""} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setPortalSection("home"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}>Inicio</button>}
+          {canViewHome && <button type="button" className={portalSection === "home" ? "active" : ""} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setPortalSection("home"); setOpenTopnavGroup(null); }}>Inicio</button>}
           {canViewSalesMargin && <div
             className={`portal-topnav-group sales-margin-topnav-group ${openTopnavGroup === "sales-margin" ? "open" : ""}`}
             onMouseEnter={() => openTopnavGroupOnHover("sales-margin")}
@@ -2472,15 +2481,15 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               <div className="portal-mega-menu">
                 <div className="portal-mega-intro"><GroupIcon /><small>ÁREA</small><strong>{group.label}</strong><p>{group.description}</p></div>
                 <div className="portal-mega-links">
-                  {group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => { openPortalSection(group.id, item.id); setMobileNavOpen(false); }}>
+                  {group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => { openPortalSection(group.id, item.id); }}>
                     <span><b>{item.label}</b><small>{item.enabled ? "Disponible" : "Próximamente"}</small></span><ChevronRight />
                   </button>)}
                 </div>
               </div>
             </div>;
           })}
-          {canManageDataSources && <button type="button" className={portalSection === "data-sources" ? "active" : ""} aria-current={portalSection === "data-sources" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setAuditView("monitoring"); setPortalSection("data-sources"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Database /> Auditoría</button>}
-          {canManageUsers && <button type="button" className={portalSection === "users" ? "active" : ""} aria-current={portalSection === "users" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setPortalSection("users"); setOpenTopnavGroup(null); setMobileNavOpen(false); }}><Users /> Usuarios</button>}
+          {canManageDataSources && <button type="button" className={portalSection === "data-sources" ? "active" : ""} aria-current={portalSection === "data-sources" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setAuditView("monitoring"); setPortalSection("data-sources"); setOpenTopnavGroup(null); }}><Database /> Auditoría</button>}
+          {canManageUsers && <button type="button" className={portalSection === "users" ? "active" : ""} aria-current={portalSection === "users" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setPortalSection("users"); setOpenTopnavGroup(null); }}><Users /> Usuarios</button>}
         </nav>
         <UserMenu user={authUser} onLogout={onLogout} />
       </header>

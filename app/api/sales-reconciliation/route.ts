@@ -80,8 +80,14 @@ sales_margin_raw AS (
     UPPER(TRIM(CAST(ORIGEN_DATO AS STRING))) AS source_origin,
     SAFE_CAST(MES AS INT64) AS month,
     UPPER(TRIM(CAST(NEGOCIO_DETALLE AS STRING))) AS source_channel,
-    UPPER(TRIM(CAST(MARCA AS STRING))) AS brand_key,
-    TRIM(CAST(MARCA AS STRING)) AS brand,
+    CASE
+      WHEN UPPER(TRIM(CAST(MARCA AS STRING))) IN ('NORSEG', 'SAFETY') THEN 'NORSEG'
+      ELSE UPPER(TRIM(CAST(MARCA AS STRING)))
+    END AS brand_key,
+    CASE
+      WHEN UPPER(TRIM(CAST(MARCA AS STRING))) IN ('NORSEG', 'SAFETY') THEN 'NORSEG'
+      ELSE TRIM(CAST(MARCA AS STRING))
+    END AS brand,
     CAST(VENTA_NETA AS FLOAT64) AS sales
   FROM \`${salesMarginTable}\`
 ),
@@ -105,9 +111,11 @@ sales_margin_mapped AS (
       WHEN source_channel = 'MARKETPLACE' THEN 'Marketplace'
       WHEN source_channel = 'WHOLESALE' THEN 'Wholesale'
     END AS channel,
+
     brand_key,
     brand,
     sales
+
   FROM sales_margin_raw
 ),
 sales_margin_selected AS (
@@ -159,8 +167,24 @@ forecast_raw AS (
       WHEN UPPER(TRIM(CAST(NEGOCIO_DETALLE AS STRING))) = 'WHOLESALE' THEN 'Wholesale'
       WHEN UPPER(TRIM(CAST(NEGOCIO_DETALLE AS STRING))) = 'CONSOLIDADO' THEN 'Consolidada'
     END AS channel,
-    UPPER(TRIM(CAST(MARCA AS STRING))) AS brand_key,
-    TRIM(CAST(MARCA AS STRING)) AS brand,
+
+     -- Homologación Loccitane → LOP
+    CASE
+      WHEN UPPER(TRIM(CAST(MARCA AS STRING))) = 'LOCCITANE'
+        THEN 'LOP'
+      WHEN UPPER(TRIM(CAST(MARCA AS STRING))) IN ('NORSEG', 'SAFETY')
+        THEN 'NORSEG'
+      ELSE UPPER(TRIM(CAST(MARCA AS STRING)))
+    END AS brand_key,
+
+    CASE
+      WHEN UPPER(TRIM(CAST(MARCA AS STRING))) = 'LOCCITANE'
+        THEN 'LOP'
+      WHEN UPPER(TRIM(CAST(MARCA AS STRING))) IN ('NORSEG', 'SAFETY')
+        THEN 'NORSEG'
+      ELSE TRIM(CAST(MARCA AS STRING))
+    END AS brand,
+
     CAST(VENTA_NETA AS FLOAT64) AS forecast
   FROM \`${forecastTable}\`
   WHERE TRIM(CAST(ANO_2 AS STRING)) IN ('2025', '2026E', '2026P', '2027P')

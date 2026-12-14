@@ -2,6 +2,8 @@ import { requireAuth } from "../_shared/auth";
 import { errorResponse, readJson, requireSameOrigin } from "../_shared/http";
 import { bigQueryQueryUrl, fetchBigQuery, googleAccessToken, validatedTablePath } from "../_shared/bigquery";
 import { getUserRoles, normalizedUserRole } from "../_shared/user-roles";
+import { accountabilityInsert } from "../_shared/accountability";
+import { runCompletedQuery } from "../_shared/bigquery-write";
 
 export const runtime = "nodejs";
 
@@ -239,7 +241,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     requireSameOrigin(request);
-    await requireAuth(request, true);
+    const actor = await requireAuth(request, true);
 
     const body = await readJson(request) as {
       keyColumn?: string;
@@ -267,14 +269,30 @@ export async function PATCH(request: Request) {
       return json({ error: "No se encontro una columna llave confiable para actualizar este usuario." }, { status: 422 });
     }
 
-    await runQuery(
-      `UPDATE \`${table}\`
+    const activeValue = typedActiveValue(body.activo, fieldType(fields, activeColumn));
+    const audit = accountabilityInsert(request, actor, {
+      action: "UPDATE_USER", module: "usuarios", resource: table, recordId: String(body.keyValue),
+      description: `Actualización de rol y estado del usuario ${String(body.keyValue)}: rol ${role ?? "sin rol"}, ${body.activo ? "activo" : "inactivo"}.`,
+      after: { rol: role ?? "", activo: activeValue },
+    }, "previous_values");
+    await runCompletedQuery(
+      `DECLARE previous_values JSON;
+       BEGIN TRANSACTION;
+       ASSERT (SELECT COUNT(*) FROM \`${table}\` WHERE \`${allowedKey}\` = @keyValue) = 1
+         AS 'La llave debe identificar exactamente un usuario';
+       SET previous_values = (SELECT TO_JSON(STRUCT(\`${roleColumn}\` AS rol, \`${activeColumn}\` AS activo))
+         FROM \`${table}\` WHERE \`${allowedKey}\` = @keyValue);
+       UPDATE \`${table}\`
        SET \`${roleColumn}\` = @rol, \`${activeColumn}\` = @activo
-       WHERE \`${allowedKey}\` = @keyValue`,
+       WHERE \`${allowedKey}\` = @keyValue;
+       ASSERT @@row_count = 1 AS 'No se actualizó exactamente un usuario';
+       ${audit.query}
+       COMMIT TRANSACTION;`,
       [
         parameter("rol", fieldType(fields, roleColumn), role ?? ""),
-        parameter("activo", fieldType(fields, activeColumn), typedActiveValue(body.activo, fieldType(fields, activeColumn))),
+        parameter("activo", fieldType(fields, activeColumn), activeValue),
         parameter("keyValue", fieldType(fields, allowedKey), body.keyValue),
+        ...audit.parameters,
       ],
     );
 

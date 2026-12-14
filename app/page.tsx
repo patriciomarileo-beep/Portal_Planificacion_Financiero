@@ -2,6 +2,7 @@
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
+import Visitas from "./usuarios/Visitas";
 import dynamic from "next/dynamic";
 import {
   Bar,
@@ -29,7 +30,6 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDollarSign,
-  Database,
   Filter,
   Download,
   Globe2,
@@ -212,6 +212,7 @@ const classificationClass = (classification: string) =>
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
+const forboxUrl = "https://plan-flujo-financiero-276495805166.us-east4.run.app/";
 const portalGroups: { id: PortalMenu; label: string; description: string; icon: typeof BarChart3; items: PortalSection[] }[] = [
   {
     id: "forbox",
@@ -219,7 +220,7 @@ const portalGroups: { id: PortalMenu; label: string; description: string; icon: 
     description: "Planificación financiera, carga de bases y herramientas operativas del área.",
     icon: PackageCheck,
     items: [
-      { id: "forbox", label: "Forbox" },
+      { id: "forbox", label: "Forbox", enabled: true },
     ],
   },
   {
@@ -287,6 +288,7 @@ const portalGroups: { id: PortalMenu; label: string; description: string; icon: 
   },
 ];
 const menuForSection = (section: string): PortalMenu | undefined => {
+  if (section === "visits") return "users";
   if (section === "home" || section === "sales-margin" || section === "users" || section === "data-sources") return section;
   return portalGroups.find(group => group.items.some(item => item.id === section))?.id;
 };
@@ -540,13 +542,13 @@ function Executive({
     : period === "MES" ? chronologicalSelectedMonths : quarterMonths[period];
   const metricForMonths = (store: StoreRow, year: Year, months: string[]) => {
     const historicalScenario = `${year}R`;
-    const forecastYear = year as 2026 | 2027;
-    const monthlyMetrics = year <= 2025
+    const forecastYear = year === 2026 || year === 2027 ? year : null;
+    const monthlyMetrics = forecastYear === null
       ? store.realMonthly[historicalScenario] ?? {}
       : store.monthly[forecastYear] ?? {};
 
     return months.reduce((sum, month) => {
-      const sourceClassification = year <= 2025
+      const sourceClassification = forecastYear === null
         ? store.realMonthlyClassification[historicalScenario]?.[month]
         : openingType(store, forecastYear, month);
       // En los periodos reales, una tienda sin NS informado pertenece a SSS.
@@ -722,24 +724,24 @@ function Executive({
                   const buttons = Array.from(
                     e.currentTarget.querySelectorAll("button")
                   );
-                
+
                   const index = buttons.indexOf(
                     document.activeElement as HTMLButtonElement
                   );
-                
+
                   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                     e.preventDefault();
-                  
+
                     const direction = e.key === "ArrowDown" ? 1 : -1;
                     const nextIndex =
                       (index + direction + buttons.length) % buttons.length;
-                  
+
                     buttons[nextIndex]?.focus();
                   }
-                
+
                   if (e.key === "Escape") {
                     e.preventDefault();
-                  
+
                     if (metricDropdownRef.current) {
                       metricDropdownRef.current.open = false;
                       metricDropdownRef.current
@@ -757,7 +759,7 @@ function Executive({
                     aria-pressed={chainMetric === item.value}
                     onClick={() => {
                       setChainMetric(item.value);
-                    
+
                       if (metricDropdownRef.current) {
                         metricDropdownRef.current.open = false;
                       }
@@ -927,28 +929,28 @@ function FourWalls({
                       }
                       return;
                     }
-                  
+
                     if (
                       event.key !== "ArrowDown" &&
                       event.key !== "ArrowUp"
                     ) return;
-                  
+
                     if (!quadrantYearDropdownRef.current?.open) return;
-                  
+
                     const options = Array.from(
                       event.currentTarget.querySelectorAll<HTMLButtonElement>(
                         ".quadrant-year-options button"
                       )
                     );
-                  
+
                     if (!options.length) return;
-                  
+
                     event.preventDefault();
-                  
+
                     const index = options.indexOf(
                       document.activeElement as HTMLButtonElement
                     );
-                  
+
                     const nextIndex =
                       index === -1
                         ? event.key === "ArrowDown" ? 0 : options.length - 1
@@ -957,7 +959,7 @@ function FourWalls({
                             (event.key === "ArrowDown" ? 1 : -1) +
                             options.length
                           ) % options.length;
-                        
+
                     options[nextIndex].focus();
                   }}
                 >
@@ -968,7 +970,7 @@ function FourWalls({
                     </span>
                     <ChevronDown />
                   </summary>
-                
+
                   <div className="chain-options quadrant-year-options">
                     {analysisYears.map((year) => (
                       <button
@@ -980,7 +982,7 @@ function FourWalls({
                         aria-pressed={activeQuadrantYear === year}
                         onClick={() => {
                           setQuadrantYear(year);
-                        
+
                           if (quadrantYearDropdownRef.current) {
                             quadrantYearDropdownRef.current.open = false;
                           }
@@ -990,7 +992,7 @@ function FourWalls({
                       </button>
                     ))}
                   </div>
-                </details>   
+                </details>
             </div>
           </div>
           <div className="chart compact-chart">
@@ -1417,21 +1419,21 @@ function BreakEven({ selection }: { selection: StoreRow[] }) {
     let margin = 0;
     let result = 0;
     let validResults = 0;
-  
+
     for (const store of rows) {
       const annual = store.annual[year];
-    
+
       sales += annual.sales;
       margin += annual.margin;
-    
+
       const value = metricValue(store, year);
-    
+
       if (value !== null && Number.isFinite(value)) {
         result += value;
         validResults += 1;
       }
     }
-  
+
     return {
       year,
       sales,
@@ -1440,13 +1442,13 @@ function BreakEven({ selection }: { selection: StoreRow[] }) {
       result: validResults > 0 ? result : null,
     };
   });
-  
+
   const totalSalesGap = rows.reduce(
     (sum, store) => sum + store.salesGap,
     0
   );
 
-  
+
   const exportBreakEven = () => downloadExcel(
     `break-even-${breakEvenMetric}-${scenarioLabel}`,
     ["CC", "TIENDA", "CADENA", ...years.flatMap((y) => [`VENTA ${yearLabel(y)}`, `MARGEN % ${yearLabel(y)}`, `${metricLabel.toUpperCase()} ${yearLabel(y)}`]), `VENTA ${scenarioLabel}`, `MARGEN ${scenarioLabel}`, `MARGEN % ${scenarioLabel}`, "BRECHA VENTA", `${metricLabel.toUpperCase()} ${scenarioLabel}`],
@@ -1509,28 +1511,28 @@ function BreakEven({ selection }: { selection: StoreRow[] }) {
                   }
                   return;
                 }
-              
+
                 if (
                   event.key !== "ArrowDown" &&
                   event.key !== "ArrowUp"
                 ) return;
-              
+
                 if (!breakEvenYearDropdownRef.current?.open) return;
-              
+
                 const options = Array.from(
                   event.currentTarget.querySelectorAll<HTMLButtonElement>(
                     ".be-year-options button"
                   )
                 );
-              
+
                 if (!options.length) return;
-              
+
                 event.preventDefault();
-              
+
                 const index = options.indexOf(
                   document.activeElement as HTMLButtonElement
                 );
-              
+
                 const nextIndex =
                   index === -1
                     ? event.key === "ArrowDown"
@@ -1541,7 +1543,7 @@ function BreakEven({ selection }: { selection: StoreRow[] }) {
                         (event.key === "ArrowDown" ? 1 : -1) +
                         options.length
                       ) % options.length;
-                    
+
                 options[nextIndex].focus();
               }}
             >
@@ -1552,7 +1554,7 @@ function BreakEven({ selection }: { selection: StoreRow[] }) {
                 </span>
                 <ChevronDown />
               </summary>
-            
+
               <div className="chain-options be-year-options">
                 {years.map((year) => (
                   <button
@@ -1562,7 +1564,7 @@ function BreakEven({ selection }: { selection: StoreRow[] }) {
                     aria-pressed={breakEvenYear === year}
                     onClick={() => {
                       setBreakEvenYear(year);
-                    
+
                       if (breakEvenYearDropdownRef.current) {
                         breakEvenYearDropdownRef.current.open = false;
                       }
@@ -1639,18 +1641,18 @@ function BreakEven({ selection }: { selection: StoreRow[] }) {
 
                   {/* 5 columnas de simulación */}
                   <td>{money(totalTargetSales)}</td>
-                
+
                   <td>{money(totalTargetMargin)}</td>
-                
+
                   <td>
                     {pct(
                       totalTargetMargin,
                       totalTargetSales
                     ).toFixed(2)}%
                   </td>
-                  
+
                   <td>{money(totalSalesGap)}</td>
-                  
+
                   <td>{money(0)}</td>
                 </tr>
               </tfoot>
@@ -2361,17 +2363,21 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
     ? { id: "home", label: "Portada", enabled: true }
     : portalSection === "sales-margin"
       ? { id: "sales-margin", label: "Venta & Margen", enabled: true }
-    : portalSection === "users"
-      ? { id: "users", label: "Usuarios", enabled: true }
+    : portalSection === "users" || portalSection === "visits"
+      ? { id: portalSection, label: portalSection === "visits" ? "Visitas" : "Usuario", enabled: true }
     : portalSection === "data-sources"
-      ? { id: "data-sources", label: "Auditoría", enabled: true }
+      ? { id: "data-sources", label: "Auditor?a", enabled: true }
 
     : portalGroups.flatMap((group) => group.items).find((item) => item.id === portalSection) ?? portalGroups[0].items[0];
   const selectedPortalGroup = portalGroups.find((group) => group.items.some((item) => item.id === portalSection)) ?? portalGroups[0];
   const openPortalSection = (groupId: string, itemId: string) => {
     const group = visiblePortalGroups.find(group => group.id === groupId);
     if (group?.items.some(item => item.id === itemId)) {
-      setPortalSection(itemId);
+      if (groupId === "forbox") {
+        window.open(forboxUrl, "_blank", "noopener,noreferrer");
+      } else {
+        setPortalSection(itemId);
+      }
       setOpenTopnavGroup(null);
     }
   };
@@ -2400,7 +2406,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   return (
     <div className="portal-shell microsoft-shell">
       <header className="portal-topbar">
-        <button className="portal-brand" type="button" onClick={() => { setPortalSection(defaultSection); setOpenTopnavGroup(null); }} aria-label={canViewHome ? "Ir a la portada" : "Ir a Comex"}>
+        <button className="portal-brand" type="button" onClick={() => { setPortalSection(defaultSection); setOpenTopnavGroup(null); }} aria-label={canViewHome ? "Ir a la portada" : `Ir a ${visiblePortalGroups[0]?.label ?? "inicio"}`}>
           <Image src="/forus.png" width={549} height={429} alt="Forus" />
           <span><b>Accountability Portal</b><small>Planificación · Forus</small></span>
         </button>
@@ -2467,7 +2473,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
             return <div
               className={`portal-topnav-group ${groupOpen ? "open" : ""}`}
               key={group.id}
-              onMouseEnter={() => openTopnavGroupOnHover(group.id)}
+              onMouseEnter={() => group.id === "forbox" ? closeTopnavGroupOnHover() : openTopnavGroupOnHover(group.id)}
               onMouseLeave={() => closeTopnavGroupOnHover(group.id)}
               onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -2475,21 +2481,26 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
                 }
               }}
             >
-              <button type="button" className={group.items.some((item) => item.id === portalSection) ? "active" : ""} aria-haspopup="true" aria-expanded={groupOpen} onClick={() => toggleTopnavGroup(group.id)}>
-                <GroupIcon /><span>{group.label}</span><ChevronDown />
+              <button type="button" className={group.items.some((item) => item.id === portalSection) ? "active" : ""} aria-haspopup={group.id === "forbox" ? undefined : true} aria-expanded={group.id === "forbox" ? undefined : groupOpen} title={group.id === "forbox" ? "Abrir Forbox en una nueva pestaña" : undefined} onClick={() => group.id === "forbox" ? openPortalSection(group.id, "forbox") : toggleTopnavGroup(group.id)}>
+                <GroupIcon /><span>{group.label}</span>{group.id === "forbox" ? <ArrowUpRight /> : <ChevronDown />}
               </button>
-              <div className="portal-mega-menu">
+              {group.id !== "forbox" && <div className="portal-mega-menu">
                 <div className="portal-mega-intro"><GroupIcon /><small>ÁREA</small><strong>{group.label}</strong><p>{group.description}</p></div>
                 <div className="portal-mega-links">
                   {group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => { openPortalSection(group.id, item.id); }}>
                     <span><b>{item.label}</b><small>{item.enabled ? "Disponible" : "Próximamente"}</small></span><ChevronRight />
                   </button>)}
                 </div>
-              </div>
+              </div>}
             </div>;
           })}
-          {canManageDataSources && <button type="button" className={portalSection === "data-sources" ? "active" : ""} aria-current={portalSection === "data-sources" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setAuditView("monitoring"); setPortalSection("data-sources"); setOpenTopnavGroup(null); }}><Database /> Auditoría</button>}
-          {canManageUsers && <button type="button" className={portalSection === "users" ? "active" : ""} aria-current={portalSection === "users" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setPortalSection("users"); setOpenTopnavGroup(null); }}><Users /> Usuarios</button>}
+          {(canManageUsers || canManageDataSources) && <div className={`portal-topnav-group ${openTopnavGroup === "users" ? "open" : ""}`} onMouseEnter={() => openTopnavGroupOnHover("users")} onMouseLeave={() => closeTopnavGroupOnHover("users")} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenTopnavGroup(current => current === "users" ? null : current); }}>
+            <button type="button" className={portalSection === "users" || portalSection === "visits" || portalSection === "data-sources" ? "active" : ""} aria-haspopup="true" aria-expanded={openTopnavGroup === "users"} onClick={() => toggleTopnavGroup("users")}><Users /><span>Usuarios</span><ChevronDown /></button>
+            <div className="portal-mega-menu"><div className="portal-mega-intro"><Users /><small>ADMINISTRACIÓN</small><strong>Usuarios</strong><p>Administra el acceso y revisa la actividad del portal.</p></div><div className="portal-mega-links">
+              {canManageUsers && ([["users", "Usuario"], ["visits", "Visitas"]] as const).map(([id, label]) => <button type="button" className="available" key={id} onClick={() => { setPortalSection(id); setOpenTopnavGroup(null); }}><span><b>{label}</b><small>Disponible</small></span><ChevronRight /></button>)}
+              {canManageDataSources && <button type="button" className="available" onClick={() => { setAuditView("monitoring"); setPortalSection("data-sources"); setOpenTopnavGroup(null); }}><span><b>Fuentes</b><small>Disponible</small></span><ChevronRight /></button>}
+            </div></div>
+          </div>}
         </nav>
         <UserMenu user={authUser} onLogout={onLogout} />
       </header>
@@ -2499,7 +2510,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
           <small>
             {portalSection === "home"
               ? "Accountability Portal"
-              : portalSection === "users"
+              : portalSection === "users" || portalSection === "visits"
                 ? "Administración"
                 : portalSection === "data-sources"
                   ? "Administración"
@@ -2524,7 +2535,12 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
         </nav>}
         {(blActive || portalSection === "sales-margin" || profitabilityForecastActive || (portalSection === "data-sources" && canManageDataSources)) && <button className="refresh-button" onClick={refreshView} disabled={reportbarRefreshing} title="Recargar la última versión disponible"><RefreshCw className={reportbarRefreshing ? "spin" : ""} /> {reportbarRefreshing ? "ACTUALIZANDO…" : "ACTUALIZAR"}</button>}
       </header>
-      {portalSection === "home" ? <section className="portal-home-page">
+      {portalSection === "forbox" ? <section className="portal-data-status">
+        <PackageCheck aria-hidden="true" />
+        <h2>Forbox disponible</h2>
+        <p>Accede a la plataforma de planificación financiera en una nueva pestaña.</p>
+        <button type="button" onClick={() => openPortalSection("forbox", "forbox")}>Abrir Forbox</button>
+      </section> : portalSection === "home" ? <section className="portal-home-page">
         <div className="portal-home-heading">
           <div className="portal-home-copy"><label>INTELIGENCIA FINANCIERA · 2027</label><h1>Decisiones que avanzan.<br /><em>Resultados más fuertes.</em></h1><p>Un punto de encuentro para explorar la rentabilidad, anticipar escenarios y convertir datos del negocio en acciones.</p><button type="button" onClick={() => openSalesMargin("summary")}>Explora el objetivo 2027 <ChevronRight /></button></div>
           <EconomicIndicators />
@@ -2548,13 +2564,13 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               const GroupIcon = group.icon;
               return <article className={`portal-legend-card${group.id === "forbox" ? " forbox-home-card" : ""}`} key={group.id}>
                 <div className="portal-legend-head"><span><GroupIcon /></span><div><small>ÁREA DE ANÁLISIS</small><h2>{group.label}</h2><p>{group.description}</p></div></div>
-                <div className="portal-legend-links">{group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => openPortalSection(group.id, item.id)}><span><b>{item.label}</b><small>{item.enabled ? "Disponible" : "En construcción"}</small></span><ChevronRight /></button>)}</div>
+                <div className="portal-legend-links">{group.items.map((item) => <button type="button" key={item.id} className={item.enabled ? "available" : ""} onClick={() => openPortalSection(group.id, item.id)}><span><b>{item.label}</b><small>{item.enabled ? "Disponible" : ["forbox", "risk-matrix"].includes(group.id) ? "Próximamente" : "En construcción"}</small></span><ChevronRight /></button>)}</div>
               </article>;
             })}
         </div>
       </section> : portalSection === "sales-margin" ? <SalesMargin key={`${salesMarginScope}:${salesMarginInitialView}`} sessionScope={salesMarginScope} initialView={salesMarginInitialView} refreshKey={salesMarginRefreshKey} onRefreshComplete={completeSalesMarginRefresh} /> : portalSection === "data-sources" && canManageDataSources ? auditView === "sources" ? <DataSourcesMonitor onOpenFeed={openDataSourceFeed} refreshKey={auditRefreshKeys.sources} onRefreshComplete={completeSourcesRefresh} /> : <SalesReconciliationMonitor refreshKey={auditRefreshKeys.monitoring} onRefreshComplete={completeMonitoringRefresh} /> : needsPrivateData && !privateData ? <section className="portal-data-status" aria-live="polite">
         {reportsError ? <><AlertTriangle /><h2>No pudimos cargar este informe</h2><p>{reportsError}</p><button type="button" onClick={onRetryReports}>Reintentar</button></> : <><RefreshCw className="spin" /><h2>Preparando tu informe</h2><p>Puedes seguir navegando mientras termina la carga.</p></>}
-      </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : blActive ? activeView === "brick-life" ? <ChannelProfitability channel="Brick&Life" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : <><section className="hero">
+      </section> : portalSection === "users" && canManageUsers ? <div className="content"><UsuariosAdmin /></div> : portalSection === "visits" && canManageUsers ? <Visitas /> : blActive ? activeView === "brick-life" ? <ChannelProfitability channel="Brick&Life" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : <><section className="hero">
         <div><label>PLANIFICACIÓN FINANCIERA · PRESUPUESTO 2027P</label><h1>Rentabilidad de tiendas.</h1><p>EERR Retail y riesgo Four Walls por tienda.</p></div>
         <span className="unit-badge"><b>INFORME EN MM$</b><small>FUENTE · BIGQUERY</small><small>ACTUALIZACIÓN FUENTE · {snapshotLabel}</small></span>
       </section>
@@ -2578,9 +2594,9 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
       </> : portalSection === "ecommerce" ? <ChannelProfitability channel="Ecommerce" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "marketplace" ? <ChannelProfitability channel="Marketplace" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "wholesale" ? <ChannelProfitability channel="Wholesale" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "consolidada" ? <ChannelProfitability channel="Consolidado" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "paises" ? <CountryProfitability /> : portalSection === "benchmark-nacional" ? <NationalBenchmark /> : portalSection === "benchmark-internacional" ? <InternationalBenchmark /> : portalSection === "macroeconomia-ipom" ? <MacroeconomicsMarket /> : portalSection === "mercado-retail-cnc" ? <RetailCncMarket /> : portalSection === "importaciones-retail" ? <ImportacionesIndustria key="retail" /> : portalSection === "importaciones-cosmeticos" ? <ImportacionesIndustria key="cosmetics" variant="cosmetics" /> : <section className="construction-page">
         <div className="construction-card">
           <i><Building2 /></i>
-          <label>{portalSection === "forbox" ? "Planificación Financiera" : selectedPortalGroup.label}</label>
+          <label>{["forbox", "risk-matrix"].includes(portalSection) ? "Planificación Financiera" : selectedPortalGroup.label}</label>
           <h1>{selectedPortalItem.label}</h1>
-          <strong>{portalSection === "forbox" ? "PRÓXIMAMENTE" : "EN CONSTRUCCIÓN"}</strong>
+          <strong>{["forbox", "risk-matrix"].includes(portalSection) ? "PRÓXIMAMENTE" : "EN CONSTRUCCIÓN"}</strong>
           <p>Este informe formará parte de Accountability Portal. Su estructura y fuentes de datos todavía están en preparación.</p>
           {canViewHome && <button type="button" onClick={() => setPortalSection("home")}>VOLVER A LA PORTADA</button>}
         </div>

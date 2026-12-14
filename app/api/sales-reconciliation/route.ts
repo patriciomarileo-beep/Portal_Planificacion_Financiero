@@ -3,7 +3,6 @@ import { NextRequest } from "next/server";
 import { requireMenuAuth } from "../_shared/auth";
 import {
   runQuery,
-  tableLastModifiedExpression,
   validatedTablePath,
   type BigQueryRowsPayload,
 } from "../_shared/bigquery";
@@ -48,7 +47,7 @@ const nullableNumber = (value: unknown) => value === null || value === undefined
   ? null
   : Number.isFinite(Number(value)) ? Number(value) : null;
 
-export const reconciliationToleranceMm = () => {
+const reconciliationToleranceMm = () => {
   const configured = Number(process.env.SALES_RECONCILIATION_TOLERANCE_MM ?? defaultToleranceMm);
   return Number.isFinite(configured) && configured >= 0 ? configured : defaultToleranceMm;
 };
@@ -68,12 +67,12 @@ const normalizeRow = (row: Record<string, unknown>, toleranceMm: number): Reconc
     forecast,
     difference,
     absoluteDifference: difference === null ? null : Math.abs(difference),
-    differencePct: difference === null || forecast === 0 ? null : difference / Math.abs(forecast),
+    differencePct: difference === null || forecast === null || forecast === 0 ? null : difference / Math.abs(forecast),
     status: reconciliationStatus(salesMargin, forecast, toleranceMm, complete),
   };
 };
 
-export const salesReconciliationQuery = (salesMarginTable: string, forecastTable: string) => `WITH
+const salesReconciliationQuery = (salesMarginTable: string, forecastTable: string) => `WITH
 sales_margin_raw AS (
   SELECT
     TRIM(CAST(ANO_2 AS STRING)) AS source_period,
@@ -234,9 +233,7 @@ SELECT
       AND NOT COALESCE(forecast.forecast_present, FALSE)
       AND ABS(sales_margin.sales_margin) <= 0.0000001 THEN TRUE
     ELSE FALSE
-  END AS comparison_complete,
-  ${tableLastModifiedExpression(salesMarginTable)} AS sales_margin_refreshed_at,
-  ${tableLastModifiedExpression(forecastTable)} AS forecast_refreshed_at
+  END AS comparison_complete
 FROM comparison_keys
 LEFT JOIN sales_margin USING (period, month, channel, brand_key)
 LEFT JOIN forecast USING (period, month, channel, brand_key)
@@ -267,8 +264,8 @@ export async function GET(request: NextRequest) {
       sources: {
         salesMargin: salesMarginTable,
         forecast: forecastTable,
-        salesMarginRefreshedAt: records[0]?.sales_margin_refreshed_at ?? null,
-        forecastRefreshedAt: records[0]?.forecast_refreshed_at ?? null,
+        salesMarginRefreshedAt: null,
+        forecastRefreshedAt: null,
       },
       dimensions: {
         periods: [...new Set(monthly.map((row) => row.period))],

@@ -50,6 +50,7 @@ const envVars = {
   BIGQUERY_PROJECT_ID: process.env.BIGQUERY_PROJECT_ID || "forus-cl-planificacion",
   BIGQUERY_TABLE: process.env.BIGQUERY_TABLE || "forus-cl-planificacion.Planificacion.ft_cl_planificacion_TB_STG_CL_TALANA_PERSONA",
   BIGQUERY_ROLES_TABLE: process.env.BIGQUERY_ROLES_TABLE || "forus-cl-planificacion.Planificacion.ft_cl_planificacion_TB_ROLES_PLT_FINAN",
+  BIGQUERY_ACCOUNTABILITY_TABLE: process.env.BIGQUERY_ACCOUNTABILITY_TABLE || "forus-cl-planificacion.Planificacion.ft_cl_planificacion_TB_USUARIOS_ING_ACCOUNTABILITY",
   GOOGLE_OAUTH_CLIENT_ID: process.env.GOOGLE_OAUTH_CLIENT_ID,
   APP_ORIGIN: process.env.APP_ORIGIN,
   BIGQUERY_IMPORTS_TABLE: process.env.BIGQUERY_IMPORTS_TABLE || "",

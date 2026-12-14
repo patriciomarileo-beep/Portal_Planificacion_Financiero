@@ -2,6 +2,7 @@ import { BigQuery, type InsertRowsOptions } from "@google-cloud/bigquery";
 import { planningEntrySchema } from "../../toolbox/schema";
 import { requireMenuAuth } from "../_shared/auth";
 import { errorResponse, HttpError, json, readJson, requireSameOrigin } from "../_shared/http";
+import { beginAccountability } from "../_shared/accountability";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
@@ -16,7 +17,18 @@ export async function POST(request: Request) {
     const client = new BigQuery({ projectId });
     const row = { ...parsed.data, valorProyectado: Number(parsed.data.valorProyectado), creadoPor: session.email, creadoEn: new Date().toISOString(), origen: "forbox-web" };
     const options: InsertRowsOptions = { raw: false, ignoreUnknownValues: false, skipInvalidRows: false };
-    await client.dataset(datasetId).table(tableId).insert([row], options);
-    return json({ ok: true }, { status: 201 });
+    const finishAudit = await beginAccountability(request, session, {
+      action: "CREATE_PLANNING", module: "forbox", resource: `${projectId}.${datasetId}.${tableId}`,
+      description: `Nueva proyección ${row.jerarquia}, canal ${row.canal}, período ${row.periodo}.`, after: row,
+    });
+    try {
+      await client.dataset(datasetId).table(tableId).insert([row], options);
+    } catch {
+      // A network failure can occur after the remote system committed.
+      await finishAudit("NO_CONFIRMADO");
+      throw new HttpError(502, "No se pudo confirmar el guardado de la proyección. Revisa los registros antes de repetir el envío.");
+    }
+    const auditRecorded = await finishAudit("EXITO");
+    return json({ ok: true, auditRecorded, ...(!auditRecorded ? { warning: "La proyección fue guardada. La confirmación de auditoría quedó pendiente; no repitas el envío." } : {}) }, { status: 201 });
   } catch (error) { return errorResponse(error, "planning.insert"); }
 }

@@ -9,7 +9,7 @@ output "ip_address" {
 }
 
 output "dns_authorization_record" {
-  description = "Registro que debe existir en la zona pública para emitir el certificado."
+  description = "CNAME que debe existir en la zona pública del dominio del hostname para emitir el certificado. Terraform lo crea solo si el hostname pertenece a dns_domain."
   value = {
     name = local.dns_auth_record.name
     type = local.dns_auth_record.type

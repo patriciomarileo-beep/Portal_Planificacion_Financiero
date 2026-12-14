@@ -19,7 +19,7 @@ test("la consulta concilia ambas tablas con la regla maestra de Forecast", () =>
   for (const excluded of ["2017R", "2023R", "2024P", "2024R", "2025P", "2027E"]) {
     assert.doesNotMatch(route, new RegExp(`period IN \\([^)]*${excluded}`));
   }
-  assert.match(route, /UPPER\(TRIM\(CAST\(MARCA AS STRING\)\)\) AS brand_key/);
+  assert.match(route, /WHEN UPPER\(TRIM\(CAST\(MARCA AS STRING\)\)\) IN \('NORSEG', 'SAFETY'\) THEN 'NORSEG'/);
   assert.match(route, /LEFT JOIN sales_margin USING \(period, month, channel, brand_key\)/);
   assert.match(route, /brands: \[\.\.\.new Set\(monthly\.map\(\(row\) => row\.brand\)\)\]/);
 });
@@ -59,8 +59,8 @@ test("Auditoría muestra el monitor real y conserva la vista de orígenes", () =
   assert.doesNotMatch(page, /Esta sección está reservada para indicadores de control/);
   assert.match(monitor, /\/api\/sales-reconciliation\?force=1/);
   assert.match(monitor, /CONTROL ANUAL CON APERTURA MENSUAL/);
-  assert.match(monitor, /<span>CANAL<\/span>/);
-  assert.match(monitor, /<span>MARCA<\/span>/);
+  assert.match(monitor, /<span>CANAL<strong>/);
+  assert.match(monitor, /label="MARCA"/);
   assert.match(monitor, /expandedChannels/);
   assert.match(monitor, /monthNames\.map/);
   assert.match(monitor, /MonthPeriodFilter/);

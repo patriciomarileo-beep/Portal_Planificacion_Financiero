@@ -30,7 +30,6 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDollarSign,
-  Database,
   Filter,
   Download,
   Globe2,
@@ -2495,10 +2494,12 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
               </div>}
             </div>;
           })}
-          {canManageDataSources && <button type="button" className={portalSection === "data-sources" ? "active" : ""} aria-current={portalSection === "data-sources" ? "page" : undefined} onMouseEnter={() => closeTopnavGroupOnHover()} onClick={() => { setAuditView("monitoring"); setPortalSection("data-sources"); setOpenTopnavGroup(null); }}><Database /> Auditoría</button>}
-          {canManageUsers && <div className={`portal-topnav-group ${openTopnavGroup === "users" ? "open" : ""}`} onMouseEnter={() => openTopnavGroupOnHover("users")} onMouseLeave={() => closeTopnavGroupOnHover("users")} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenTopnavGroup(current => current === "users" ? null : current); }}>
-            <button type="button" className={portalSection === "users" || portalSection === "visits" ? "active" : ""} aria-haspopup="true" aria-expanded={openTopnavGroup === "users"} onClick={() => toggleTopnavGroup("users")}><Users /><span>Usuarios</span><ChevronDown /></button>
-            <div className="portal-mega-menu"><div className="portal-mega-intro"><Users /><small>ADMINISTRACIÓN</small><strong>Usuarios</strong><p>Administra el acceso y revisa la actividad del portal.</p></div><div className="portal-mega-links">{([["users", "Usuario"], ["visits", "Visitas"]] as const).map(([id, label]) => <button type="button" className="available" key={id} onClick={() => { setPortalSection(id); setOpenTopnavGroup(null); }}><span><b>{label}</b><small>Disponible</small></span><ChevronRight /></button>)}</div></div>
+          {(canManageUsers || canManageDataSources) && <div className={`portal-topnav-group ${openTopnavGroup === "users" ? "open" : ""}`} onMouseEnter={() => openTopnavGroupOnHover("users")} onMouseLeave={() => closeTopnavGroupOnHover("users")} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenTopnavGroup(current => current === "users" ? null : current); }}>
+            <button type="button" className={portalSection === "users" || portalSection === "visits" || portalSection === "data-sources" ? "active" : ""} aria-haspopup="true" aria-expanded={openTopnavGroup === "users"} onClick={() => toggleTopnavGroup("users")}><Users /><span>Usuarios</span><ChevronDown /></button>
+            <div className="portal-mega-menu"><div className="portal-mega-intro"><Users /><small>ADMINISTRACIÓN</small><strong>Usuarios</strong><p>Administra el acceso y revisa la actividad del portal.</p></div><div className="portal-mega-links">
+              {canManageUsers && ([["users", "Usuario"], ["visits", "Visitas"]] as const).map(([id, label]) => <button type="button" className="available" key={id} onClick={() => { setPortalSection(id); setOpenTopnavGroup(null); }}><span><b>{label}</b><small>Disponible</small></span><ChevronRight /></button>)}
+              {canManageDataSources && <button type="button" className="available" onClick={() => { setAuditView("monitoring"); setPortalSection("data-sources"); setOpenTopnavGroup(null); }}><span><b>Fuentes</b><small>Disponible</small></span><ChevronRight /></button>}
+            </div></div>
           </div>}
         </nav>
         <UserMenu user={authUser} onLogout={onLogout} />

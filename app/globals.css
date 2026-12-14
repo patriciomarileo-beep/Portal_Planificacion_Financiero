@@ -8399,6 +8399,41 @@ td:nth-child(12) > small {
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+/* En Países, la barra de filtros queda en flujo normal entre título y gráfico. */
+.country-profitability .country-chart-panel > .country-chart-heading {
+  min-height: 0;
+  padding-bottom: 8px;
+  border-bottom: 0;
+}
+.country-profitability .country-chart-toolbar {
+  position: relative;
+  z-index: 3;
+  padding: 0 20px 14px;
+  border-bottom: 1px solid #e1e7ef;
+}
+.country-profitability .country-chart-controls {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  flex: initial;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+}
+.country-profitability .country-chart-controls > .country-account-filter {
+  flex: 1 1 180px;
+  width: 180px;
+  min-width: 150px;
+  max-width: 260px;
+}
+.country-profitability .country-chart {
+  position: relative;
+  z-index: 1;
+  height: 330px;
+  padding: 10px 10px 5px 0;
+}
 .country-profitability .country-kpis {
   padding: 28px 42px 0;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -8492,6 +8527,8 @@ td:nth-child(12) > small {
   .country-profitability .country-chart-controls > .country-account-filter { flex: 1 1 auto; }
   .country-profitability .country-chart-panel > header > div:first-child,
   .country-profitability .country-chart-controls { flex-basis: 100%; }
+  .country-profitability .country-chart-toolbar { padding-inline: 14px; }
+  .country-profitability .country-chart { height: 320px; }
   .country-profitability .country-kpis { padding: 20px 20px 0; grid-template-columns: 1fr; }
   .country-profitability .country-main-grid { padding: 16px 20px 0; }
   .country-profitability .country-cards { padding: 16px 20px 0; grid-template-columns: 1fr; }

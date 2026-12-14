@@ -2258,7 +2258,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
   const portalSection = requestedMenu && canAccessMenu(authUser.role, requestedMenu) ? requestedPortalSection : defaultSection;
   const blActive = portalSection === "bl";
   const brickLifeForecastActive = blActive && view === "brick-life";
-  const profitabilityForecastActive = ["ecommerce", "marketplace", "wholesale", "consolidada"].includes(portalSection);
+  const profitabilityForecastActive = ["ecommerce", "marketplace", "wholesale", "consolidada", "paises"].includes(portalSection);
   const needsPrivateData = blActive && !brickLifeForecastActive;
   const stores = useMemo(() => needsPrivateData && privateData ? buildStores(privateData.baseConsolidada) : [], [needsPrivateData, privateData]);
   const mobileNavOpen = useSyncExternalStore(
@@ -2366,7 +2366,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
     : portalSection === "users" || portalSection === "visits"
       ? { id: portalSection, label: portalSection === "visits" ? "Visitas" : "Usuario", enabled: true }
     : portalSection === "data-sources"
-      ? { id: "data-sources", label: "Auditor?a", enabled: true }
+      ? { id: "data-sources", label: "Auditoría", enabled: true }
 
     : portalGroups.flatMap((group) => group.items).find((item) => item.id === portalSection) ?? portalGroups[0].items[0];
   const selectedPortalGroup = portalGroups.find((group) => group.items.some((item) => item.id === portalSection)) ?? portalGroups[0];
@@ -2591,7 +2591,7 @@ function Portal({ authUser, onLogout, reportsError, onRetryReports, onRefreshRep
         {activeView === "annual" ? <Executive selection={selection} universe={universe} period={period} setPeriod={setPeriod} classification={classification} setClassification={setClassification} selectedMonths={selectedMonths} setSelectedMonths={setSelectedMonths} quadrantYear={quadrantYear} setQuadrantYear={setQuadrantYear} fwBand={fwBand} setFwBand={setFwBand} analysisMetric={analysisMetric} setAnalysisMetric={setAnalysisMetric} /> : activeView === "detail" ? <Detail selection={selection} /> : activeView === "break-even" ? <BreakEven selection={selection} /> : activeView === "m2" ? <M2Analysis selection={selection} /> : activeView === "sensitivity" ? <StoreSensitivity /> : <StoreMonitor selection={selection} />}
       </div>
       <footer>Planificación Financiera · Forus <span>INFORME EN MM$</span></footer>
-      </> : portalSection === "ecommerce" ? <ChannelProfitability channel="Ecommerce" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "marketplace" ? <ChannelProfitability channel="Marketplace" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "wholesale" ? <ChannelProfitability channel="Wholesale" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "consolidada" ? <ChannelProfitability channel="Consolidado" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "paises" ? <CountryProfitability /> : portalSection === "benchmark-nacional" ? <NationalBenchmark /> : portalSection === "benchmark-internacional" ? <InternationalBenchmark /> : portalSection === "macroeconomia-ipom" ? <MacroeconomicsMarket /> : portalSection === "mercado-retail-cnc" ? <RetailCncMarket /> : portalSection === "importaciones-retail" ? <ImportacionesIndustria key="retail" /> : portalSection === "importaciones-cosmeticos" ? <ImportacionesIndustria key="cosmetics" variant="cosmetics" /> : <section className="construction-page">
+      </> : portalSection === "ecommerce" ? <ChannelProfitability channel="Ecommerce" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "marketplace" ? <ChannelProfitability channel="Marketplace" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "wholesale" ? <ChannelProfitability channel="Wholesale" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "consolidada" ? <ChannelProfitability channel="Consolidado" refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "paises" ? <CountryProfitability refreshKey={profitabilityRefreshKey} onRefreshComplete={completeProfitabilityRefresh} /> : portalSection === "benchmark-nacional" ? <NationalBenchmark /> : portalSection === "benchmark-internacional" ? <InternationalBenchmark /> : portalSection === "macroeconomia-ipom" ? <MacroeconomicsMarket /> : portalSection === "mercado-retail-cnc" ? <RetailCncMarket /> : portalSection === "importaciones-retail" ? <ImportacionesIndustria key="retail" /> : portalSection === "importaciones-cosmeticos" ? <ImportacionesIndustria key="cosmetics" variant="cosmetics" /> : <section className="construction-page">
         <div className="construction-card">
           <i><Building2 /></i>
           <label>{["forbox", "risk-matrix"].includes(portalSection) ? "Planificación Financiera" : selectedPortalGroup.label}</label>

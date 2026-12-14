@@ -8339,3 +8339,162 @@ td:nth-child(12) > small {
   .microsoft-shell .audit-finance-summary.sales-margin-kpis { grid-template-columns: 1fr; }
   .microsoft-shell .audit-finance-page .sales-margin-panel { margin-top: 20px; }
 }
+/* Países reutiliza el encabezado editorial y los controles compactos del shell B&L. */
+.country-profitability .country-toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid #dce5ef;
+  box-shadow: 0 12px 28px rgba(24, 46, 78, .07);
+}
+.country-profitability .country-toolbar > .sales-reconciliation-filter-dropdown {
+  flex: 0 1 210px;
+  width: 210px;
+  min-width: 170px;
+  max-width: 260px;
+}
+.country-profitability .sales-reconciliation-filter-dropdown details[data-dropdown].sales-margin-multiselect {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+.country-profitability .country-chart-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.country-profitability .country-account-filter {
+  flex: 0 1 180px;
+  width: 180px;
+  min-width: 150px;
+}
+.country-profitability .country-chart-controls > span {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: #1b4b84;
+  background: #edf4fc;
+  font-size: 10px;
+  font-weight: 800;
+}
+.country-profitability .country-chart-panel > header {
+  min-height: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.country-profitability .country-chart-panel > header > div:first-child {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.country-profitability .country-chart-panel > header label,
+.country-profitability .country-chart-panel > header h2 {
+  overflow-wrap: anywhere;
+}
+.country-profitability .country-chart-controls {
+  flex: 0 1 245px;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.country-profitability .country-kpis {
+  padding: 28px 42px 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.country-profitability .country-kpis button {
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  display: block;
+  border: 1px solid #d8e2ed;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgba(28, 52, 84, .045);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.country-profitability .country-kpis button:hover { transform: translateY(-2px); border-color: #9dbce0; box-shadow: 0 9px 24px rgba(28, 52, 84, .10); }
+.country-profitability .country-kpis button:focus-visible { outline: 2px solid #0078d4; outline-offset: 2px; }
+.country-profitability .country-kpis button.active { border-color: #1c5a9e; box-shadow: 0 0 0 2px rgba(28, 90, 158, .14), 0 6px 20px rgba(28, 52, 84, .06); }
+.country-profitability .country-kpis small { display: block; color: #6d8099; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.country-profitability .country-kpis strong { margin: 12px 0 6px; font-size: 26px; }
+.country-profitability .country-kpis span { display: block; font-size: 11px; }
+.country-profitability .country-main-grid {
+  padding: 18px 42px 0;
+  grid-template-columns: minmax(0, 1.45fr) minmax(360px, .75fr);
+  gap: 18px;
+}
+.country-profitability .country-panel {
+  border-radius: 13px;
+  box-shadow: 0 6px 20px rgba(28, 52, 84, .045);
+}
+.country-profitability .country-chart-panel {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+}
+.country-profitability .country-panel > header { min-height: 74px; padding: 17px 20px; }
+.country-profitability .country-panel header label { font-size: 11px; letter-spacing: .17em; }
+.country-profitability .country-panel h2 { font-size: 21px; }
+.country-profitability .country-panel header > span { font-size: 10px; }
+.country-profitability .country-panel th { padding: 12px 15px; font-size: 10px; }
+.country-profitability .country-panel td { padding: 13px 15px; font-size: 12px; }
+.country-profitability .country-panel td small { font-size: 10px; }
+.country-profitability .country-panel tbody tr.active td { background: #eaf2fc; }
+.country-profitability .country-panel tbody tr.active td:first-child { box-shadow: inset 3px 0 #1c5a9e; }
+.country-profitability .country-table-metric {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: #29435f;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.country-profitability .country-table-metric:hover,
+.country-profitability .country-panel tbody tr.active .country-table-metric { color: #163b70; }
+.country-profitability .country-table-metric:focus-visible { outline: 2px solid #0078d4; outline-offset: 2px; }
+.country-profitability .country-panel tbody tr:hover td { background: #f2f7fd; }
+.country-profitability .country-panel tbody tr.active:hover td { background: #eaf2fc; }
+.country-profitability .country-panel tbody tr { cursor: pointer; }
+.country-profitability .country-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.country-profitability .country-cards button {
+  border-radius: 13px;
+  box-shadow: 0 6px 20px rgba(28, 52, 84, .045);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.country-profitability .country-cards button:hover { transform: translateY(-2px); border-color: #9dbce0; box-shadow: 0 9px 24px rgba(28, 52, 84, .10); }
+.country-profitability .country-cards button.active { border-color: #1c5a9e; box-shadow: 0 0 0 2px rgba(28, 90, 158, .14), 0 6px 20px rgba(28, 52, 84, .06); }
+.country-profitability .country-cards button:focus-visible { outline: 2px solid #0078d4; outline-offset: 2px; }
+.country-profitability .country-cards small { font-size: 10px; }
+.country-profitability .country-cards strong { font-size: 22px; }
+.country-profitability .country-cards em { font-size: 10px; }
+.country-profitability .country-source-note { font-size: 10px; }
+
+@media (max-width: 1050px) {
+  .country-profitability .country-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .country-profitability .country-main-grid { grid-template-columns: 1fr; }
+  .country-profitability .country-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .country-profitability .country-toolbar { padding: 16px 20px; align-items: stretch; flex-direction: column; }
+  .country-profitability .country-toolbar > .sales-reconciliation-filter-dropdown,
+  .country-profitability .country-account-filter { width: 100%; max-width: none; }
+  .country-profitability .country-chart-controls { width: 100%; justify-content: space-between; }
+  .country-profitability .country-chart-controls > .country-account-filter { flex: 1 1 auto; }
+  .country-profitability .country-chart-panel > header > div:first-child,
+  .country-profitability .country-chart-controls { flex-basis: 100%; }
+  .country-profitability .country-kpis { padding: 20px 20px 0; grid-template-columns: 1fr; }
+  .country-profitability .country-main-grid { padding: 16px 20px 0; }
+  .country-profitability .country-cards { padding: 16px 20px 0; grid-template-columns: 1fr; }
+  .country-profitability .country-source-note { margin-inline: 20px; }
+}
+

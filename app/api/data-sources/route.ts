@@ -77,7 +77,7 @@ const sourceDocumentation: Record<string, { description: string; feeds: SourceFe
   "national-benchmark-csv": { description: "Datos de referencia del benchmark nacional cargados desde un archivo CSV local.", feeds: [sourceFeed("Benchmark Nacional", "benchmark-nacional")] },
   "macro-indicators-csv": { description: "Series macroeconómicas que se usan para contextualizar los informes de mercado.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
   "international-benchmark-csv": { description: "Datos de referencia internacional empleados en la vista de benchmark.", feeds: [sourceFeed("Benchmark Internacional", "benchmark-internacional")] },
-  "country-snapshot": { description: "Snapshot local de respaldo para la vista de rentabilidad por países.", feeds: [sourceFeed("Países", "paises")] },
+  "country-profitability": { description: "Resultados por país en miles de USD, con periodos, ventas, margen, GAV, ROP, utilidad neta y EBITDA.", feeds: [sourceFeed("Rentabilidad Forecast · Países", "paises")] },
   "imports-snapshot": { description: "Snapshot local de respaldo de los registros de importación.", feeds: [sourceFeed("Importaciones Industria Retail", "importaciones-retail"), sourceFeed("Importaciones Cosméticos", "importaciones-cosmeticos")] },
   "national-report-ipom": { description: "Documento IPoM utilizado como referencia para el análisis del escenario macroeconómico.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
   "cnc-online-report": { description: "Informe CNC de ventas online usado en la sección de retail digital.", feeds: [sourceFeed("Mercado Retail · CNC", "mercado-retail-cnc")] },
@@ -86,7 +86,6 @@ const sourceDocumentation: Record<string, { description: string; feeds: SourceFe
   "mindicador": { description: "Indicadores económicos publicados por Mindicador; se consultan para las series de UF y cobre.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
   "fred-brent": { description: "Serie diaria de precio del petróleo Brent publicada por FRED.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
   "dollar-history": { description: "Serie histórica del dólar observado obtenida de los proveedores configurados en el portal.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
-  "country-sheet": { description: "Hoja de cálculo consultada para los datos de rentabilidad por país.", feeds: [sourceFeed("Países", "paises")] },
 };
 
 function documentSource(source: MonitoredSource): DocumentedSource {
@@ -107,6 +106,8 @@ function documentSource(source: MonitoredSource): DocumentedSource {
   const frequency = source.type === "BigQuery"
     ? source.id === "bl-consolidated"
       ? "Según la consulta programada del procedimiento de refresco; la frecuencia se configura fuera del portal."
+      : source.id === "country-profitability"
+        ? "Carga mediante sp_refresh_forecast_paises; la frecuencia depende de su ejecución."
       : "Carga upstream del Data Lake; la periodicidad no está declarada en el portal."
     : source.type.includes("CSV local") || source.type.includes("PDF local") || source.type.includes("JSON de respaldo")
       ? "Al actualizar el archivo del portal y desplegar la aplicación."
@@ -127,14 +128,13 @@ function documentSource(source: MonitoredSource): DocumentedSource {
 
 async function loadDataSources(): Promise<DataSourcesPayload> {
   const checkedAt = new Date().toISOString();
-  const [bigquery, files, remotes, dollar, countrySheet] = await Promise.all([
+  const [bigquery, files, remotes, dollar] = await Promise.all([
     inspectBigQuerySources(checkedAt),
     inspectLocalFiles(checkedAt),
     inspectRemoteSources(checkedAt),
     inspectDollarHistory(checkedAt),
-    inspectCountrySheet(checkedAt),
   ]);
-  const sources = [...bigquery, ...files, ...remotes, dollar, countrySheet]
+  const sources = [...bigquery, ...files, ...remotes, dollar]
     .sort((left, right) => left.module.localeCompare(right.module, "es") || left.name.localeCompare(right.name, "es"))
     .map(documentSource);
   return { checkedAt, sources };
@@ -145,6 +145,7 @@ const tableSources = [
   { id: "portal-roles", name: "Roles del portal", module: "Acceso y administración", table: () => process.env.BIGQUERY_ROLES_TABLE || "forus-cl-planificacion.Planificacion.ft_cl_planificacion_TB_ROLES_PLT_FINAN" },
   { id: "sales-margin", name: "Planificación consolidada", module: "Venta & Margen", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CONSOLIDADA_TOOLBOX_CL", staleAfterHours: 72 },
   { id: "profitability-forecast", name: "Forecast anual marca × canal", module: "Rentabilidad Forecast", table: () => process.env.BIGQUERY_PROFITABILITY_FORECAST_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_FORECAST_ANUAL_MARCA_CANAL", staleAfterHours: 24 },
+  { id: "country-profitability", name: "Rentabilidad por países", module: "Rentabilidad Forecast · Países", table: () => process.env.BIGQUERY_COUNTRY_PROFITABILITY_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_FORECAST_PAISES" },
   { id: "bl-consolidated", name: "Rentabilidad B&L consolidada", module: "Rentabilidad Forecast · B&L", table: () => process.env.BIGQUERY_BL_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_RENTABILIDAD_BL_CONSOLIDADA", staleAfterHours: 2 },
   { id: "kpi-eerr-detail", name: "EEFF negocios detalle", module: "KPI Consolidado", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_EEFF_NEGOCIOS_DETALLE" },
   { id: "kpi-eerr-brand", name: "EEFF marca negocio", module: "KPI Consolidado", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_EEFF_MARCA_NEGOCIO" },
@@ -164,7 +165,6 @@ const localFiles = [
   { id: "national-benchmark-csv", name: "Benchmark nacional", module: "Mercado", path: "private-data/assets/market/national-source.csv", type: "CSV local" },
   { id: "macro-indicators-csv", name: "Indicadores macroeconómicos", module: "Mercado", path: "private-data/assets/market/macro-source.csv", type: "CSV local" },
   { id: "international-benchmark-csv", name: "Benchmark internacional", module: "Mercado", path: "private-data/assets/market/international-source.csv", type: "CSV local" },
-  { id: "country-snapshot", name: "Snapshot países (respaldo)", module: "Rentabilidad Forecast · Países", path: "app/profitability/country-source.json", type: "JSON de respaldo" },
   { id: "imports-snapshot", name: "Snapshot importaciones (respaldo)", module: "Mercado", path: "app/imports/importaciones-snapshot.json", type: "JSON de respaldo" },
   { id: "national-report-ipom", name: "Informe IPoM", module: "Mercado", path: "private-data/assets/market/reports/IPoM-Septiembre-2026.pdf", type: "PDF local" },
   { id: "cnc-online-report", name: "Ventas online retail · CNC", module: "Mercado", path: "private-data/assets/market/reports/cnc/ventas-online-retail-2T26.pdf", type: "PDF local" },
@@ -380,47 +380,6 @@ async function inspectDollarHistory(checkedAt: string): Promise<MonitoredSource>
       sizeBytes: null,
       staleAfterHours: null,
       details: error instanceof Error ? error.message : "No fue posible consultar la serie.",
-    };
-  }
-}
-
-async function inspectCountrySheet(checkedAt: string): Promise<MonitoredSource> {
-  const spreadsheetId = "1davJpQ2wDvbQrc3i6pvuDLKARpClcZkvN2WIbyqHZXg";
-  try {
-    const token = await googleAccessToken(true);
-    const response = await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Slides!A1:A1`,
-      { headers: { authorization: `Bearer ${token}` }, cache: "no-store", signal: AbortSignal.timeout(8000) },
-    );
-    if (!response.ok) throw new Error(`Google Sheets respondió HTTP ${response.status}.`);
-    return {
-      id: "country-sheet",
-      name: "Rentabilidad por países",
-      module: "Rentabilidad Forecast · Países",
-      type: "Google Sheets",
-      resource: `Spreadsheet ${spreadsheetId} · Slides!A1:Q50`,
-      status: "available",
-      updatedAt: null,
-      checkedAt,
-      rowCount: null,
-      sizeBytes: null,
-      staleAfterHours: null,
-      details: "Acceso de lectura confirmado; el proveedor no entrega fecha de última edición en esta comprobación.",
-    };
-  } catch (error) {
-    return {
-      id: "country-sheet",
-      name: "Rentabilidad por países",
-      module: "Rentabilidad Forecast · Países",
-      type: "Google Sheets",
-      resource: `Spreadsheet ${spreadsheetId} · Slides!A1:Q50`,
-      status: "unavailable",
-      updatedAt: null,
-      checkedAt,
-      rowCount: null,
-      sizeBytes: null,
-      staleAfterHours: null,
-      details: error instanceof Error ? error.message : "No fue posible consultar la hoja.",
     };
   }
 }

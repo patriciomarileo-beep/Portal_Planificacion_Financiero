@@ -57,6 +57,8 @@ const envVars = {
   BIGQUERY_COSMETICS_TABLE: process.env.BIGQUERY_COSMETICS_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_importaciones_industria_cosmeticos",
   BIGQUERY_PROFITABILITY_FORECAST_TABLE: process.env.BIGQUERY_PROFITABILITY_FORECAST_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_FORECAST_ANUAL_MARCA_CANAL",
   BIGQUERY_COUNTRY_PROFITABILITY_TABLE: process.env.BIGQUERY_COUNTRY_PROFITABILITY_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_FORECAST_PAISES",
+  BIGQUERY_NATIONAL_BENCHMARK_TABLE: process.env.BIGQUERY_NATIONAL_BENCHMARK_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_BENCHMARK_NACIONAL",
+  BIGQUERY_INTERNATIONAL_BENCHMARK_TABLE: process.env.BIGQUERY_INTERNATIONAL_BENCHMARK_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_BENCHMARK_INTERNACIONAL",
   BIGQUERY_BL_TABLE: process.env.BIGQUERY_BL_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_RENTABILIDAD_BL_CONSOLIDADA",
   PROJECT_ID: process.env.PROJECT_ID || "",
   DATASET_ID: process.env.DATASET_ID || "",

@@ -2,8 +2,8 @@
 
 import AuditSummaryCard from "./AuditSummaryCard";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Clock3, Database, FileText, RefreshCw, Search, X, XCircle } from "lucide-react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Clock3, Database, FileSpreadsheet, FileText, RefreshCw, Search, X, XCircle } from "lucide-react";
 
 type SourceStatus = "available" | "stale" | "empty" | "unavailable";
 export type DataSourceFeed = { label: string; section: string; view?: string };
@@ -21,6 +21,8 @@ type Source = {
   staleAfterHours: number | null;
   details: string;
   technicalName: string;
+  spreadsheetSource?: string;
+  spreadsheetUrl?: string;
   frequency: string;
   description: string;
   feeds: DataSourceFeed[];
@@ -67,7 +69,11 @@ export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefre
   );
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [selectedReports, setSelectedReports] = useState<string[]>([]);
+  const [reportQuery, setReportQuery] = useState("");
+  const [activeReportIndex, setActiveReportIndex] = useState(-1);
   const [expandedSourceId, setExpandedSourceId] = useState<string | null>(null);
+  const reportOptionsId = useId();
 
   const fetchSources = useCallback(async (signal?: AbortSignal, force = false) => {
     const url = force ? "/api/data-sources?force=1" : "/api/data-sources";
@@ -108,15 +114,73 @@ export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefre
     return () => controller.abort();
   }, [fetchSources, onRefreshComplete, refreshKey]);
 
+  const reportOptions = useMemo(() =>
+    [
+      ...[...new Set(sources.map((source) => source.module.trim()).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right, "es"))
+        .map((report) => ({ value: report, label: report })),
+    ],
+  [sources]);
+  const visibleReportOptions = useMemo(() => {
+    const normalized = reportQuery.trim().toLocaleLowerCase("es");
+    return reportOptions.filter((option) => option.label.toLocaleLowerCase("es").includes(normalized));
+  }, [reportOptions, reportQuery]);
+  const selectedReportLabel = selectedReports.length === 0
+    ? "TODOS"
+    : selectedReports.length === 1
+      ? reportOptions.find((option) => option.value === selectedReports[0])?.label ?? "1 INFORME"
+      : `${selectedReports.length} INFORMES`;
+  useEffect(() => {
+    if (activeReportIndex < 0) return;
+    document.getElementById(reportOptionsId)
+      ?.querySelector<HTMLElement>("[data-keyboard-option].keyboard-active")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+  }, [activeReportIndex, reportOptionsId, reportQuery]);
+  const toggleReport = (value: string) => {
+    setSelectedReports((current) => current.includes(value)
+      ? current.filter((report) => report !== value)
+      : [...current, value]);
+  };
+  const clearReportFilter = () => {
+    setSelectedReports([]);
+  };
+  const clearFilters = () => {
+    setSelectedReports([]);
+    setQuery("");
+    setReportQuery("");
+    setActiveReportIndex(-1);
+  };
+  const handleReportSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      const details = event.currentTarget.closest("details");
+      details?.removeAttribute("open");
+      details?.querySelector("summary")?.focus();
+      setActiveReportIndex(-1);
+    } else if ((event.key === "Home" || event.key === "End") && visibleReportOptions.length) {
+      event.preventDefault();
+      setActiveReportIndex(event.key === "Home" ? 0 : visibleReportOptions.length - 1);
+    } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && visibleReportOptions.length) {
+      event.preventDefault();
+      setActiveReportIndex((index) => event.key === "ArrowDown"
+        ? index < 0 ? 0 : (index + 1) % visibleReportOptions.length
+        : index < 0 ? visibleReportOptions.length - 1 : (index - 1 + visibleReportOptions.length) % visibleReportOptions.length);
+    } else if (event.key === "Enter" && visibleReportOptions.length) {
+      event.preventDefault();
+      const index = activeReportIndex >= 0 && activeReportIndex < visibleReportOptions.length ? activeReportIndex : 0;
+      toggleReport(visibleReportOptions[index].value);
+    }
+  };
+
   const visibleSources = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("es");
-    if (!normalized) return sources;
     return sources.filter((source) =>
-      `${source.name} ${source.module} ${source.type} ${source.resource}`
+      (selectedReports.length === 0 || selectedReports.includes(source.module)) &&
+      (!normalized || `${source.name} ${source.module} ${source.type} ${source.resource}`
         .toLocaleLowerCase("es")
-        .includes(normalized),
+        .includes(normalized)),
     );
-  }, [query, sources]);
+  }, [query, selectedReports, sources]);
 
   const unavailableCount = sources.filter((source) => source.status === "unavailable" || source.status === "empty").length;
   const staleCount = sources.filter((source) => source.status === "stale").length;
@@ -148,7 +212,37 @@ export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefre
         <div className="sales-margin-toolbar data-sources-toolbar audit-finance-toolbar">
           <div><small>DETALLE DEL INFORME</small><h2>Inventario de fuentes</h2></div>
           <div className="data-sources-actions">
+            <div className="sales-reconciliation-filter-dropdown data-sources-report-filter">
+              <details data-dropdown name="portal-dropdown" className="chain-multiselect sales-margin-multiselect">
+                <summary><span>INFORME<strong>{selectedReportLabel}</strong></span><ChevronDown aria-hidden="true" /></summary>
+                <div id={reportOptionsId} className="chain-options sales-margin-multiselect-options">
+                  <div className="sales-margin-option-search">
+                    <Search aria-hidden="true" />
+                    <input
+                      value={reportQuery}
+                      onChange={(event) => { setReportQuery(event.target.value); setActiveReportIndex(0); }}
+                      onKeyDown={handleReportSearchKeyDown}
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-controls={reportOptionsId}
+                      aria-expanded="true"
+                      placeholder="Buscar informe"
+                      aria-label="Buscar informe"
+                    />
+                  </div>
+                  <button type="button" className={selectedReports.length === 0 ? "active" : ""} onClick={clearReportFilter}>Todos los informes</button>
+                  {visibleReportOptions.map((option, index) => <label
+                    key={option.value}
+                    data-keyboard-option
+                    className={index === activeReportIndex ? "keyboard-active" : ""}
+                    onMouseEnter={() => setActiveReportIndex(index)}
+                  ><input type="checkbox" checked={selectedReports.includes(option.value)} onChange={() => toggleReport(option.value)} />{option.label}</label>)}
+                  {visibleReportOptions.length === 0 && <small className="sales-margin-option-empty">Sin coincidencias</small>}
+                </div>
+              </details>
+            </div>
             <label className="data-sources-search"><Search aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar fuente, módulo o ubicación…" /><button className="data-sources-clear" type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda" disabled={!query}><X /></button></label>
+            {(selectedReports.length > 0 || query.trim()) && <button className="sales-margin-clear" type="button" onClick={clearFilters} aria-label="Limpiar filtros de orígenes" title="Limpiar filtros"><X />{selectedReports.length + (query.trim() ? 1 : 0)}</button>}
           </div>
         </div>
 
@@ -168,7 +262,7 @@ export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefre
               <thead><tr><th>ORIGEN</th><th>INFORME</th><th>TIPO</th><th>ÚLTIMA ACTUALIZACIÓN</th><th>VOLUMEN</th><th>ESTADO</th></tr></thead>
               <tbody>
                 {visibleSources.map((source) => {
-                  const Icon = source.type === "BigQuery" ? Database : source.type.includes("Google") ? FileText : Clock3;
+                  const Icon = source.spreadsheetUrl ? FileSpreadsheet : source.type === "BigQuery" ? Database : source.type.includes("Google") ? FileText : Clock3;
                   const StatusIcon = statusIcon(source.status);
                   const expanded = expandedSourceId === source.id;
                   const detailId = `data-source-detail-${source.id}`;
@@ -196,6 +290,7 @@ export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefre
                     {expanded && <tr className="data-source-detail-row"><td colSpan={6}>
                       <div className="data-source-detail-panel" id={detailId}>
                         <div><small>NOMBRE TÉCNICO</small><b>{source.technicalName}</b></div>
+                        {source.spreadsheetSource && <div><small>HOJA DE CÁLCULO DE ORIGEN</small><b className="data-source-sheet-link"><FileSpreadsheet aria-hidden="true" />{source.spreadsheetUrl ? <a href={source.spreadsheetUrl} target="_blank" rel="noreferrer">{source.spreadsheetSource}</a> : source.spreadsheetSource}</b></div>}
                         <div className="data-source-detail-location"><small>RUTA O CONEXIÓN COMPLETA</small><code>{source.resource}</code></div>
                         <div><small>TIPO DE FUENTE</small><b>{source.type}</b></div>
                         <div><small>FRECUENCIA DE CARGA</small><b>{source.frequency}</b></div>
@@ -205,7 +300,7 @@ export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefre
                     </td></tr>}
                   </Fragment>;
                 })}
-                {visibleSources.length === 0 && <tr><td colSpan={6} className="data-sources-empty">No hay fuentes que coincidan con la búsqueda.</td></tr>}
+                {visibleSources.length === 0 && <tr><td colSpan={6} className="data-sources-empty">No hay fuentes que coincidan con los filtros.</td></tr>}
               </tbody>
             </table>
           </div>

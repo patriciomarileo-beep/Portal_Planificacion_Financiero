@@ -5,6 +5,7 @@ import { errorResponse, json } from "../_shared/http";
 import { googleAccessToken, runQuery, type BigQueryRowsPayload } from "../_shared/bigquery";
 import { requireMenuAuth } from "../_shared/auth";
 import { loadDollarHistory } from "../_shared/dollar-history";
+import { parseMacroRows } from "../../market/executive/macro-data";
 
 export const runtime = "nodejs";
 
@@ -26,6 +27,8 @@ type MonitoredSource = {
 type SourceFeed = { label: string; section: string; view?: string };
 type DocumentedSource = MonitoredSource & {
   technicalName: string;
+  spreadsheetSource?: string;
+  spreadsheetUrl?: string;
   frequency: string;
   description: string;
   feeds: SourceFeed[];
@@ -71,12 +74,22 @@ const sourceDocumentation: Record<string, { description: string; feeds: SourceFe
       sourceFeed("B&L · Monitor tiendas", "bl", "monitor")
     ]
   },
+  "bl-store-classification": {
+    description:
+      "Clasificación mensual de tiendas por centro de costo (SSS, NS y movimientos asociados). Alimenta la apertura por clasificación de B&L y el monitor de tiendas.",
+    feeds: [
+      sourceFeed("B&L · Comparativa anual", "bl", "annual"),
+      sourceFeed("B&L · Monitor tiendas", "bl", "monitor")
+    ]
+  },
 
   "imports-industry": { description: "Registros de importación de la industria retail usados en los análisis de mercado.", feeds: [sourceFeed("Importaciones Industria Retail", "importaciones-retail")] },
   "imports-cosmetics": { description: "Registros de importación de cosméticos usados en el análisis de mercado de esa categoría.", feeds: [sourceFeed("Importaciones Cosméticos", "importaciones-cosmeticos")] },
-  "national-benchmark-csv": { description: "Datos de referencia del benchmark nacional cargados desde un archivo CSV local.", feeds: [sourceFeed("Benchmark Nacional", "benchmark-nacional")] },
-  "macro-indicators-csv": { description: "Series macroeconómicas que se usan para contextualizar los informes de mercado.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
-  "international-benchmark-csv": { description: "Datos de referencia internacional empleados en la vista de benchmark.", feeds: [sourceFeed("Benchmark Internacional", "benchmark-internacional")] },
+  "national-benchmark": { description: "Resultados y variaciones de empresas y retail nacional, publicados desde BigQuery.", feeds: [sourceFeed("Benchmark Nacional", "benchmark-nacional")] },
+  "macro-indicators-sheet": { description: "Series mensuales de IPC, M1, DTC Forus, IMACEC, Ocupados y Fuerza de Trabajo. Es la fuente primaria del informe macroeconómico.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
+  "macro-indicators-snapshot": { description: "Copia local de respaldo de las series macroeconómicas. La vista la utiliza cuando la hoja de Google Sheets no está disponible.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
+  "international-benchmark": { description: "Datos de empresas internacionales comparables, con indicadores financieros para 2023–2025, leídos desde la tabla nativa de BigQuery.", feeds: [sourceFeed("Benchmark Internacional", "benchmark-internacional")] },
+  "retail-cnc-snapshot": { description: "Indicadores CNC incorporados como datos versionados en el portal. Incluye series de comercio online y presencial; sus informes PDF asociados permiten consultar el respaldo y la página de origen.", feeds: [sourceFeed("Mercado Retail · CNC", "mercado-retail-cnc")] },
   "country-profitability": { description: "Resultados por país en miles de USD, con periodos, ventas, margen, GAV, ROP, utilidad neta y EBITDA.", feeds: [sourceFeed("Rentabilidad Forecast · Países", "paises")] },
   "imports-snapshot": { description: "Snapshot local de respaldo de los registros de importación.", feeds: [sourceFeed("Importaciones Industria Retail", "importaciones-retail"), sourceFeed("Importaciones Cosméticos", "importaciones-cosmeticos")] },
   "national-report-ipom": { description: "Documento IPoM utilizado como referencia para el análisis del escenario macroeconómico.", feeds: [sourceFeed("Macroeconomía e IPoM", "macroeconomia-ipom")] },
@@ -90,6 +103,28 @@ const sourceDocumentation: Record<string, { description: string; feeds: SourceFe
 
 function documentSource(source: MonitoredSource): DocumentedSource {
   const documentation = sourceDocumentation[source.id];
+  const spreadsheetSource: Record<string, string> = {
+    "profitability-forecast": "MARCA_NEGOCIO_NEW · pestaña base · columnas C:L",
+    "bl-consolidated": "TIENDAS 2024-2027 · pestaña BASE_CONSOLIDADA · columnas A:V",
+    "bl-store-classification": "Informe consolidado - Movimiento de tiendas · pestaña Movimiento tiendas · columnas A:Q",
+    "country-profitability": "FORECAST 2026 2029 Chile+Filiales · pestañas CONS, CH, PE, UR y COL",
+    "national-benchmark": "BENCHMARK Nacional TOTAL 2026 · pestaña BD",
+    "international-benchmark": "BENCHMARK Nacional TOTAL 2026 · pestaña BD_Internacional_BQ",
+    "macro-indicators-sheet": "Archivo Google Sheets (título no registrado) · pestaña Macroeconómico · rango A1:AU1016",
+    "ecommerce-pivot": "Pivote Ecommerce · pestaña ENERO_stg (consulta de pivotes)",
+    "marketplace-pivot": "Pivote Marketplace · pestaña ENERO (consulta de pivotes)",
+  };
+  const spreadsheetUrl: Record<string, string> = {
+    "profitability-forecast": "https://docs.google.com/spreadsheets/d/1FJlPwZ3oXFNOKcFvJk7S-kcGLENP5uRlaYL2rFtGqYo/edit",
+    "bl-consolidated": "https://docs.google.com/spreadsheets/d/11HgKdwgtqvXdKnZDi7A7tXgCsIuqVZjmGkZE3i3BBAs/edit",
+    "bl-store-classification": "https://docs.google.com/spreadsheets/d/1bucFNNPZeLg33XT8LWLg0gBG4iH6Y4wxmfwszKn5stM/edit?gid=258309351#gid=258309351",
+    "country-profitability": "https://docs.google.com/spreadsheets/d/1davJpQ2wDvbQrc3i6pvuDLKARpClcZkvN2WIbyqHZXg/edit",
+    "national-benchmark": "https://docs.google.com/spreadsheets/d/1ATMcCrFAqa16ytnqu1IZgTHLkNdca5DAc8Q0mGd2jZA/edit",
+    "international-benchmark": "https://docs.google.com/spreadsheets/d/1ATMcCrFAqa16ytnqu1IZgTHLkNdca5DAc8Q0mGd2jZA/edit?gid=46076187#gid=46076187",
+    "macro-indicators-sheet": "https://docs.google.com/spreadsheets/d/1PTFwixUMaQlJFNrUlUp2JviXmeQ8I-FiUX8YUSt_DSY/edit?gid=102334219#gid=102334219",
+    "ecommerce-pivot": "https://docs.google.com/spreadsheets/d/1Iore0nWNmjo4izLaX06dbxtDs306-yu23oOrAPppqY4/edit",
+    "marketplace-pivot": "https://docs.google.com/spreadsheets/d/13renb5VYnhpaihjaq4yyKuSaihJbOEDS_kBGudAN5jg/edit",
+  };
   let technicalName = source.resource;
   if (source.type === "BigQuery") technicalName = source.resource.split(".").at(-1) || source.name;
   else if (!/^https?:\/\//i.test(source.resource)) technicalName = source.resource.split(/[\\/]/).at(-1) || source.resource;
@@ -97,7 +132,9 @@ function documentSource(source: MonitoredSource): DocumentedSource {
     try {
       const url = new URL(source.resource);
       const sheet = url.searchParams.get("sheet");
-      technicalName = `${url.hostname}${url.pathname}${sheet ? ` · hoja ${sheet}` : ""}`;
+      technicalName = source.id === "macro-indicators-sheet"
+        ? "Google Sheets · Macroeconómico!A1:AU1016"
+        : `${url.hostname}${url.pathname}${sheet ? ` · hoja ${sheet}` : ""}`;
     } catch {
       technicalName = source.name;
     }
@@ -106,20 +143,28 @@ function documentSource(source: MonitoredSource): DocumentedSource {
   const frequency = source.type === "BigQuery"
     ? source.id === "bl-consolidated"
       ? "Según la consulta programada del procedimiento de refresco; la frecuencia se configura fuera del portal."
+      : source.id === "national-benchmark"
+        ? "Carga mediante sp_refresh_benchmark_nacional; la frecuencia depende de la consulta programada."
       : source.id === "country-profitability"
         ? "Carga mediante sp_refresh_forecast_paises; la frecuencia depende de su ejecución."
+      : source.id === "bl-store-classification"
+        ? "Carga mediante sp_refresh_clasificacion_tienda_bl; la frecuencia depende de la consulta programada."
       : "Carga upstream del Data Lake; la periodicidad no está declarada en el portal."
     : source.type.includes("CSV local") || source.type.includes("PDF local") || source.type.includes("JSON de respaldo")
       ? "Al actualizar el archivo del portal y desplegar la aplicación."
       : source.type.includes("Snapshot en código")
         ? "Al actualizar el código y desplegar la aplicación."
-        : source.type.includes("Google Sheets")
-          ? "Consulta en vivo; la fecha de cambio depende de la edición de la hoja."
-          : "Consulta en vivo; disponibilidad y último dato dependen del proveedor.";
+        : source.id === "macro-indicators-sheet"
+          ? "Consulta en vivo; la API del informe mantiene caché por una hora."
+          : source.type.includes("Google Sheets")
+            ? "Consulta en vivo; la fecha de cambio depende de la edición de la hoja."
+            : "Consulta en vivo; disponibilidad y último dato dependen del proveedor.";
 
   return {
     ...source,
     technicalName,
+    ...(spreadsheetSource[source.id] ? { spreadsheetSource: spreadsheetSource[source.id] } : {}),
+    ...(spreadsheetUrl[source.id] ? { spreadsheetUrl: spreadsheetUrl[source.id] } : {}),
     frequency,
     description: documentation?.description ?? `Fuente consultada para el módulo ${source.module}.`,
     feeds: documentation?.feeds ?? [sourceFeed(source.module, "home")],
@@ -128,13 +173,14 @@ function documentSource(source: MonitoredSource): DocumentedSource {
 
 async function loadDataSources(): Promise<DataSourcesPayload> {
   const checkedAt = new Date().toISOString();
-  const [bigquery, files, remotes, dollar] = await Promise.all([
+  const [bigquery, files, remotes, dollar, macroSheet] = await Promise.all([
     inspectBigQuerySources(checkedAt),
     inspectLocalFiles(checkedAt),
     inspectRemoteSources(checkedAt),
     inspectDollarHistory(checkedAt),
+    inspectMacroSheet(checkedAt),
   ]);
-  const sources = [...bigquery, ...files, ...remotes, dollar]
+  const sources = [...bigquery, ...files, ...remotes, dollar, macroSheet]
     .sort((left, right) => left.module.localeCompare(right.module, "es") || left.name.localeCompare(right.name, "es"))
     .map(documentSource);
   return { checkedAt, sources };
@@ -145,8 +191,11 @@ const tableSources = [
   { id: "portal-roles", name: "Roles del portal", module: "Acceso y administración", table: () => process.env.BIGQUERY_ROLES_TABLE || "forus-cl-planificacion.Planificacion.ft_cl_planificacion_TB_ROLES_PLT_FINAN" },
   { id: "sales-margin", name: "Planificación consolidada", module: "Venta & Margen", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CONSOLIDADA_TOOLBOX_CL", staleAfterHours: 72 },
   { id: "profitability-forecast", name: "Forecast anual marca × canal", module: "Rentabilidad Forecast", table: () => process.env.BIGQUERY_PROFITABILITY_FORECAST_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_FORECAST_ANUAL_MARCA_CANAL", staleAfterHours: 24 },
+  { id: "national-benchmark", name: "Benchmark Nacional", module: "Mercado", table: () => process.env.BIGQUERY_NATIONAL_BENCHMARK_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_BENCHMARK_NACIONAL", staleAfterHours: 48 },
+  { id: "international-benchmark", name: "Benchmark Internacional", module: "Mercado", table: () => process.env.BIGQUERY_INTERNATIONAL_BENCHMARK_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_BENCHMARK_INTERNACIONAL", staleAfterHours: 48 },
   { id: "country-profitability", name: "Rentabilidad por países", module: "Rentabilidad Forecast · Países", table: () => process.env.BIGQUERY_COUNTRY_PROFITABILITY_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_FORECAST_PAISES" },
   { id: "bl-consolidated", name: "Rentabilidad B&L consolidada", module: "Rentabilidad Forecast · B&L", table: () => process.env.BIGQUERY_BL_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_RENTABILIDAD_BL_CONSOLIDADA", staleAfterHours: 2 },
+  { id: "bl-store-classification", name: "Clasificación mensual de tiendas", module: "Rentabilidad Forecast · B&L", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CLASIFICACION_TIENDA" },
   { id: "kpi-eerr-detail", name: "EEFF negocios detalle", module: "KPI Consolidado", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_EEFF_NEGOCIOS_DETALLE" },
   { id: "kpi-eerr-brand", name: "EEFF marca negocio", module: "KPI Consolidado", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_EEFF_MARCA_NEGOCIO" },
   { id: "kpi-inventory", name: "Inventario histórico", module: "KPI Consolidado", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_INVENTARIO_HISTORICO" },
@@ -162,9 +211,8 @@ const tableSources = [
 ] as const;
 
 const localFiles = [
-  { id: "national-benchmark-csv", name: "Benchmark nacional", module: "Mercado", path: "private-data/assets/market/national-source.csv", type: "CSV local" },
-  { id: "macro-indicators-csv", name: "Indicadores macroeconómicos", module: "Mercado", path: "private-data/assets/market/macro-source.csv", type: "CSV local" },
-  { id: "international-benchmark-csv", name: "Benchmark internacional", module: "Mercado", path: "private-data/assets/market/international-source.csv", type: "CSV local" },
+  { id: "macro-indicators-snapshot", name: "Indicadores macroeconómicos · respaldo", module: "Mercado", path: "app/market/executive/macro-snapshot.json", type: "JSON de respaldo" },
+  { id: "retail-cnc-snapshot", name: "Indicadores Mercado Retail · CNC", module: "Mercado", path: "app/market/executive/retail-data.ts", type: "Snapshot en código" },
   { id: "imports-snapshot", name: "Snapshot importaciones (respaldo)", module: "Mercado", path: "app/imports/importaciones-snapshot.json", type: "JSON de respaldo" },
   { id: "national-report-ipom", name: "Informe IPoM", module: "Mercado", path: "private-data/assets/market/reports/IPoM-Septiembre-2026.pdf", type: "PDF local" },
   { id: "cnc-online-report", name: "Ventas online retail · CNC", module: "Mercado", path: "private-data/assets/market/reports/cnc/ventas-online-retail-2T26.pdf", type: "PDF local" },
@@ -347,6 +395,58 @@ async function inspectRemoteSources(checkedAt: string): Promise<MonitoredSource[
       };
     }
   }));
+}
+
+async function inspectMacroSheet(checkedAt: string): Promise<MonitoredSource> {
+  const spreadsheetId = "1PTFwixUMaQlJFNrUlUp2JviXmeQ8I-FiUX8YUSt_DSY";
+  const sourceUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit?gid=102334219#gid=102334219`;
+  const range = "'Macroeconómico'!A1:AU1016";
+  try {
+    const token = await googleAccessToken(true);
+    const response = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(range)}?valueRenderOption=FORMATTED_VALUE`,
+      {
+        headers: { authorization: `Bearer ${token}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+    if (!response.ok) throw new Error(`Google Sheets: HTTP ${response.status}`);
+    const payload = await response.json() as { values?: unknown[][] };
+    const rows = payload.values ?? [];
+    const series = parseMacroRows(rows);
+    const observations = series.reduce((total, item) => total + item.points.length, 0);
+    if (!observations) throw new Error("La pestaña Macroeconómico no devolvió observaciones reconocibles.");
+    return {
+      id: "macro-indicators-sheet",
+      name: "Indicadores macroeconómicos",
+      module: "Mercado",
+      type: "Google Sheets",
+      resource: `${sourceUrl} · ${range}`,
+      status: "available",
+      updatedAt: null,
+      checkedAt,
+      rowCount: rows.length,
+      sizeBytes: null,
+      staleAfterHours: null,
+      details: `Conexión y estructura verificadas; ${observations.toLocaleString("es-CL")} observaciones parseables de IPC, M1, DTC Forus, IMACEC, Ocupados y Fuerza de Trabajo. La API de valores no informa la fecha de edición.`,
+    };
+  } catch (error) {
+    return {
+      id: "macro-indicators-sheet",
+      name: "Indicadores macroeconómicos",
+      module: "Mercado",
+      type: "Google Sheets",
+      resource: `${sourceUrl} · ${range}`,
+      status: "unavailable",
+      updatedAt: null,
+      checkedAt,
+      rowCount: null,
+      sizeBytes: null,
+      staleAfterHours: null,
+      details: error instanceof Error ? error.message : "No fue posible consultar la hoja Macroeconómico.",
+    };
+  }
 }
 
 async function inspectDollarHistory(checkedAt: string): Promise<MonitoredSource> {

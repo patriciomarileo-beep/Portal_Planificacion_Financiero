@@ -76,8 +76,8 @@ const reportLoading = () => <div className="portal-data-status" role="status"><R
 const NationalBenchmark = dynamic(() => import("./market/NationalBenchmark"), { loading: reportLoading });
 const InternationalBenchmark = dynamic(() => import("./market/InternationalBenchmark"), { loading: reportLoading });
 const ImportacionesIndustria = dynamic(() => import("./market/ImportacionesIndustria"), { loading: reportLoading });
-const MacroeconomicsMarket = dynamic(() => import("./market/MacroeconomicsMarket"), { loading: reportLoading });
-const RetailCncMarket = dynamic(() => import("./market/RetailCncMarket"), { loading: reportLoading });
+const MacroeconomicsMarket = dynamic(() => import("./market/executive/MacroExecutive"), { loading: reportLoading });
+const RetailCncMarket = dynamic(() => import("./market/executive/RetailExecutive"), { loading: reportLoading });
 const ChannelProfitability = dynamic(() => import("./profitability/ChannelProfitability"), { loading: reportLoading });
 const CountryProfitability = dynamic(() => import("./profitability/CountryProfitability"), { loading: reportLoading });
 const StoreSensitivity = dynamic(() => import("./profitability/StoreSensitivity"), { loading: reportLoading });

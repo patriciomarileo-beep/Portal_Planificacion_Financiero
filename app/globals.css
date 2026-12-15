@@ -734,6 +734,7 @@ header .portal-nav-items button {
 .market-table-panel td:first-child { color: #183e72; text-align: left; }
 .market-state { min-height: calc(100vh - 70px); display: grid; place-content: center; gap: 8px; color: #63758c; }
 .market-state.error strong { color: #c52d40; }
+.market-source-warning { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #e7c879; border-radius: 8px; background: #fff8e7; color: #765719; font-size: 13px; }
 .market-source svg { width: 12px; height: 12px; margin-left: 5px; }
 .international-filters { align-items: end; }
 .international-search { min-width: 250px !important; }
@@ -7831,6 +7832,42 @@ td:nth-child(12) > small {
   min-width: 0;
 }
 
+.data-sources-report-filter {
+  display: block;
+  flex: 0 1 250px;
+  min-width: 220px;
+  color: #718197;
+  font-size: 9px;
+  letter-spacing: .1em;
+}
+
+.data-sources-report-filter details[data-dropdown].sales-margin-multiselect {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  flex: none;
+  color: #18355d;
+  letter-spacing: 0;
+}
+
+.data-sources-report-filter .sales-margin-multiselect-options {
+  width: 280px;
+  min-width: 100%;
+  max-width: min(280px, calc(100vw - 32px));
+}
+
+.data-sources-report-filter .sales-margin-multiselect > summary,
+.data-sources-report-filter .sales-margin-multiselect > summary strong,
+.data-sources-report-filter .sales-margin-multiselect-options > button,
+.data-sources-report-filter .sales-margin-multiselect-options > label {
+  white-space: nowrap;
+}
+
+.data-sources-report-filter .sales-margin-multiselect > summary strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .data-sources-search {
   box-sizing: border-box;
   display: flex;
@@ -8074,6 +8111,25 @@ td:nth-child(12) > small {
   background: #fff;
 }
 
+.data-source-sheet-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.data-source-sheet-link svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: #188038;
+}
+
+.data-source-sheet-link a {
+  color: #174a2b;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .data-source-feed-links {
   display: flex;
   flex-wrap: wrap;
@@ -8189,8 +8245,10 @@ td:nth-child(12) > small {
   }
 
   .data-sources-actions .data-sources-refresh,
-  .data-sources-search {
+  .data-sources-search,
+  .data-sources-report-filter {
     width: 100%;
+    max-width: none;
   }
 
   .data-sources-summary {

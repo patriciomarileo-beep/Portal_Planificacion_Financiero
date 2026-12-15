@@ -13,6 +13,12 @@ export async function proxy(request: NextRequest) {
     return response;
   };
   const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
+  const localMarketPreview = process.env.NODE_ENV === "development"
+    && ["localhost", "127.0.0.1"].includes(request.nextUrl.hostname)
+    && path.startsWith("/data/market/");
+  const localMacroPreview = process.env.NODE_ENV === "development"
+    && ["localhost", "127.0.0.1"].includes(request.nextUrl.hostname)
+    && path === "/api/market-macro";
   if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method) && path.startsWith("/api/") && path !== "/api/auth/email") {
     try { requireSameOrigin(request); } catch (error) { return secure(errorResponse(error, "proxy.origin")); }
   }

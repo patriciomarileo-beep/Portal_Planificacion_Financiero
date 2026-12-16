@@ -42,7 +42,7 @@ import {
 
 import SalesMarginTable from "@/modules/sales-margin/ui/SalesMarginTable";
 import SalesMarginBrandGlossary from "@/modules/sales-margin/ui/SalesMarginBrandGlossary";
-import SalesMarginMultiSelectFilter from "@/modules/sales-margin/ui/SalesMarginMultiSelectFilter";
+import SalesMarginFilterBar from "@/modules/sales-margin/ui/SalesMarginFilterBar";
 
 import {
   BarChart3,
@@ -53,12 +53,9 @@ import {
   Tags,
   TrendingDown,
   TrendingUp,
-  X,
 } from "lucide-react";
 
-import MonthPeriodFilter, {
-  type MonthPeriod,
-} from "@/modules/shared/ui/MonthPeriodFilter";
+import type { MonthPeriod } from "@/modules/shared/ui/MonthPeriodFilter";
 
 
 import { formatSourceUpdatedAt } from "../source-updated-at";
@@ -552,80 +549,83 @@ export default function SalesMargin({
             </button>;
           })}
         </nav>
-        <div className={`sales-margin-toolbar${view === "chainBrand" ? " with-chain-filter" : ""}`}>
-          <div className="sales-margin-toolbar-title"><small>DETALLE DEL INFORME</small><h2>{visibleTabs.find((tab) => tab.id === view)?.label}</h2></div>
-          <SalesMarginMultiSelectFilter
-            label="MARCA"
-            plural="MARCAS"
-            allLabel="TODAS"
-            options={filterOptions.brands}
-            selected={brandFilter}
-            onChange={(values) => changeFilter("brands", values)}
-            emptySelectionLabel={dependentSelectionLabel(filterOptions.brands, "MARCAS", activeChannelFilter.length > 0 || hasActiveChainFilter || classFilter.length > 0)}
-          />
-          <SalesMarginMultiSelectFilter
-            label="CANAL"
-            plural="CANALES"
-            allLabel="TODOS"
-            options={filterOptions.channels}
-            selected={activeChannelFilter}
-            onChange={(values) => changeFilter("channels", values)}
-            emptySelectionLabel={includeChain ? chainBusiness : dependentSelectionLabel(filterOptions.channels, "CANALES", brandFilter.length > 0 || hasActiveChainFilter || classFilter.length > 0)}
-            locked={includeChain}
-          />
-          {view === "chainBrand" && <SalesMarginMultiSelectFilter
-            label="CADENA"
-            plural="CADENAS"
-            allLabel="TODAS"
-            options={filterOptions.chains}
-            selected={chainFilter}
-            onChange={(values) => changeFilter("chains", values)}
-            emptySelectionLabel={dependentSelectionLabel(filterOptions.chains, "CADENAS", brandFilter.length > 0 || activeChannelFilter.length > 0 || classFilter.length > 0)}
-          />}
-          <SalesMarginMultiSelectFilter
-            label="CLASE"
-            plural="CLASES"
-            allLabel="TODAS"
-            options={filterOptions.classes}
-            selected={classFilter}
-            onChange={(values) => changeFilter("classes", values)}
-            emptySelectionLabel={dependentSelectionLabel(filterOptions.classes, "CLASES", brandFilter.length > 0 || activeChannelFilter.length > 0 || hasActiveChainFilter)}
-          />
-          <SalesMarginMultiSelectFilter
-            label="AÑO" 
-            plural="AÑOS" 
-            allLabel="TODOS" 
-            options={yearOptions} 
-            selected={effectiveYearFilter} 
-            onChange={changeYearFilter}
-            displayOption={labelForYear}/>
-          <MonthPeriodFilter
-            period={quarterFilter}
-            onPeriodChange={(period) => {
-              setExpandedTemporalRows(new Set());
-              setExpandedChains(new Set());
-              setExpandedGroupedBrands(new Set());
-              if (includeChain) setLoading(true);
-              setChainPage(0);
-              setQuarterFilter(period);
-            }}
-            months={monthOptions}
-            selectedMonths={selectedMonths}
-            onSelectedMonthsChange={(months) => {
-              setExpandedTemporalRows(new Set());
-              setExpandedChains(new Set());
-              setExpandedGroupedBrands(new Set());
-              if (includeChain) setLoading(true);
-              setChainPage(0);
-              setSelectedMonths(months);
-            }}
-            ariaLabel="Período de Venta y Margen"
-            className="sales-margin-quarter-filter"
-          />
-          <div className="sales-margin-toolbar-right">
-            {activeFilterCount > 0 && <button className="sales-margin-clear" type="button" onClick={clearFilters} title="Limpiar filtros"><X /> {activeFilterCount}</button>}
-          </div>
-        </div>
+        <SalesMarginFilterBar
+          title={visibleTabs.find((tab) => tab.id === view)?.label ?? ""}
+          showChainFilter={includeChain}
+          filters={{
+            brands: {
+              options: filterOptions.brands,
+              selected: brandFilter,
+              onChange: (values) => changeFilter("brands", values),
+              emptySelectionLabel: dependentSelectionLabel(
+                filterOptions.brands,
+                "MARCAS",
+                activeChannelFilter.length > 0 ||
+                  hasActiveChainFilter ||
+                  classFilter.length > 0,
+              ),
+            },
+            channels: {
+              options: filterOptions.channels,
+              selected: activeChannelFilter,
+              onChange: (values) => changeFilter("channels", values),
+              emptySelectionLabel: includeChain
+                ? chainBusiness
+                : dependentSelectionLabel(
+                    filterOptions.channels,
+                    "CANALES",
+                    brandFilter.length > 0 ||
+                      hasActiveChainFilter ||
+                      classFilter.length > 0,
+                  ),
+              locked: includeChain,
+            },
+            chains: {
+              options: filterOptions.chains,
+              selected: chainFilter,
+              onChange: (values) => changeFilter("chains", values),
+              emptySelectionLabel: dependentSelectionLabel(
+                filterOptions.chains,
+                "CADENAS",
+                brandFilter.length > 0 ||
+                  activeChannelFilter.length > 0 ||
+                  classFilter.length > 0,
+              ),
+            },
+            classes: {
+              options: filterOptions.classes,
+              selected: classFilter,
+              onChange: (values) => changeFilter("classes", values),
+              emptySelectionLabel: dependentSelectionLabel(
+                filterOptions.classes,
+                "CLASES",
+                brandFilter.length > 0 ||
+                  activeChannelFilter.length > 0 ||
+                  hasActiveChainFilter,
+              ),
+            },
+            years: {
+              options: yearOptions,
+              selected: effectiveYearFilter,
+              onChange: changeYearFilter,
+              displayOption: labelForYear,
+            },
+          }}
+          period={quarterFilter}
+          onPeriodChange={setQuarterFilter}
+          months={monthOptions}
+          selectedMonths={selectedMonths}
+          onSelectedMonthsChange={setSelectedMonths}
+          activeFilterCount={activeFilterCount}
+          onClear={clearFilters}
+          onPeriodInteraction={() => {
+            setExpandedTemporalRows(new Set());
+            setExpandedChains(new Set());
+            setExpandedGroupedBrands(new Set());
+            if (includeChain) setLoading(true);
+            setChainPage(0);
+          }}
+        />
 
         {loading && <div className="sales-margin-loading-status" role="status"><RefreshCw className="spin" />{payload ? "Actualizando datos… Puedes seguir revisando el informe." : "Cargando datos… Puedes elegir la vista y el período."}</div>}
         <SalesMarginTable

@@ -82,6 +82,14 @@ const salesMarginMultiSelectFilter = readFileSync(
   "utf8",
 );
 
+const salesMarginFilterBar = readFileSync(
+  new URL(
+    "../modules/sales-margin/ui/SalesMarginFilterBar.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+
 const payload = {
   rows: [
     { month: 1, quarter: "Q1", business: "BRICK & LIFE", chain: "", brand: "MARCA", class: "CALZADO", scenario: "2027P", sales: 12345, marginAmount: 5000 },
@@ -202,7 +210,8 @@ test("Chain by brand owns a locked Brick & Life channel filter", () => {
   assert.match(report, /const chainBusiness = "BRICK & LIFE"/);
   assert.match(report, /useState<string\[\]>\(\[chainBusiness\]\)/);
   assert.match(report, /const activeChannelFilter = includeChain \? chainChannelFilter : channelFilter/);
-  assert.match(report, /locked=\{includeChain\}/);
+  assert.match(report, /locked: includeChain/);
+  assert.match(salesMarginFilterBar, /locked=\{filters\.channels\.locked\}/);
   assert.match(salesMarginMultiSelectFilter, /!locked && \(/);
 
   const html = renderToString(createElement(SalesMargin, {

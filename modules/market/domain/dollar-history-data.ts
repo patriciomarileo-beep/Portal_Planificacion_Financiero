@@ -1,3 +1,7 @@
+/** Define y normaliza los datos históricos
+ * del dólar usados por el
+ * informe de mercado. */
+
 import { calendarDate } from "./indicator-data";
 
 export type DollarObservation = { date: string; value: number };

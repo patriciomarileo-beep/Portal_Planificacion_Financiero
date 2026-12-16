@@ -1,3 +1,4 @@
+/** Renderiza el inicio del portal y sus accesos directos a informes disponibles. */
 "use client";
 
 import type { ReactNode } from "react";

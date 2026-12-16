@@ -1,3 +1,4 @@
+/** Compone filtros, navegación y contenido de las vistas B&L. */
 "use client";
 
 import dynamic from "next/dynamic";

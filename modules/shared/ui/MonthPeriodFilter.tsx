@@ -1,3 +1,4 @@
+/** Selector compartido de año, trimestre y meses con búsqueda y selección múltiple. */
 "use client";
 
 import { Search } from "lucide-react";

@@ -1,3 +1,6 @@
+/** Renderiza los indicadores económicos
+ * a partir de los datos entregados por los
+ * servicios. */
 "use client";
 
 import {

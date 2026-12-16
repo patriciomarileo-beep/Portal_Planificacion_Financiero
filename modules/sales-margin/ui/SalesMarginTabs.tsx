@@ -1,3 +1,4 @@
+/** Presenta las pestañas de vista y delega al contenedor la selección y sus efectos. */
 "use client";
 
 import type { LucideIcon } from "lucide-react";

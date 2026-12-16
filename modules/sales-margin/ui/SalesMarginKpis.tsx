@@ -1,3 +1,4 @@
+/** Renderiza las tarjetas KPI; recibe valores y variaciones ya calculados. */
 import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 
 type SalesMarginKpisProps = {

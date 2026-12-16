@@ -1,3 +1,4 @@
+/** Presenta el análisis de ventas y rentabilidad por superficie de tienda. */
 import { AlertTriangle, ChevronDown, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import {

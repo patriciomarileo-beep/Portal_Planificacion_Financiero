@@ -1,3 +1,4 @@
+/** Renderiza las tablas de las vistas de Venta & Margen y sus interacciones de desglose. */
 "use client";
 
 import type { ReactNode } from "react";

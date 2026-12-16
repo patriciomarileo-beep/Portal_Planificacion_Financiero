@@ -1,3 +1,7 @@
+	/** Define la estructura de los
+   * indicadores económicos que consumen
+   * las vistas de Mercado. */
+
 export type MarketIndicator = {
   id: "dolar" | "uf" | "petroleo" | "cobre";
   label: string;

@@ -1,3 +1,4 @@
+/** Calcula indicadores y clasificaciones derivados del desempeño de cada tienda. */
 import type {
   BaseRow,
   StoreClassification,

@@ -1,3 +1,4 @@
+/** Renderiza el análisis Break-Even usando las métricas y períodos recibidos. */
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 

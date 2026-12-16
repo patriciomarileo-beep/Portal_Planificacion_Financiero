@@ -1,3 +1,4 @@
+/** Adapta los informes de Mercado al contenedor común de navegación y actualización. */
 "use client";
 
 import dynamic from "next/dynamic";

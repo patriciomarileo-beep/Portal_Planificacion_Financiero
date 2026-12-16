@@ -1,3 +1,4 @@
+/** Renderiza la matriz Four Walls y sus alertas a partir del análisis calculado. */
 "use client";
 
 import { useState } from "react";

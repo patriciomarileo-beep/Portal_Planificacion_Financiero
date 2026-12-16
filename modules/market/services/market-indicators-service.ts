@@ -1,3 +1,6 @@
+/** Obtiene los indicadores de mercado y
+ * adapta la respuesta para sus
+ * componentes. */
 import {
   parseMarketIndicators,
   type MarketIndicator,

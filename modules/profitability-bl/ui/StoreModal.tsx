@@ -1,3 +1,4 @@
+/** Muestra el detalle de una tienda en un diálogo y coordina su cierre. */
 import {
   Bar,
   BarChart,

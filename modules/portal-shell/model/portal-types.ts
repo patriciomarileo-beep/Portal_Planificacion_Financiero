@@ -1,3 +1,4 @@
+/** Define los tipos compartidos por la navegación y la composición del portal. */
 import type { LucideIcon } from "lucide-react";
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
 

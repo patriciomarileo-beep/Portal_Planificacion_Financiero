@@ -1,3 +1,4 @@
+/** Coordina vista, filtros y estado de trabajo del espacio B&L. */
 "use client";
 
 import {

@@ -1,3 +1,4 @@
+/** Contenedor del informe: conserva filtros, reglas dependientes, carga de datos y cálculos derivados. */
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

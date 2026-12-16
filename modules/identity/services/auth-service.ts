@@ -1,3 +1,6 @@
+/** Encapsula las llamadas HTTP del flujo de
+ * autenticación y normaliza sus respuestas. */
+
 import type { AuthUser } from "../domain/auth-user";
 
 type AuthConfigResponse = {

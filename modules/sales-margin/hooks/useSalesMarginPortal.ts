@@ -1,3 +1,4 @@
+/** Prefetches Venta & Margen y conserva la vista destino al abrir el informe desde el portal. */
 "use client";
 
 import {

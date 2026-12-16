@@ -1,3 +1,6 @@
+/** Encapsula las operaciones HTTP de
+ * administración de usuarios. */
+
 import type {
   UpdateUserInput,
   UsersPayload,

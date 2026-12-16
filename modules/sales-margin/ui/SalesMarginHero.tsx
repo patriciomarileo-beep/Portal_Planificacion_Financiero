@@ -1,3 +1,4 @@
+/** Presenta el título del informe y los metadatos de actualización de la fuente. */
 type SalesMarginHeroProps = {
   updatedAt: string;
 };

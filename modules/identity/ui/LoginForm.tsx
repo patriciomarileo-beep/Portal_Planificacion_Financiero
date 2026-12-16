@@ -1,3 +1,6 @@
+/** Presenta el formulario de acceso y delega la
+ * autenticación al servicio de identidad. */
+
 "use client";
 
 import type { ReactNode } from "react";

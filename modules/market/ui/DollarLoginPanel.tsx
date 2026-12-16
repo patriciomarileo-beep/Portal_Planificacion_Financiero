@@ -1,3 +1,6 @@
+/** Presenta el estado de acceso
+ * requerido para consultar el historial
+ * del dólar. */
 "use client";
 
 import {

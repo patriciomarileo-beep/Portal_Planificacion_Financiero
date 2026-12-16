@@ -1,3 +1,4 @@
+/** Presenta un grupo de navegación y sus submódulos seleccionables. */
 "use client";
 
 import type {

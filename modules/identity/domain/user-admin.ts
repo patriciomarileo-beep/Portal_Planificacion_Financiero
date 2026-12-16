@@ -1,3 +1,6 @@
+/** Define los tipos y reglas de dominio usados
+ * por la administración de usuarios. */
+
 export type UserCell =
   | string
   | number

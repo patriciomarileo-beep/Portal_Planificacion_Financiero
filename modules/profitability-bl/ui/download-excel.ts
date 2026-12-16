@@ -1,3 +1,4 @@
+/** Implementa las utilidades de descarga usadas por las exportaciones del informe. */
 export const downloadExcel = (filename: string, headers: string[], rows: (string | number)[][]) => {
   const escape = (value: string | number) =>
     String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

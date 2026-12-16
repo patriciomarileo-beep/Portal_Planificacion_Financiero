@@ -1,3 +1,5 @@
+/** Configura los grupos y submódulos que se
+ * muestran en la navegación principal. */
 import {
   BarChart3,
   Building2,

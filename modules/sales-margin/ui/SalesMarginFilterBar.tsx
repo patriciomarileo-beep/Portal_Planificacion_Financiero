@@ -1,3 +1,4 @@
+/** Presenta filtros de marca, canal, cadena, clase, año y período; recibe la lógica desde el contenedor. */
 "use client";
 
 import { X } from "lucide-react";

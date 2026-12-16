@@ -1,3 +1,4 @@
+/** Implementa un selector múltiple con búsqueda y navegación por teclado. */
 "use client";
 
 import { useEffect, useId, useState } from "react";

@@ -1,3 +1,4 @@
+/** Compone la marca del portal, la navegación principal y los controles de sesión. */
 "use client";
 
 import type { ReactNode } from "react";

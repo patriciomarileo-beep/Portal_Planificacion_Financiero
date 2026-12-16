@@ -1,3 +1,4 @@
+/** Reúne utilidades de formato específicas de las tablas y vistas B&L. */
 import type { Year } from "../domain/store-analysis";
 
 export const money = (n: number) =>

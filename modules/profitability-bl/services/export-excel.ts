@@ -1,3 +1,4 @@
+/** Construye y descarga la exportación Excel de los datos del informe. */
 export const downloadExcel = (
   filename: string,
   headers: string[],

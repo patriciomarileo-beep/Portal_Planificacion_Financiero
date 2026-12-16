@@ -1,3 +1,4 @@
+/** Enruta las vistas de Rentabilidad Forecast al informe correspondiente. */
 "use client";
 
 import dynamic from "next/dynamic";

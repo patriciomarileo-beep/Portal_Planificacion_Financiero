@@ -1,3 +1,5 @@
+/** Muestra la identidad y las acciones
+ * disponibles para la sesión actual. */
 "use client";
 
 import { useState } from "react";

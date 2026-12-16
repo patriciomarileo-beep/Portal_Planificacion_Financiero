@@ -1,3 +1,4 @@
+/** Presenta los controles compartidos del informe activo, incluida su acción de actualización. */
 "use client";
 
 import type { ReactNode } from "react";

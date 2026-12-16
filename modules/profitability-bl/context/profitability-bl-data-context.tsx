@@ -1,3 +1,4 @@
+/** Comparte el conjunto de datos de B&L entre sus vistas para evitar lecturas duplicadas. */
 "use client";
 
 import {

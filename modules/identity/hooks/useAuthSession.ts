@@ -1,3 +1,7 @@
+/** Sincroniza el estado de autenticación con la
+ * sesión del navegador y expone sus acciones a la
+ * interfaz. */
+
 "use client";
 
 import {

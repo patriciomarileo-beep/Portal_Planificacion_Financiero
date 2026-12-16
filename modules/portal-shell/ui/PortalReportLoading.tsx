@@ -1,3 +1,4 @@
+/** Presenta el estado de carga mientras se prepara el contenido de un informe. */
 "use client";
 
 import { RefreshCw } from "lucide-react";

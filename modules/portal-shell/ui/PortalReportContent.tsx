@@ -1,3 +1,4 @@
+/** Selecciona y renderiza el contenido del informe según la sección y vista activas. */
 "use client";
 
 import type { ProfitabilityBlWorkspaceState } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";

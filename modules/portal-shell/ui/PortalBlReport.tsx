@@ -1,3 +1,4 @@
+/** Adapta las vistas de Brick & Life al contenedor de informes del portal. */
 "use client";
 
 import type { ProfitabilityBlWorkspaceState } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";

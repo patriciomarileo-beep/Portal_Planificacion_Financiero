@@ -1,3 +1,4 @@
+/** Contiene transformaciones, filtros dependientes y reglas de presentación de las filas. */
 import type {
   SalesMarginRow as ApiRow,
   SalesMarginView,

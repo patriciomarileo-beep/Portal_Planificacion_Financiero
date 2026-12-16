@@ -1,3 +1,4 @@
+/** Renderiza el resumen ejecutivo B&L; los cálculos y el orden de métricas vienen del modelo. */
 "use client";
 
 import { useState } from "react";

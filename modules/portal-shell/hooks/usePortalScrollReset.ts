@@ -1,3 +1,6 @@
+/** Lleva la vista al inicio al cambiar de
+ * informe para evitar heredar la posición de
+ * scroll anterior. */
 "use client";
 
 import { useEffect, useRef } from "react";

@@ -1,3 +1,4 @@
+/** Renderiza el monitor de tiendas con sus filtros, alertas e indicadores. */
 "use client";
 
 import { useMemo, useState } from "react";

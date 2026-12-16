@@ -1,3 +1,5 @@
+/** Gestiona apertura, cierre y selección de
+ * grupos en la barra de navegación. */
 import type { FocusEvent } from "react";
 import type {
   Dispatch,

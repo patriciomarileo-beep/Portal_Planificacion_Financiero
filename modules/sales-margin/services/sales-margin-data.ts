@@ -1,3 +1,4 @@
+/** Gestiona la carga y caché de Venta & Margen, incluyendo solicitudes por años bajo demanda. */
 import type {
   SalesMarginPayload,
   SalesMarginYearStatus,

@@ -1,3 +1,4 @@
+/** Presenta el estado de construcción para secciones aún no habilitadas. */
 "use client";
 
 import { Building2 } from "lucide-react";

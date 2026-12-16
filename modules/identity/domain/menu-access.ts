@@ -1,3 +1,6 @@
+/** Centraliza la política de acceso al menú
+ * según el rol; la interfaz consulta estas reglas,
+ * pero no las redefine. */
 export const portalMenus = ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix", "users"] as const;
 export type PortalMenu = typeof portalMenus[number];
 

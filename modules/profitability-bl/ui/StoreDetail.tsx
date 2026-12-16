@@ -1,3 +1,4 @@
+/** Presenta el detalle financiero de una tienda para los períodos seleccionados. */
 import type { StoreRow } from "../domain/store-analysis";
 import { openingType } from "../domain/store-classification";
 import {

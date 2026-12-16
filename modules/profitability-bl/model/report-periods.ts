@@ -1,3 +1,4 @@
+/** Define las reglas de selección de períodos y meses para las vistas B&L. */
 import type { Year } from "../domain/store-analysis";
 
 export const years: Year[] = [2024, 2025, 2026, 2027];

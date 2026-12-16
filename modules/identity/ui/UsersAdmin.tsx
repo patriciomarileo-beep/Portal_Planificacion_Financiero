@@ -1,3 +1,7 @@
+/** Presenta la administración de usuarios;
+ * delega las operaciones de datos al servicio
+ * correspondiente. */
+
 "use client";
 
 import {

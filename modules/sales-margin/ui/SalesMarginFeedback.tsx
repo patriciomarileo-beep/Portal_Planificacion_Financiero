@@ -1,3 +1,4 @@
+/** Renderiza los estados de error, carga y ausencia de resultados sin controlar su estado. */
 import { RefreshCw } from "lucide-react";
 
 type SalesMarginFeedbackProps =

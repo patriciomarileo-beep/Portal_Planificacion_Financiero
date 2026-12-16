@@ -1,3 +1,4 @@
+/** Resuelve la clasificación mensual de tiendas usada por los análisis de B&L. */
 import type {
   StoreClassification,
 } from "./profitability-bl-data";

@@ -1,3 +1,4 @@
+/** Presenta la comparación interanual de los indicadores B&L. */
 import {
   ArrowDownRight,
   ArrowUpRight,

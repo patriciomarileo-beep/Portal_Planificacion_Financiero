@@ -1,3 +1,4 @@
+/** Presenta los valores detallados de un punto seleccionado en los gráficos B&L. */
 import { money } from "../model/report-formatters";
 
 type TooltipPayloadItem = {

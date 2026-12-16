@@ -1,3 +1,4 @@
+/** Conecta las vistas de Venta & Margen con la navegación y el ciclo de vida del portal. */
 "use client";
 
 import dynamic from "next/dynamic";

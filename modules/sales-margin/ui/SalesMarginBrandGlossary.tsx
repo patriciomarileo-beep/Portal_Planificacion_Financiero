@@ -1,3 +1,4 @@
+/** Explica la composición de OTRAS con el detalle de marcas agrupadas globalmente y por cadena. */
 "use client";
 
 import { useEffect, useState } from "react";

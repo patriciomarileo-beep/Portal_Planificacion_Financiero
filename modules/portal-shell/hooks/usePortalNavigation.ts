@@ -1,3 +1,5 @@
+/** Mantiene la selección de sección e informe y
+ * resuelve la navegación del portal. */
 "use client";
 
 import { useCallback, useMemo, useState } from "react";

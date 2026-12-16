@@ -1,3 +1,4 @@
+/** Calcula los cuadrantes y alertas Four Walls a partir de las métricas por tienda. */
 import type {
   StoreRow,
   Year,

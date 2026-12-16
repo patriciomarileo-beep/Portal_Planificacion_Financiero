@@ -1,3 +1,4 @@
+/** Centraliza la resolución entre una sección del portal y su grupo de navegación. */
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
 import type {
   PortalGroup,

@@ -1,3 +1,4 @@
+/** Renderiza los grupos principales de navegación y su estado activo. */
 "use client";
 
 import type {

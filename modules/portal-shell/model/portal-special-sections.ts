@@ -1,3 +1,4 @@
+/** Registra secciones independientes que no siguen la estructura grupo-submenú. */
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
 import type {
   PortalSection,

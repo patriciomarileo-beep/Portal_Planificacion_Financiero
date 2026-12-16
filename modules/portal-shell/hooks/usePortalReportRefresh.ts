@@ -1,3 +1,5 @@
+/** Coordina la solicitud de actualización del
+ * informe activo y su finalización. */
 "use client";
 
 import {

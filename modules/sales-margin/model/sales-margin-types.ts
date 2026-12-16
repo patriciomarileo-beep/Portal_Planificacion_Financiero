@@ -1,3 +1,4 @@
+/** Define las estructuras de filas, métricas, períodos y vistas de Venta & Margen. */
 export type SalesMarginView = "summary" | "channel" | "chainBrand" | "brand" | "brandChannel" | "brandClass";
 
 export type SalesMarginRow = {

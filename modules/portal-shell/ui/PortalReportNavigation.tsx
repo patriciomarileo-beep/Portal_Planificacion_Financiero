@@ -1,3 +1,4 @@
+/** Renderiza la navegación secundaria de las vistas disponibles en el informe activo. */
 "use client";
 
 import type {

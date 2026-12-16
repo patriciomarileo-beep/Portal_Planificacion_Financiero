@@ -1,3 +1,4 @@
+/** Compone la estructura principal del portal y conecta navegación, encabezados e informes. */
 "use client";
 
 import type { AuthUser } from "@/modules/identity/domain/auth-user";

@@ -1,3 +1,6 @@
+/** Obtiene el historial del dólar y
+ * concentra el acceso a su fuente
+ * de datos. */
 import type {
   DollarHistoryPayload,
 } from "../domain/dollar-history-data";

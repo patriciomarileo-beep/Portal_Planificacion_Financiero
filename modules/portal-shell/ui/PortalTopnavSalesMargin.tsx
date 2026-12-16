@@ -1,3 +1,4 @@
+/** Presenta los accesos directos a las vistas propias de Venta & Margen. */
 "use client";
 
 import type {

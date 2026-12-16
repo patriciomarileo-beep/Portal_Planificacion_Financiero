@@ -1,3 +1,4 @@
+/** Normaliza los registros financieros de B&L antes de que los consuman las vistas. */
 export type StoreClassification =
   | "SSS"
   | "NS"

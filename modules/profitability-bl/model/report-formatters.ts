@@ -1,3 +1,4 @@
+/** Centraliza el formato numérico y textual compartido por los informes B&L. */
 export const money = (value: number) =>
   `${value < 0 ? "-" : ""}$${Math.round(Math.abs(value) / 1000).toLocaleString("es-CL")}`;
 

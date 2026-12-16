@@ -1,3 +1,4 @@
+/** Carga y conserva los datos compartidos que necesitan los informes del portal. */
 "use client";
 
 import {

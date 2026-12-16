@@ -1,3 +1,4 @@
+/** Define las métricas y el orden de presentación del resumen ejecutivo B&L. */
 import type { Metric } from "../domain/store-analysis";
 
 export type ExecutiveMetricRow = {

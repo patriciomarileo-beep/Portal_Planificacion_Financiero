@@ -1,3 +1,4 @@
+/** Encapsula la obtención de datos B&L desde el portal y adapta su respuesta. */
 import type {
   ProfitabilityBlData,
 } from "../domain/profitability-bl-data";

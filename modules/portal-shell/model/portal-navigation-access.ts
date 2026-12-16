@@ -1,3 +1,4 @@
+/** Resuelve qué grupos e informes puede ver cada rol. */
 import type { AuthUser } from "@/modules/identity/domain/auth-user";
 import { canAccessMenu } from "@/modules/identity/domain/menu-access";
 

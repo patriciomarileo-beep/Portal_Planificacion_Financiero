@@ -4,7 +4,16 @@ import { useEffect, useState } from "react";
 import { BarChart3, ChevronDown, Download, FileText, TrendingUp } from "lucide-react";
 import { CompanyLogo } from "./companyLogos";
 
-type Row = Record<string, string>;
+type Row = {
+  EMPRESA: string;
+  PERIODO_ORIGEN: string;
+  METRICA_ORIGEN: string;
+  VALOR: string;
+  VALOR_PERIODO_ANT: string;
+  TITULO_HOJA_ORIGEN: string;
+  ALCANCE: string;
+  PAIS: string;
+};
 type Scope = "Consolidado" | "Retail";
 type Value = { current: number | null; previous: number | null };
 type Company = { name: string; values: Record<string, Value> };
@@ -26,7 +35,7 @@ const indicators: Indicator[] = [
   { label: "EBITDA reportado (IFRS)", source: "EBITDA reportado (IFRS)", kind: "money", group: true },
   { label: "Margen EBITDA", source: "EBITDA Margen", kind: "percent" },
 ];
-const priority = ["FORUS", "Falabella", "Cencosud", "Hites", "Ripley", "Tricot", "Abc SA"];
+const priority = ["FORUS", "Falabella", "Cencosud", "Hites", "Ripley", "Tricot", "ABC SA"];
 const empty: Value = { current: null, previous: null };
 const number = (text = "") => {
   const trimmed = text.trim();
@@ -81,23 +90,6 @@ function rankCompanies(companies: Company[]) {
   return ranked.map((entry) => ({ ...entry, position: ranked.findIndex((other) => Math.abs(other.score - entry.score) < 1e-9) + 1 }));
 }
 
-function parseCsv(text: string): Row[] {
-  const records: string[][] = [];
-  let record: string[] = [], cell = "", quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (char === '"') {
-      if (quoted && text[i + 1] === '"') { cell += '"'; i++; } else quoted = !quoted;
-    } else if (!quoted && (char === "," || char === "\n")) {
-      record.push(cell.replace(/\r$/, "")); cell = "";
-      if (char === "\n") { records.push(record); record = []; }
-    } else cell += char;
-  }
-  if (cell || record.length) records.push([...record, cell]);
-  const [header = [], ...body] = records;
-  const keys = header.map((key) => key.replace(/^\uFEFF/, ""));
-  return body.filter((cells) => cells.length === keys.length).map((cells) => Object.fromEntries(keys.map((key, index) => [key, cells[index]])));
-}
 function periodOrder(period: string) {
   const match = period.match(/^(\d+)([TM])([0-9]{2,4})$/i);
   if (!match) return -1;
@@ -105,12 +97,8 @@ function periodOrder(period: string) {
   return year * 12 + Number(match[1]) * (match[2].toUpperCase() === "T" ? 3 : 1);
 }
 function isScope(row: Row, scope: Scope) {
-  const title = row.TITULO_HOJA_ORIGEN || "";
-  if (/Chile Retail/i.test(title)) return scope === "Retail";
-  if (/Total Empresa/i.test(title)) return scope === "Consolidado";
-  if (title.trim()) return false;
-  // La fuente histórica no titula Chile Retail en trimestres ni Total Empresa en acumulados.
-  return scope === (/^\d+T\d+/i.test(row.PERIODO_ORIGEN || "") ? "Retail" : "Consolidado");
+  if (scope === "Consolidado") return row.ALCANCE === "TOTAL_EMPRESA";
+  return row.ALCANCE === "RETAIL_PAIS" && row.PAIS.toUpperCase() === "CHILE";
 }
 function companiesFor(rows: Row[], period: string, scope: Scope): Company[] {
   const byName = new Map<string, Company>();
@@ -158,14 +146,20 @@ export default function NationalBenchmark() {
   const [scope, setScope] = useState<Scope>("Consolidado");
   const [selected, setSelected] = useState("Todas");
   useEffect(() => {
-    fetch("/data/market/national-source.csv", { cache: "no-store" })
+    const controller = new AbortController();
+    fetch("/api/market/national-benchmark", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw Error(await sourceError(response));
-        return response.text();
+        return response.json() as Promise<{ rows: Row[] }>;
       })
-      .then((text) => setRows(parseCsv(text)))
-      .catch((cause: Error) => setError(cause.message))
-      .finally(() => setLoading(false));
+      .then((payload) => setRows(payload.rows))
+      .catch((cause: Error) => {
+        if (cause.name !== "AbortError") setError(cause.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, []);
   const periods = [...new Set(rows.map((row) => row.PERIODO_ORIGEN))].filter((item) => periodOrder(item) > 0 && rows.some((row) => row.PERIODO_ORIGEN === item && row.EMPRESA === "FORUS" && row.METRICA_ORIGEN === "Ingresos" && isScope(row, "Consolidado")))
     .sort((a, b) => periodOrder(a) - periodOrder(b));

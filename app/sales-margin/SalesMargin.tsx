@@ -45,7 +45,7 @@ import SalesMarginBrandGlossary from "@/modules/sales-margin/ui/SalesMarginBrand
 import SalesMarginFilterBar from "@/modules/sales-margin/ui/SalesMarginFilterBar";
 import SalesMarginKpis from "@/modules/sales-margin/ui/SalesMarginKpis";
 import SalesMarginTabs from "@/modules/sales-margin/ui/SalesMarginTabs";
-
+import SalesMarginHero from "@/modules/sales-margin/ui/SalesMarginHero";
 
 import {
   BarChart3,
@@ -512,18 +512,9 @@ export default function SalesMargin({
   const initialLoading = loading && (!payload || !payloadMatchesPeriod);
 
   return <section className="sales-margin-module">
-    <header className="sales-margin-hero">
-      <div>
-        <label>PLANIFICACIÓN FINANCIERA · PRESUPUESTO 2027</label>
-        <h1>Venta <em>& Margen</em></h1>
-        <p>Lectura consolidada por período, canal, marca y clase con datos directos de BigQuery.</p>
-      </div>
-      <aside className="sales-margin-hero-meta">
-        <b>INFORME EN MM$</b>
-        <small>FUENTE · BIGQUERY</small>
-        <small>ACTUALIZACIÓN FUENTE · {payload ? refreshedAt : "Consultando…"}</small>
-      </aside>
-    </header>
+    <SalesMarginHero
+      updatedAt={payload ? refreshedAt : "Consultando…"}
+    />
 
     {error && <div className="sales-margin-state error" role="alert">
       <strong>No pudimos cargar el informe</strong><p>{error}</p><button type="button" onClick={() => void load()}>Reintentar</button>

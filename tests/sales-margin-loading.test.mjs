@@ -934,12 +934,18 @@ test("Sales and Margin displays the source update date and time", () => {
   const route = readFileSync(new URL("../app/api/sales-margin/route.ts", import.meta.url), "utf8");
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
   const formatted = formatSourceUpdatedAt("2026-11-23T18:30:00.000Z");
-
+  const hero = readFileSync(
+    new URL(
+      "../modules/sales-margin/ui/SalesMarginHero.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
   assert.match(formatted, /23(?:-|\/|\s)11(?:-|\/|\s)2026|23\s+nov\.?\s+2026/i);
   assert.match(formatted, /(?:15|3):30/);
   assert.match(formatSourceUpdatedAt("2026-11-09"), /hora no informada/);
   assert.match(route, /tableLastModifiedExpression\(sourceTable\)/);
-  assert.match(report, /ACTUALIZACIÓN FUENTE/);
+  assert.match(hero, /ACTUALIZACIÓN FUENTE/);
   assert.match(report, /formatSourceUpdatedAt\(payload\?\.refreshedAt\)/);
 });
 
@@ -948,13 +954,19 @@ test("every MM$ report badge uses the standardized BigQuery source metadata", ()
     new URL("../modules/profitability-bl/ui/ProfitabilityBlWorkspace.tsx", import.meta.url),
     "utf8",
   );
-  const salesMargin = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
+  const salesMarginHero = readFileSync(
+    new URL(
+      "../modules/sales-margin/ui/SalesMarginHero.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
   const forecast = readFileSync(new URL("../app/profitability/ChannelProfitability.tsx", import.meta.url), "utf8");
   const kpi = readFileSync(new URL("../app/kpi/KpiConsolidado.tsx", import.meta.url), "utf8");
   const standardizedBadge = /<b>INFORME EN MM\$<\/b>\s*<small>FUENTE · BIGQUERY<\/small>\s*<small>ACTUALIZACIÓN FUENTE ·/;
 
   assert.match(profitabilityBlWorkspace, standardizedBadge);
-  assert.match(salesMargin, standardizedBadge);
+  assert.match(salesMarginHero, standardizedBadge);
   assert.match(forecast, standardizedBadge);
   assert.match(kpi, standardizedBadge);
 });

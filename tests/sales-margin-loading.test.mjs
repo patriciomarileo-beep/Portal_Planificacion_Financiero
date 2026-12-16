@@ -16,10 +16,12 @@ const {
 } = await import("../modules/sales-margin/services/sales-margin-data.ts");
 const { formatSourceUpdatedAt } = await import("../app/source-updated-at.ts");
 const {
+  default: SalesMargin,
+} = await import("../app/sales-margin/SalesMargin.tsx");
+const {
   appendChainGroupedBrandDetails,
   buildDisplayRows,
   chainBrandRowsForAccordion,
-  default: SalesMargin,
   reconcileSalesMarginFilters,
   salesMarginChainDisplayName,
   salesMarginBrandsForFilters,
@@ -28,27 +30,53 @@ const {
   salesMarginChannelsForFilters,
   salesMarginClassesForFilters,
   sortChainLabels,
-} = await import("../app/sales-margin/SalesMargin.tsx");
+} = await import("../modules/sales-margin/model/sales-margin-view-model.ts");
 
-const navigation = readFileSync(
+const portalGroups = readFileSync(
   new URL(
-    "../modules/portal-shell/model/portal-navigation.ts",
-    import.meta.url,
-  ),
-  "utf8",
-)
-
-const portalTopbar = readFileSync(
-  new URL(
-    "../modules/portal-shell/ui/PortalTopbar.tsx",
+    "../modules/portal-shell/model/portal-groups.ts",
     import.meta.url,
   ),
   "utf8",
 );
 
+const salesMarginBrandGlossary = readFileSync(
+  new URL(
+    "../modules/sales-margin/ui/SalesMarginBrandGlossary.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+
+const portalTopbar = [
+  "PortalTopbar.tsx",
+  "PortalTopnav.tsx",
+  "PortalTopnavSalesMargin.tsx",
+  "PortalTopnavGroup.tsx",
+].map((name) => readFileSync(
+  new URL(`../modules/portal-shell/ui/${name}`, import.meta.url),
+  "utf8",
+)).join("\n");
+
 const portalHome = readFileSync(
   new URL(
     "../modules/portal-shell/ui/PortalHome.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+
+const salesMarginTable = readFileSync(
+  new URL(
+    "../modules/sales-margin/ui/SalesMarginTable.tsx",
+    import.meta.url,
+  ),
+  "utf8",
+);
+
+const salesMarginMultiSelectFilter = readFileSync(
+  new URL(
+    "../modules/sales-margin/ui/SalesMarginMultiSelectFilter.tsx",
     import.meta.url,
   ),
   "utf8",
@@ -175,7 +203,7 @@ test("Chain by brand owns a locked Brick & Life channel filter", () => {
   assert.match(report, /useState<string\[\]>\(\[chainBusiness\]\)/);
   assert.match(report, /const activeChannelFilter = includeChain \? chainChannelFilter : channelFilter/);
   assert.match(report, /locked=\{includeChain\}/);
-  assert.match(report, /!locked && <button/);
+  assert.match(salesMarginMultiSelectFilter, /!locked && \(/);
 
   const html = renderToString(createElement(SalesMargin, {
     sessionScope: "chain-channel-default",
@@ -184,30 +212,28 @@ test("Chain by brand owns a locked Brick & Life channel filter", () => {
   assert.match(html, /CANAL<strong>BRICK &amp; LIFE<\/strong>/);
 });
 
-test("the API and report expose the exact brands grouped as OTRAS", () => {
+test("the API and OTRAS glossary expose the exact grouped brands", () => {
   const route = readFileSync(new URL("../app/api/sales-margin/route.ts", import.meta.url), "utf8");
-  const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
   assert.match(route, /TO_JSON_STRING\(ARRAY_AGG\(STRUCT\(/);
   assert.match(route, /brand AS name/);
   assert.match(route, /ROUND\(total_sales \/ 1000000, 2\) AS totalSalesMm/);
   assert.match(route, /thresholdMm: 50/);
-  assert.match(report, /sales-margin-brand-glossary-trigger/);
-  assert.match(report, /Composición de “OTRAS”/);
-  assert.match(report, /payload\.brandGrouping\.brands\.map/);
+  assert.match(salesMarginBrandGlossary, /sales-margin-brand-glossary-trigger/);
+  assert.match(salesMarginBrandGlossary, /Composición de “OTRAS”/);
+  assert.match(salesMarginBrandGlossary, /payload\.brandGrouping\.brands\.map/);
 });
 
 test("the OTRAS glossary exposes grouped brands globally and by chain", () => {
   const route = readFileSync(new URL("../app/api/sales-margin/route.ts", import.meta.url), "utf8");
-  const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(route, /chain_grouped_brands_json/);
   assert.match(route, /const groupedBrandsByChain/);
   assert.match(route, /chainBrandGrouping: \{/);
-  assert.match(report, /brandGlossarySection/);
-  assert.match(report, /Vista general<small>/);
-  assert.match(report, /Por cadena<small>/);
-  assert.match(report, /sales-margin-brand-glossary-chains/);
-  assert.match(report, /chainGlossaryGroups\.map/);
+  assert.match(salesMarginBrandGlossary, /const \[section, setSection\]/);
+  assert.match(salesMarginBrandGlossary, /Vista general[\s\S]*Agrupación transversal/);
+  assert.match(salesMarginBrandGlossary, /Por cadena[\s\S]*Composición específica/);
+  assert.match(salesMarginBrandGlossary, /sales-margin-brand-glossary-chains/);
+  assert.match(salesMarginBrandGlossary, /chainGroups\.map/);
   assert.match(styles, /\.sales-margin-brand-glossary-tabs \{/);
   assert.match(styles, /\.sales-margin-brand-glossary-chains > details \{/);
 });
@@ -229,13 +255,13 @@ test("the 2027 home call to action opens the Sales and Margin consolidated view"
 });
 
 test("Forbox replaces Toolbox AP across navigation and authorization", () => {
-  const portal = readFileSync(
-    new URL(
-      "../modules/portal-shell/ui/PortalReportContent.tsx",
-      import.meta.url,
-    ),
+  const portal = [
+    "PortalReportContent.tsx",
+    "PortalConstructionPage.tsx",
+  ].map((name) => readFileSync(
+    new URL(`../modules/portal-shell/ui/${name}`, import.meta.url),
     "utf8",
-  );
+  )).join("\n");
   
   const menuAccess = readFileSync(
     new URL(
@@ -247,7 +273,7 @@ test("Forbox replaces Toolbox AP across navigation and authorization", () => {
   const ingestRoute = readFileSync(new URL("../app/api/ingesta-bigquery/route.ts", import.meta.url), "utf8");
   const planning = readFileSync(new URL("../app/toolbox/ToolboxPlanning.tsx", import.meta.url), "utf8");
 
-  assert.match(navigation, /id: "forbox",\s*label: "Forbox"/);
+  assert.match(portalGroups, /id: "forbox",\s*label: "Forbox"/);
   assert.match(portal, /portalSection === "forbox"/);
   assert.match(portal, /"PRÓXIMAMENTE"/);
   assert.doesNotMatch(portal, /Toolbox AP|id: "toolbox"/);
@@ -269,7 +295,7 @@ test("the topbar exposes Sales and Margin as a dropdown with all its native view
 
   assert.match(
     portalTopbar,
-    /openTopnavGroup === "sales-margin"/,
+    /menu: "sales-margin"/,
   );
 
   assert.match(
@@ -490,7 +516,7 @@ test("temporal drilldown keeps every logical row and nests its months", () => {
 
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(report, /sales-margin-drilldown-toggle/);
+  assert.match(salesMarginTable, /sales-margin-drilldown-toggle/);
   assert.match(report, /expandedTemporalRows\.has\(row\.parentKey\)/);
   assert.match(styles, /\.sales-margin-table\.view-chainBrand tbody th \{ vertical-align: middle; text-align: left; \}/);
 });
@@ -519,9 +545,9 @@ test("a single-month table filter keeps unique React rows and never mixes quarte
     assert.equal(display.some((row) => row.metrics["2027P"]?.sales === 20 || row.metrics["2027P"]?.sales === 40), false);
   }
 
-  const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
-  assert.match(report, /aggregate-\$\{quarterFilter\}-\$\{activeMonths\.join\("-"\)\}/);
-  assert.match(report, /`month-\$\{month\}`/);
+  const viewModel = readFileSync(new URL("../modules/sales-margin/model/sales-margin-view-model.ts", import.meta.url), "utf8");
+  assert.match(viewModel, /aggregate-\$\{quarterFilter\}-\$\{activeMonths\.join\("-"\)\}/);
+  assert.match(viewModel, /`month-\$\{month\}`/);
 });
 
 test("the Sales and Margin month filter starts empty and keeps the annual view until a month is selected", () => {
@@ -717,7 +743,7 @@ test("Chain by brand paginates groups and exposes a full left-aligned interactiv
   assert.match(report, /visibleChainNames/);
   assert.match(report, /buildDisplayRows\([\s\S]*visibleChainNames/);
   assert.match(report, /className="sales-margin-chain-pagination"/);
-  assert.match(report, /sales-margin-chain-cell\$\{isExpandedChain \? " is-expanded"/);
+  assert.match(salesMarginTable, /sales-margin-chain-cell\$\{isExpandedChain \? " is-expanded"/);
   assert.match(styles, /\.sales-margin-table\.view-chainBrand tbody th \{ vertical-align: middle; text-align: left; \}/);
   assert.match(styles, /tbody th\.sales-margin-chain-cell \{[\s\S]*position: relative;[\s\S]*padding: 0;/);
   assert.match(styles, /\.sales-margin-chain-toggle \{[\s\S]*position: absolute;[\s\S]*inset: 0;[\s\S]*justify-content: flex-start;/);
@@ -756,9 +782,10 @@ test("Chain by brand sorts chains and brands alphabetically or by scenario sales
   );
 
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
-  assert.match(report, /ArrowUpDown/);
-  assert.match(report, /className="sales-margin-sort-button/);
-  assert.match(report, /changeChainSort\(key\)/);
+  assert.match(salesMarginTable, /ArrowUpDown/);
+  assert.match(salesMarginTable, /sales-margin-sort-button/);
+  assert.match(salesMarginTable, /onClick=\{\(\) => onSort\(key\)\}/);
+  assert.match(report, /onSort=\{changeChainSort\}/);
 });
 
 test("OTRAS exposes its original brands as an independent nested accordion", () => {
@@ -830,13 +857,12 @@ test("Chain by brand abbreviates display names without changing grouping keys", 
 });
 
 test("Chain totals are white while collapsed and blue only when expanded", () => {
-  const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(report, /const highlightTotal = row\.total === true/);
-  assert.match(report, /\(isChainTotal && isExpandedChain\)/);
-  assert.match(report, /row\.primary === "CONSOLIDADO"/);
-  assert.match(report, /isChainTotal \? "chain-total"/);
-  assert.match(report, /isChainTotal && isExpandedChain \? "is-expanded"/);
+  assert.match(salesMarginTable, /const highlightTotal\s*=\s*row\.total === true/);
+  assert.match(salesMarginTable, /\(isChainTotal && isExpandedChain\)/);
+  assert.match(salesMarginTable, /row\.primary === "CONSOLIDADO"/);
+  assert.match(salesMarginTable, /isChainTotal \? "chain-total"/);
+  assert.match(salesMarginTable, /isChainTotal && isExpandedChain \? "is-expanded"/);
   assert.match(styles, /tr\.chain-total:not\(\.is-expanded\) th,[\s\S]*tr\.chain-total:not\(\.is-expanded\) td \{[\s\S]*background: #fff;/);
   assert.match(styles, /th\.sales-margin-chain-cell\.is-expanded \{[\s\S]*background: #eaf2f8;/);
 });
@@ -859,9 +885,8 @@ test("Collapsed Chain by brand totals inherit the same column weights as Brand b
 });
 
 test("Chain labels align their name and count and left-align the Brand header", () => {
-  const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(report, /className="sales-margin-chain-copy"[\s\S]*<span>\{displayName\}<\/span>[\s\S]*<small>/);
+  assert.match(salesMarginTable, /className="sales-margin-chain-copy"[\s\S]*<span>\{displayName\}<\/span>[\s\S]*<small>/);
   assert.match(styles, /\.sales-margin-chain-copy \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*align-items: flex-start;/);
   assert.match(styles, /\.sales-margin-table\.view-chainBrand thead tr:first-child > th:nth-child\(2\) \{ text-align: left; \}/);
 });
@@ -1013,4 +1038,28 @@ test("authorization failures clear the cache and failed prefetch can be retried"
   fetch.mock.mockImplementation(async () => Response.json(payload));
   await loadSalesMargin("user-a");
   assert.deepEqual(getSalesMarginSnapshot("user-a"), payload);
+});
+
+
+test("Sales Margin multiselect keeps search and keyboard selection", () => {
+  assert.match(
+    salesMarginMultiSelectFilter,
+    /placeholder=\{`Buscar \$\{label\.toLocaleLowerCase\("es"\)\}`\}/,
+  );
+  assert.match(
+    salesMarginMultiSelectFilter,
+    /event\.key === "ArrowDown" \|\| event\.key === "ArrowUp"/,
+  );
+  assert.match(
+    salesMarginMultiSelectFilter,
+    /event\.key === "Enter"/,
+  );
+  assert.match(
+    salesMarginMultiSelectFilter,
+    /checked=\{selected\.includes\(option\)\}/,
+  );
+  assert.match(
+    salesMarginMultiSelectFilter,
+    /disabled=\{locked\}/,
+  );
 });

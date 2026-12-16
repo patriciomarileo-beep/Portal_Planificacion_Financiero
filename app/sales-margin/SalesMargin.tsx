@@ -1,13 +1,11 @@
 /** Contenedor del informe: conserva filtros, reglas dependientes, carga de datos y cálculos derivados. */
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getSalesMarginSnapshot,
-  loadSalesMargin,
   salesMarginDefaultYears,
   salesMarginYearOptions,
-  SalesMarginRequestError,
   deriveDefaultScenarioYears,
   displayScenarioLabel,
   sortSalesMarginYears,
@@ -58,6 +56,7 @@ import {
 } from "lucide-react";
 
 import type { MonthPeriod } from "@/modules/shared/ui/MonthPeriodFilter";
+import { useSalesMarginRequests } from "@/modules/sales-margin/hooks/useSalesMarginRequests";
 
 import { formatSourceUpdatedAt } from "../source-updated-at";
 
@@ -155,10 +154,6 @@ export default function SalesMargin({
   const [expandedGroupedBrands, setExpandedGroupedBrands] = useState<Set<string>>(() => new Set());
   const [chainSort, setChainSort] = useState<ChainSort>({ key: "chain", direction: "asc" });
   const [chainPage, setChainPage] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const handledRefreshKey = useRef(refreshKey);
-  
 
   const yearCatalog =
     payload?.yearCatalog ?? EMPTY_YEAR_CATALOG;
@@ -228,44 +223,26 @@ export default function SalesMargin({
     return () => window.clearTimeout(timeout);
   }, [desiredChainMonths, desiredChainPeriodKey, includeChain, quarterFilter]);
   const chainMonthsForRequest = includeChain ? chainRequest.months : null;
+  const {
+    loading,
+    setLoading,
+    error,
+    setError,
+    load,
+  } = useSalesMarginRequests({
+    sessionScope,
+    requestedYears,
+    includeChain,
+    chainMonths: chainMonthsForRequest,
+    refreshKey,
+    onRefreshComplete,
+    setPayload,
+  });
   const payloadMatchesPeriod = !includeChain || payload?.chainPeriodKey === desiredChainPeriodKey;
   const payloadRows = useMemo(
     () => payloadMatchesPeriod ? payload?.rows ?? [] : [],
     [payload, payloadMatchesPeriod],
   );
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setPayload(await loadSalesMargin(sessionScope, true, requestedYears, includeChain, chainMonthsForRequest));
-    } catch (loadError) {
-      if (loadError instanceof SalesMarginRequestError && [401, 403].includes(loadError.status)) setPayload(null);
-      setError(loadError instanceof Error ? loadError.message : "No fue posible cargar Venta & Margen.");
-    } finally {
-      setLoading(false);
-    }
-  }, [chainMonthsForRequest, includeChain, requestedYears, sessionScope]);
-
-  useEffect(() => {
-    let active = true;
-    void loadSalesMargin(sessionScope, false, requestedYears, includeChain, chainMonthsForRequest)
-      .then((body) => { if (active) setPayload(body); })
-      .catch((loadError) => {
-        if (active) {
-          if (loadError instanceof SalesMarginRequestError && [401, 403].includes(loadError.status)) setPayload(null);
-          setError(loadError instanceof Error ? loadError.message : "No fue posible cargar Venta & Margen.");
-        }
-      })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [chainMonthsForRequest, includeChain, requestedYears, sessionScope]);
-
-  useEffect(() => {
-    if (refreshKey === handledRefreshKey.current) return;
-    handledRefreshKey.current = refreshKey;
-    void load().finally(() => onRefreshComplete?.());
-  }, [refreshKey, load, onRefreshComplete]);
 
   const filterOptions = useMemo(() => {
     const rows = payloadRows;

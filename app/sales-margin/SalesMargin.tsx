@@ -46,12 +46,12 @@ import SalesMarginFilterBar from "@/modules/sales-margin/ui/SalesMarginFilterBar
 import SalesMarginKpis from "@/modules/sales-margin/ui/SalesMarginKpis";
 import SalesMarginTabs from "@/modules/sales-margin/ui/SalesMarginTabs";
 import SalesMarginHero from "@/modules/sales-margin/ui/SalesMarginHero";
+import SalesMarginFeedback from "@/modules/sales-margin/ui/SalesMarginFeedback";
 
 import {
   BarChart3,
   Boxes,
   Layers3,
-  RefreshCw,
   Store,
   Tags,
 } from "lucide-react";
@@ -516,9 +516,13 @@ export default function SalesMargin({
       updatedAt={payload ? refreshedAt : "Consultando…"}
     />
 
-    {error && <div className="sales-margin-state error" role="alert">
-      <strong>No pudimos cargar el informe</strong><p>{error}</p><button type="button" onClick={() => void load()}>Reintentar</button>
-    </div>}
+    {error && (
+      <SalesMarginFeedback
+        variant="error"
+        message={error}
+        onRetry={() => void load()}
+      />
+    )}
     <>
       <SalesMarginKpis
         loading={loading}
@@ -616,7 +620,12 @@ export default function SalesMargin({
           }}
         />
 
-        {loading && <div className="sales-margin-loading-status" role="status"><RefreshCw className="spin" />{payload ? "Actualizando datos… Puedes seguir revisando el informe." : "Cargando datos… Puedes elegir la vista y el período."}</div>}
+        {loading && (
+          <SalesMarginFeedback
+            variant="loading"
+            hasPayload={Boolean(payload)}
+          />
+        )}
         <SalesMarginTable
           view={view}
           hasMonthBreakdown={hasMonthBreakdown}
@@ -653,7 +662,9 @@ export default function SalesMargin({
             <button type="button" onClick={() => setChainPage(Math.min(chainPageCount - 1, safeChainPage + 1))} disabled={safeChainPage >= chainPageCount - 1}>Siguiente</button>
           </div>
         </nav>}
-        {!loading && !error && payload && visibleRows.length === 0 && <div className="sales-margin-empty">No hay registros que coincidan con la búsqueda.</div>}
+        {!loading && !error && payload && visibleRows.length === 0 && (
+          <SalesMarginFeedback variant="empty" />
+        )}
         <footer>
           <span><b>FUENTE</b> {payload?.source ?? "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CONSOLIDADA_TOOLBOX_CL"}</span>
           <SalesMarginBrandGlossary payload={payload} view={view} />

@@ -43,6 +43,7 @@ import {
 import SalesMarginTable from "@/modules/sales-margin/ui/SalesMarginTable";
 import SalesMarginBrandGlossary from "@/modules/sales-margin/ui/SalesMarginBrandGlossary";
 import SalesMarginFilterBar from "@/modules/sales-margin/ui/SalesMarginFilterBar";
+import SalesMarginKpis from "@/modules/sales-margin/ui/SalesMarginKpis";
 
 import {
   BarChart3,
@@ -51,8 +52,6 @@ import {
   RefreshCw,
   Store,
   Tags,
-  TrendingDown,
-  TrendingUp,
 } from "lucide-react";
 
 import type { MonthPeriod } from "@/modules/shared/ui/MonthPeriodFilter";
@@ -511,24 +510,17 @@ export default function SalesMargin({
       <strong>No pudimos cargar el informe</strong><p>{error}</p><button type="button" onClick={() => void load()}>Reintentar</button>
     </div>}
     <>
-      <div className="sales-margin-kpis" aria-busy={loading}>
-        <article>
-          <div className="sales-margin-kpi-head"><small>VENTA 2027P</small><BarChart3 /></div>
-          <div className="sales-margin-kpi-value"><b>{!payload ? "…" : `$${formatSales(metric2027.sales)}`}</b><span>MM$</span></div>
-          <div className={`sales-margin-kpi-variation ${variationClass(salesGrowth)}`}>
-            <small>VAR. 27P / 26E</small>
-            <strong>{salesGrowth !== null && (salesGrowth < 0 ? <TrendingDown /> : <TrendingUp />)} {!payload ? "…" : formatPercent(salesGrowth)}</strong>
-          </div>
-        </article>
-        <article>
-          <div className="sales-margin-kpi-head"><small>MARGEN 2027P</small><BarChart3 /></div>
-          <div className="sales-margin-kpi-value"><b>{!payload ? "…" : formatPercent(margin2027)}</b><span>MG %</span></div>
-          <div className={`sales-margin-kpi-variation ${variationClass(marginGrowth)}`}>
-            <small>VAR. 27P / 26E</small>
-            <strong>{marginGrowth !== null && (marginGrowth < 0 ? <TrendingDown /> : <TrendingUp />)} {!payload ? "…" : formatPercent(marginGrowth)}</strong>
-          </div>
-        </article>
-      </div>
+      <SalesMarginKpis
+        loading={loading}
+        salesValue={!payload ? "…" : `$${formatSales(metric2027.sales)}`}
+        marginValue={!payload ? "…" : formatPercent(margin2027)}
+        salesGrowth={salesGrowth}
+        marginGrowth={marginGrowth}
+        salesGrowthLabel={!payload ? "…" : formatPercent(salesGrowth)}
+        marginGrowthLabel={!payload ? "…" : formatPercent(marginGrowth)}
+        salesGrowthClass={variationClass(salesGrowth)}
+        marginGrowthClass={variationClass(marginGrowth)}
+      />
 
       <div className="sales-margin-panel">
         <nav className="sales-margin-tabs" aria-label="Vistas de Venta y Margen">

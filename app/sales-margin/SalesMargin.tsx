@@ -42,12 +42,12 @@ import {
 } from "@/modules/sales-margin/model/sales-margin-view-model";
 
 import SalesMarginTable from "@/modules/sales-margin/ui/SalesMarginTable";
-import SalesMarginBrandGlossary from "@/modules/sales-margin/ui/SalesMarginBrandGlossary";
 import SalesMarginFilterBar from "@/modules/sales-margin/ui/SalesMarginFilterBar";
 import SalesMarginKpis from "@/modules/sales-margin/ui/SalesMarginKpis";
 import SalesMarginTabs from "@/modules/sales-margin/ui/SalesMarginTabs";
 import SalesMarginHero from "@/modules/sales-margin/ui/SalesMarginHero";
 import SalesMarginFeedback from "@/modules/sales-margin/ui/SalesMarginFeedback";
+import SalesMarginFooter from "@/modules/sales-margin/ui/SalesMarginFooter";
 
 import {
   BarChart3,
@@ -666,11 +666,7 @@ export default function SalesMargin({
         {!loading && !error && payload && visibleRows.length === 0 && (
           <SalesMarginFeedback variant="empty" />
         )}
-        <footer>
-          <span><b>FUENTE</b> {payload?.source ?? "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CONSOLIDADA_TOOLBOX_CL"}</span>
-          <SalesMarginBrandGlossary payload={payload} view={view} />
-          <span>Referencia funcional: {payload?.sourceSheet}</span>
-        </footer>
+        <SalesMarginFooter payload={payload} view={view} />
       </div>
     </>
   </section>;

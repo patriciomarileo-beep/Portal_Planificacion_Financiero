@@ -44,6 +44,8 @@ import SalesMarginTable from "@/modules/sales-margin/ui/SalesMarginTable";
 import SalesMarginBrandGlossary from "@/modules/sales-margin/ui/SalesMarginBrandGlossary";
 import SalesMarginFilterBar from "@/modules/sales-margin/ui/SalesMarginFilterBar";
 import SalesMarginKpis from "@/modules/sales-margin/ui/SalesMarginKpis";
+import SalesMarginTabs from "@/modules/sales-margin/ui/SalesMarginTabs";
+
 
 import {
   BarChart3,
@@ -55,7 +57,6 @@ import {
 } from "lucide-react";
 
 import type { MonthPeriod } from "@/modules/shared/ui/MonthPeriodFilter";
-
 
 import { formatSourceUpdatedAt } from "../source-updated-at";
 
@@ -462,6 +463,24 @@ export default function SalesMargin({
       : { key, direction: key === "chain" || key === "brand" ? "asc" : "desc" });
     setChainPage(0);
   };
+
+  const selectView = (nextView: SalesMarginView) => {
+    if (
+      nextView === "chainBrand" &&
+      (
+        payload?.chainPeriodKey !== "annual" ||
+        !requestedYears.every((year) => payload?.chainYears?.includes(year))
+      )
+    ) {
+      setLoading(true);
+    }
+
+    setExpandedTemporalRows(new Set());
+    setExpandedChains(new Set());
+    setExpandedGroupedBrands(new Set());
+    setChainPage(0);
+    setView(nextView);
+  };
   const activeFilterCount = brandFilter.length
     + (includeChain ? 0 : channelFilter.length)
     + (view === "chainBrand" ? chainFilter.length : 0)
@@ -523,24 +542,11 @@ export default function SalesMargin({
       />
 
       <div className="sales-margin-panel">
-        <nav className="sales-margin-tabs" aria-label="Vistas de Venta y Margen">
-          {visibleTabs.map((tab) => {
-            const Icon = tab.icon;
-            return <button type="button" key={tab.id} className={view === tab.id ? "active" : ""} onClick={() => {
-              if (tab.id === "chainBrand" && (
-                payload?.chainPeriodKey !== "annual"
-                || !requestedYears.every((year) => payload?.chainYears?.includes(year))
-              )) setLoading(true);
-              setExpandedTemporalRows(new Set());
-              setExpandedChains(new Set());
-              setExpandedGroupedBrands(new Set());
-              setChainPage(0);
-              setView(tab.id);
-            }}>
-              <Icon /><span>{tab.label}</span>
-            </button>;
-          })}
-        </nav>
+        <SalesMarginTabs
+          tabs={visibleTabs}
+          activeView={view}
+          onSelect={selectView}
+        />
         <SalesMarginFilterBar
           title={visibleTabs.find((tab) => tab.id === view)?.label ?? ""}
           showChainFilter={includeChain}

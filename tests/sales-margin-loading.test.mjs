@@ -207,8 +207,12 @@ test("Chain by brand reads only Brick & Life and preserves original grouped bran
 
 test("Chain by brand owns a locked Brick & Life channel filter", () => {
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
+  const filterState = readFileSync(
+    new URL("../modules/sales-margin/hooks/useSalesMarginFilterState.ts", import.meta.url),
+    "utf8",
+  );
   assert.match(report, /const chainBusiness = "BRICK & LIFE"/);
-  assert.match(report, /useState<string\[\]>\(\[chainBusiness\]\)/);
+  assert.match(filterState, /useState<string\[\]>\(\[chainBusiness\]\)/);
   assert.match(report, /const activeChannelFilter = includeChain \? chainChannelFilter : channelFilter/);
   assert.match(report, /locked: includeChain/);
   assert.match(salesMarginFilterBar, /locked=\{filters\.channels\.locked\}/);
@@ -249,12 +253,16 @@ test("the OTRAS glossary exposes grouped brands globally and by chain", () => {
 
 test("the home exposes direct access to every native Sales and Margin view", () => {
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
+  const filterState = readFileSync(
+    new URL("../modules/sales-margin/hooks/useSalesMarginFilterState.ts", import.meta.url),
+    "utf8",
+  );
   for (const view of ["summary", "channel", "brand", "brandChannel", "brandClass", "chainBrand"]) {
     assert.match(portalHome, new RegExp(`\\["${view}",`));
   }
   assert.match(portalHome, /onOpenSalesMargin\(targetView\)/);
   assert.match(report, /initialView\?: SalesMarginView/);
-  assert.match(report, /useState<SalesMarginView>\(initialView\)/);
+  assert.match(filterState, /useState<SalesMarginView>\(initialView\)/);
 });
 
 test("the 2027 home call to action opens the Sales and Margin consolidated view", () => {
@@ -562,11 +570,14 @@ test("a single-month table filter keeps unique React rows and never mixes quarte
 test("the Sales and Margin month filter starts empty and keeps the annual view until a month is selected", () => {
   const report = readFileSync(new URL("../app/sales-margin/SalesMargin.tsx", import.meta.url), "utf8");
   const monthFilter = readFileSync(new URL("../modules/shared/ui/MonthPeriodFilter.tsx", import.meta.url), "utf8");
-
+  const filterState = readFileSync(
+    new URL("../modules/sales-margin/hooks/useSalesMarginFilterState.ts", import.meta.url),
+    "utf8",
+  );
   clearSalesMarginData();
   const html = renderToString(createElement(SalesMargin));
 
-  assert.match(report, /useState<number\[\]>\(\[\]\)/);
+  assert.match(filterState, /useState<number\[\]>\(\[\]\)/);
   assert.match(report, /setSelectedMonths\(\[\]\)/);
   assert.match(html, /<b>0(?:<!-- -->)? MESES<\/b>/);
   assert.match(html, /type="checkbox"\/>Enero/);
@@ -582,6 +593,10 @@ test("chain view filters are bidirectionally faceted", () => {
     { ...payload.rows[0], chain: "COLUMBIA.CL", brand: "COLUMBIA", business: "ECOMMERCE", class: "VESTUARIO" },
     { ...payload.rows[0], chain: "ROCKFORD", brand: "ROCKFORD", business: "BRICK & LIFE", class: "CALZADO" },
   ];
+  const filterState = readFileSync(
+    new URL("../modules/sales-margin/hooks/useSalesMarginFilterState.ts", import.meta.url),
+    "utf8",
+  );
 
   assert.deepEqual(salesMarginChainsForFilters(rows, ["HUSH PUPPIES"], [], []), ["HUSH PUPPIES"]);
   assert.deepEqual(salesMarginBrandsForFilters(rows, [], [], ["COLUMBIA.CL"]), ["COLUMBIA"]);

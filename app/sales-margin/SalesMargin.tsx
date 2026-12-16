@@ -46,6 +46,7 @@ import SalesMarginTabs from "@/modules/sales-margin/ui/SalesMarginTabs";
 import SalesMarginHero from "@/modules/sales-margin/ui/SalesMarginHero";
 import SalesMarginFeedback from "@/modules/sales-margin/ui/SalesMarginFeedback";
 import SalesMarginFooter from "@/modules/sales-margin/ui/SalesMarginFooter";
+import { useSalesMarginFilterState } from "@/modules/sales-margin/hooks/useSalesMarginFilterState";
 
 import {
   BarChart3,
@@ -55,17 +56,12 @@ import {
   Tags,
 } from "lucide-react";
 
-import type { MonthPeriod } from "@/modules/shared/ui/MonthPeriodFilter";
 import { useSalesMarginRequests } from "@/modules/sales-margin/hooks/useSalesMarginRequests";
 
 import { formatSourceUpdatedAt } from "../source-updated-at";
 
 type Scenario = string;
 type ScenarioLabel = string;
-
-type QuarterFilter = MonthPeriod;
-
-
 
 const EMPTY_YEAR_CATALOG: SalesMarginYearStatus[] = [];
 
@@ -140,15 +136,29 @@ export default function SalesMargin({
   onRefreshComplete?: () => void;
 }) {
   const [payload, setPayload] = useState<Payload | null>(() => getSalesMarginSnapshot(sessionScope));
-  const [view, setView] = useState<SalesMarginView>(initialView);
-  const [brandFilter, setBrandFilter] = useState<string[]>([]);
-  const [channelFilter, setChannelFilter] = useState<string[]>([]);
-  const [chainChannelFilter, setChainChannelFilter] = useState<string[]>([chainBusiness]);
-  const [chainFilter, setChainFilter] = useState<string[]>([]);
-  const [classFilter, setClassFilter] = useState<string[]>([]);
-  const [yearFilter, setYearFilter] = useState<ScenarioLabel[] | null>(null);
-  const [quarterFilter, setQuarterFilter] = useState<QuarterFilter>("ANUAL");
-  const [selectedMonths, setSelectedMonths] = useState<number[]>([]);
+  const {
+    view,
+    setView,
+    brandFilter,
+    setBrandFilter,
+    channelFilter,
+    setChannelFilter,
+    chainChannelFilter,
+    setChainChannelFilter,
+    chainFilter,
+    setChainFilter,
+    classFilter,
+    setClassFilter,
+    yearFilter,
+    setYearFilter,
+    quarterFilter,
+    setQuarterFilter,
+    selectedMonths,
+    setSelectedMonths,
+  } = useSalesMarginFilterState({
+    initialView,
+    chainBusiness,
+  });
   const [expandedTemporalRows, setExpandedTemporalRows] = useState<Set<string>>(() => new Set());
   const [expandedChains, setExpandedChains] = useState<Set<string>>(() => new Set());
   const [expandedGroupedBrands, setExpandedGroupedBrands] = useState<Set<string>>(() => new Set());

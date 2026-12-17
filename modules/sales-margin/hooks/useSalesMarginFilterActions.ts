@@ -26,6 +26,10 @@ type Options = {
   setChainFilter: Dispatch<SetStateAction<string[]>>;
   setClassFilter: Dispatch<SetStateAction<string[]>>;
   onFiltersChanged: () => void;
+  setYearFilter: Dispatch<SetStateAction<string[] | null>>;
+  setLoading: Dispatch<SetStateAction<boolean>>;
+  setError: Dispatch<SetStateAction<string>>;
+  onYearFilterChanged: () => void;
 };
 
 export function useSalesMarginFilterActions({
@@ -43,6 +47,10 @@ export function useSalesMarginFilterActions({
   setChainFilter,
   setClassFilter,
   onFiltersChanged,
+  setYearFilter,
+  setLoading,
+  setError,
+  onYearFilterChanged,
 }: Options) {
   const includeChain = view === "chainBrand";
   const activeChannelFilter = includeChain ? chainChannelFilter : channelFilter;
@@ -79,5 +87,12 @@ export function useSalesMarginFilterActions({
     onFiltersChanged();
   };
 
-  return { changeFilter };
+  const changeYearFilter = (years: string[]) => {
+    setLoading(true);
+    setError("");
+    setYearFilter(years);
+    onYearFilterChanged();
+  };
+
+  return { changeFilter, changeYearFilter };
 }

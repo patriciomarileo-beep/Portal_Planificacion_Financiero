@@ -254,7 +254,7 @@ export default function SalesMargin({
     [payload, payloadMatchesPeriod],
   );
 
-  const { changeFilter } = useSalesMarginFilterActions({
+  const { changeFilter, changeYearFilter } = useSalesMarginFilterActions({
     rows: payloadRows,
     view,
     chainBusiness,
@@ -268,7 +268,15 @@ export default function SalesMargin({
     setChainChannelFilter,
     setChainFilter,
     setClassFilter,
+    setYearFilter,
+    setLoading,
+    setError,
     onFiltersChanged: () => {
+      setExpandedChains(new Set());
+      setExpandedGroupedBrands(new Set());
+      setChainPage(0);
+    },
+    onYearFilterChanged: () => {
       setExpandedChains(new Set());
       setExpandedGroupedBrands(new Set());
       setChainPage(0);
@@ -478,14 +486,7 @@ export default function SalesMargin({
     + classFilter.length
     + (yearFilter === null ? 0 : Math.max(yearFilter.length, 1))
     + (quarterFilter === "ANUAL" ? 0 : 1);
-  const changeYearFilter = (years: ScenarioLabel[]) => {
-    setLoading(true);
-    setError("");
-    setYearFilter(years);
-    setExpandedChains(new Set());
-    setExpandedGroupedBrands(new Set());
-    setChainPage(0);
-  };
+
   const clearFilters = () => {
     setBrandFilter([]);
     setChannelFilter([]);

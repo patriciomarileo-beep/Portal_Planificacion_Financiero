@@ -25,7 +25,6 @@ import {
   groupedRows,
   monthLabels,
   quarterMonths,
-  reconcileSalesMarginFilters,
   salesMarginBrandsForFilters,
   salesMarginChannelsForFilters,
   salesMarginChainsForFilters,
@@ -36,7 +35,6 @@ import {
   type ChainSort,
   type ChainSortKey,
   type Metric,
-  type SalesMarginFilterKey,
 } from "@/modules/sales-margin/model/sales-margin-view-model";
 
 import SalesMarginTable from "@/modules/sales-margin/ui/SalesMarginTable";
@@ -47,6 +45,8 @@ import SalesMarginHero from "@/modules/sales-margin/ui/SalesMarginHero";
 import SalesMarginFeedback from "@/modules/sales-margin/ui/SalesMarginFeedback";
 import SalesMarginFooter from "@/modules/sales-margin/ui/SalesMarginFooter";
 import { useSalesMarginFilterState } from "@/modules/sales-margin/hooks/useSalesMarginFilterState";
+import { useSalesMarginFilterActions } from "@/modules/sales-margin/hooks/useSalesMarginFilterActions";
+
 
 import {
   BarChart3,
@@ -254,6 +254,27 @@ export default function SalesMargin({
     [payload, payloadMatchesPeriod],
   );
 
+  const { changeFilter } = useSalesMarginFilterActions({
+    rows: payloadRows,
+    view,
+    chainBusiness,
+    brandFilter,
+    channelFilter,
+    chainChannelFilter,
+    chainFilter,
+    classFilter,
+    setBrandFilter,
+    setChannelFilter,
+    setChainChannelFilter,
+    setChainFilter,
+    setClassFilter,
+    onFiltersChanged: () => {
+      setExpandedChains(new Set());
+      setExpandedGroupedBrands(new Set());
+      setChainPage(0);
+    },
+  });
+
   const filterOptions = useMemo(() => {
     const rows = payloadRows;
     const activeChains = view === "chainBrand" ? chainFilter : [];
@@ -266,24 +287,6 @@ export default function SalesMargin({
       classes: salesMarginClassesForFilters(rows, brandFilter, activeChannelFilter, activeChains),
     };
   }, [activeChannelFilter, payloadRows, view, brandFilter, chainFilter, classFilter, includeChain]);
-  const changeFilter = (changed: SalesMarginFilterKey, values: string[]) => {
-    const rows = payloadRows;
-    const next = reconcileSalesMarginFilters(rows, {
-      brands: brandFilter,
-      channels: activeChannelFilter,
-      chains: view === "chainBrand" ? chainFilter : [],
-      classes: classFilter,
-      [changed]: includeChain && changed === "channels" ? [chainBusiness] : values,
-    }, changed);
-    setBrandFilter(next.brands);
-    if (includeChain) setChainChannelFilter([chainBusiness]);
-    else setChannelFilter(next.channels);
-    if (view === "chainBrand") setChainFilter(next.chains);
-    setClassFilter(next.classes);
-    setExpandedChains(new Set());
-    setExpandedGroupedBrands(new Set());
-    setChainPage(0);
-  };
   const filteredSourceRows = useMemo(() => payloadRows.filter((row) =>
     (brandFilter.length === 0 || brandFilter.includes(row.brand))
     && (includeChain

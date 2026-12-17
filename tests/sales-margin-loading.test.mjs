@@ -593,10 +593,6 @@ test("chain view filters are bidirectionally faceted", () => {
     { ...payload.rows[0], chain: "COLUMBIA.CL", brand: "COLUMBIA", business: "ECOMMERCE", class: "VESTUARIO" },
     { ...payload.rows[0], chain: "ROCKFORD", brand: "ROCKFORD", business: "BRICK & LIFE", class: "CALZADO" },
   ];
-  const filterState = readFileSync(
-    new URL("../modules/sales-margin/hooks/useSalesMarginFilterState.ts", import.meta.url),
-    "utf8",
-  );
 
   assert.deepEqual(salesMarginChainsForFilters(rows, ["HUSH PUPPIES"], [], []), ["HUSH PUPPIES"]);
   assert.deepEqual(salesMarginBrandsForFilters(rows, [], [], ["COLUMBIA.CL"]), ["COLUMBIA"]);

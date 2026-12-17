@@ -1,10 +1,9 @@
-/** Compone la marca del portal, la navegación principal y los controles de sesión. */
+﻿/** Compone la marca del portal, la navegaciÃ³n principal y los controles de sesiÃ³n. */
 "use client";
 
 import type { ReactNode } from "react";
 
 import Image from "next/image";
-import { Menu } from "lucide-react";
 
 import type { PortalSectionId } from "../model/portal-types";
 import {
@@ -25,15 +24,12 @@ export function PortalTopbar({
 }: PortalTopbarProps) {
   const {
     canViewHome,
-    mobileNavOpen,
-    setMobileNavOpen,
     setOpenTopnavGroup,
     setPortalSection,
   } = navProps;
 
   const closeNavigation = () => {
     setOpenTopnavGroup(null);
-    setMobileNavOpen(false);
   };
 
   const openDefaultSection = () => {
@@ -63,22 +59,10 @@ export function PortalTopbar({
 
         <span>
           <b>Accountability Portal</b>
-          <small>Planificación · Forus</small>
+          <small>PlanificaciÃ³n Â· Forus</small>
         </span>
       </button>
 
-      <button
-        className="portal-mobile-toggle"
-        type="button"
-        onClick={() => {
-          setMobileNavOpen((current) => !current);
-          setOpenTopnavGroup(null);
-        }}
-        aria-expanded={mobileNavOpen}
-        aria-label="Abrir menú"
-      >
-        <Menu />
-      </button>
 
       <PortalTopnav {...navProps} />
 

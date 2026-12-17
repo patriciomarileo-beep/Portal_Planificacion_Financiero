@@ -27,7 +27,6 @@ type PortalTopnavGroupProps = {
   setOpenTopnavGroup: Dispatch<
     SetStateAction<PortalMenu | null>
   >;
-  setMobileNavOpen: Dispatch<SetStateAction<boolean>>;
   openPortalSection: (
     groupId: PortalMenu,
     itemId: PortalSectionId,
@@ -40,7 +39,6 @@ export function PortalTopnavGroup({
   portalSection,
   openTopnavGroup,
   setOpenTopnavGroup,
-  setMobileNavOpen,
   openPortalSection,
 }: PortalTopnavGroupProps) {
   const GroupIcon = group.icon;
@@ -98,7 +96,6 @@ export function PortalTopnavGroup({
               className={item.enabled ? "available" : ""}
               onClick={() => {
                 openPortalSection(group.id, item.id);
-                setMobileNavOpen(false);
               }}
             >
               <span>

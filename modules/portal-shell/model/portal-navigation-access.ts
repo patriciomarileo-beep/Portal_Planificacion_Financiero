@@ -17,6 +17,7 @@ export function resolvePortalNavigationAccess(
   const canViewHome = canAccessMenu(role, "home");
   const canViewSalesMargin = canAccessMenu(role, "sales-margin");
   const canManageUsers = canAccessMenu(role, "users");
+  const canManageDataSources = canAccessMenu(role, "data-sources");
 
   const defaultSection: PortalSectionId = canViewHome
     ? "home"
@@ -34,6 +35,7 @@ export function resolvePortalNavigationAccess(
     canViewHome,
     canViewSalesMargin,
     canManageUsers,
+    canManageDataSources,
     defaultSection,
     portalSection,
   };

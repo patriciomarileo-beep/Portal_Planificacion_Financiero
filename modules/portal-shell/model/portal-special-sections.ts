@@ -21,6 +21,16 @@ export const standalonePortalSections = [
     label: "Usuarios",
     enabled: true,
   },
+  {
+    id: "visits",
+    label: "Visitas",
+    enabled: true,
+  },
+  {
+    id: "data-sources",
+    label: "Auditoría",
+    enabled: true,
+  },
 ] satisfies readonly PortalSection[];
 
 export const standalonePortalMenus: Partial<
@@ -29,4 +39,6 @@ export const standalonePortalMenus: Partial<
   home: "home",
   "sales-margin": "sales-margin",
   users: "users",
+  visits: "users",
+  "data-sources": "data-sources",
 };

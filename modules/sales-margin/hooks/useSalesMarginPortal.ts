@@ -23,7 +23,6 @@ type UseSalesMarginPortalOptions = {
   canViewSalesMargin: boolean;
   onOpenSection: (section: PortalSectionId) => void;
   onCloseTopnav: () => void;
-  onCloseMobileNav: () => void;
 };
 
 
@@ -32,7 +31,6 @@ export function useSalesMarginPortal({
   canViewSalesMargin,
   onOpenSection,
   onCloseTopnav,
-  onCloseMobileNav,
 }: UseSalesMarginPortalOptions) {
   const [salesMarginInitialView, setSalesMarginInitialView] =
     useState<SalesMarginView>("summary");
@@ -55,10 +53,8 @@ export function useSalesMarginPortal({
       setSalesMarginInitialView(targetView);
       onOpenSection("sales-margin");
       onCloseTopnav();
-      onCloseMobileNav();
     },
     [
-      onCloseMobileNav,
       onCloseTopnav,
       onOpenSection,
     ],

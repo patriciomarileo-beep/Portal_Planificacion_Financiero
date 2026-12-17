@@ -2,6 +2,7 @@
 "use client";
 
 import type { AuthUser } from "@/modules/identity/domain/auth-user";
+import { canAccessMenu } from "@/modules/identity/domain/menu-access";
 import { UserMenu } from "@/modules/identity/ui/UserMenu";
 import { EconomicIndicators } from "@/modules/market/ui/EconomicIndicators";
 import { useProfitabilityBlWorkspace } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
@@ -14,6 +15,11 @@ import { PortalReportbar } from "@/modules/portal-shell/ui/PortalReportbar";
 import { PortalTopbar } from "@/modules/portal-shell/ui/PortalTopbar";
 import { useSalesMarginPortal } from "@/modules/sales-margin/hooks/useSalesMarginPortal";
 import { usePortalScrollReset } from "@/modules/portal-shell/hooks/usePortalScrollReset";
+import { usePortalAudit } from "@/modules/portal-shell/hooks/usePortalAudit";
+import type { DataSourceFeed } from "@/modules/audit/ui/DataSourcesMonitor";
+import type { ProfitabilityBlView } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
+import { menuForSection } from "@/modules/portal-shell/model/portal-navigation";
+import type { PortalSectionId } from "@/modules/portal-shell/model/portal-types";
 
 type PortalProps = {
   authUser: AuthUser;
@@ -40,8 +46,8 @@ export function Portal({
     canViewHome,
     canViewSalesMargin,
     canManageUsers,
+    canManageDataSources,
     mobileNavOpen,
-    setMobileNavOpen,
     openTopnavGroup,
     setOpenTopnavGroup,
     openPortalSection,
@@ -59,7 +65,6 @@ export function Portal({
     canViewSalesMargin,
     onOpenSection: setPortalSection,
     onCloseTopnav: () => setOpenTopnavGroup(null),
-    onCloseMobileNav: () => setMobileNavOpen(false),
   });
 
   const {
@@ -77,6 +82,32 @@ export function Portal({
   });
 
   const blWorkspace = useProfitabilityBlWorkspace(blActive);
+  const audit = usePortalAudit();
+
+  const openDataSourceFeed = (feed: DataSourceFeed) => {
+    if (feed.section === "sales-margin") {
+      openSalesMargin((feed.view ?? "summary") as Parameters<typeof openSalesMargin>[0]);
+      return;
+    }
+
+    if (feed.section === "bl") {
+      if (feed.view) blWorkspace.setView(feed.view as ProfitabilityBlView);
+      setPortalSection("bl");
+      setOpenTopnavGroup(null);
+      return;
+    }
+
+    const target = feed.section as PortalSectionId;
+    const targetMenu = menuForSection(target);
+    if (targetMenu && canAccessMenu(authUser.role, targetMenu)) {
+      setPortalSection(target);
+    }
+    setOpenTopnavGroup(null);
+  };
+
+  const handleRefresh = portalSection === "data-sources"
+    ? audit.refresh
+    : refreshView;
 
   return (
     <div className="portal-shell microsoft-shell">
@@ -86,12 +117,17 @@ export function Portal({
         canViewHome={canViewHome}
         canViewSalesMargin={canViewSalesMargin}
         canManageUsers={canManageUsers}
+        canManageDataSources={canManageDataSources}
         visiblePortalGroups={visiblePortalGroups}
         mobileNavOpen={mobileNavOpen}
-        setMobileNavOpen={setMobileNavOpen}
         openTopnavGroup={openTopnavGroup}
         setOpenTopnavGroup={setOpenTopnavGroup}
         setPortalSection={setPortalSection}
+        onOpenAudit={() => {
+          audit.setView("monitoring");
+          setPortalSection("data-sources");
+          setOpenTopnavGroup(null);
+        }}
         openPortalSection={openPortalSection}
         openSalesMargin={openSalesMargin}
         userMenu={
@@ -108,15 +144,18 @@ export function Portal({
             <PortalReportNavigation
               portalSection={portalSection}
               blWorkspace={blWorkspace}
+              auditView={audit.view}
+              onAuditViewChange={audit.setView}
             />
           }
           showRefresh={
             blActive ||
             portalSection === "sales-margin" ||
             profitabilityForecastActive
+            || (portalSection === "data-sources" && canManageDataSources)
           }
-          refreshing={refreshing}
-          onRefresh={refreshView}
+          refreshing={portalSection === "data-sources" ? audit.refreshing : refreshing}
+          onRefresh={handleRefresh}
         />
 
         {portalSection === "home" ? (
@@ -132,6 +171,7 @@ export function Portal({
            portalSection={portalSection}
            access={{
              canManageUsers,
+             canManageDataSources,
              canViewHome,
            }}
            selection={{
@@ -152,6 +192,12 @@ export function Portal({
            profitability={{
              refreshKey: profitabilityRefreshKey,
              onRefreshComplete: completeProfitabilityRefresh,
+           }}
+           audit={{
+             view: audit.view,
+             refreshKey: audit.refreshKey,
+             onRefreshComplete: audit.completeRefresh,
+             onOpenFeed: openDataSourceFeed,
            }}
            onOpenHome={openHome}
           />

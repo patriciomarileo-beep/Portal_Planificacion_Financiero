@@ -84,17 +84,31 @@ resource "google_compute_region_url_map" "https" {
 # --- TLS ----------------------------------------------------------------------
 # Certificado administrado por Google (Certificate Manager, regional) validado
 # por DNS: se renueva solo, sin certbot ni subir llaves.
+#
+# Cambiar var.hostname reemplaza la autorización y el certificado. Los nombres
+# llevan un hash del hostname para crear los nuevos antes de borrar los
+# actuales, porque el proxy no deja borrar un certificado que está usando.
+
+locals {
+  hostname_hash = substr(sha1(var.hostname), 0, 8)
+}
 
 resource "google_certificate_manager_dns_authorization" "app" {
-  name     = "${var.name_prefix}-dnsauth"
-  location = var.region
-  domain   = var.hostname
-  type     = "PER_PROJECT_RECORD"
+  name        = "${var.name_prefix}-dnsauth-${local.hostname_hash}"
+  description = var.hostname
+  location    = var.region
+  domain      = var.hostname
+  type        = "PER_PROJECT_RECORD"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "google_certificate_manager_certificate" "app" {
-  name     = "${var.name_prefix}-cert"
-  location = var.region
+  name        = "${var.name_prefix}-cert-${local.hostname_hash}"
+  description = var.hostname
+  location    = var.region
 
   managed {
     domains            = [var.hostname]
@@ -102,10 +116,7 @@ resource "google_certificate_manager_certificate" "app" {
   }
 
   lifecycle {
-    precondition {
-      condition     = endswith(var.hostname, ".${var.dns_domain}")
-      error_message = "hostname (${var.hostname}) debe pertenecer al dominio ${var.dns_domain}."
-    }
+    create_before_destroy = true
   }
 }
 

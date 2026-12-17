@@ -33,6 +33,8 @@ export function PortalReportbar({
       ? "Accountability Portal"
       : portalSection === "users"
         ? "Administración"
+      : portalSection === "visits" || portalSection === "data-sources"
+        ? "Administración"
         : portalSection === "sales-margin"
           ? "Planificación Financiera"
           : selectedPortalGroup.label;

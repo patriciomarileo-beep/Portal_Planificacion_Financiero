@@ -25,6 +25,8 @@ export type BaseRow = [
   number,
   number | null,
   StoreClassification?,
+  string?,
+  string?,
 ];
 
 export type StoreM2Row = {

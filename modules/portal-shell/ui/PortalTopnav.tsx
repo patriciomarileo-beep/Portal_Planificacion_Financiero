@@ -6,8 +6,6 @@ import type {
   SetStateAction,
 } from "react";
 
-import { Users } from "lucide-react";
-
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
 import type {
   PortalGroup,
@@ -18,20 +16,22 @@ import {
   PortalTopnavSalesMargin,
   type SalesMarginTargetView,
 } from "./PortalTopnavSalesMargin";
+import { PortalTopnavUsers } from "./PortalTopnavUsers";
 
 export type PortalTopnavProps = {
   portalSection: PortalSectionId;
   canViewHome: boolean;
   canViewSalesMargin: boolean;
   canManageUsers: boolean;
+  canManageDataSources: boolean;
   visiblePortalGroups: readonly PortalGroup[];
   mobileNavOpen: boolean;
-  setMobileNavOpen: Dispatch<SetStateAction<boolean>>;
   openTopnavGroup: PortalMenu | null;
   setOpenTopnavGroup: Dispatch<
     SetStateAction<PortalMenu | null>
   >;
   setPortalSection: Dispatch<SetStateAction<PortalSectionId>>;
+  onOpenAudit: () => void;
   openPortalSection: (
     groupId: PortalMenu,
     itemId: PortalSectionId,
@@ -46,27 +46,22 @@ export function PortalTopnav({
   canViewHome,
   canViewSalesMargin,
   canManageUsers,
+  canManageDataSources,
   visiblePortalGroups,
   mobileNavOpen,
-  setMobileNavOpen,
   openTopnavGroup,
   setOpenTopnavGroup,
   setPortalSection,
+  onOpenAudit,
   openPortalSection,
   openSalesMargin,
 }: PortalTopnavProps) {
   const closeNavigation = () => {
     setOpenTopnavGroup(null);
-    setMobileNavOpen(false);
   };
 
   const openHome = () => {
     setPortalSection("home");
-    closeNavigation();
-  };
-
-  const openUsers = () => {
-    setPortalSection("users");
     closeNavigation();
   };
 
@@ -108,26 +103,30 @@ export function PortalTopnav({
           portalSection={portalSection}
           openTopnavGroup={openTopnavGroup}
           setOpenTopnavGroup={setOpenTopnavGroup}
-          setMobileNavOpen={setMobileNavOpen}
           openPortalSection={openPortalSection}
         />
       ))}
 
-      {canManageUsers && (
+      {canManageDataSources && (
         <button
           type="button"
-          className={
-            portalSection === "users" ? "active" : ""
-          }
-          aria-current={
-            portalSection === "users" ? "page" : undefined
-          }
+          className={portalSection === "data-sources" ? "active" : ""}
+          aria-current={portalSection === "data-sources" ? "page" : undefined}
           onMouseEnter={() => setOpenTopnavGroup(null)}
-          onClick={openUsers}
+          onClick={onOpenAudit}
         >
-          <Users />
-          Usuarios
+          Auditoría
         </button>
+      )}
+
+      {canManageUsers && (
+        <PortalTopnavUsers
+          portalSection={portalSection}
+          compactTopnav={mobileNavOpen}
+          openTopnavGroup={openTopnavGroup}
+          setOpenTopnavGroup={setOpenTopnavGroup}
+          setPortalSection={setPortalSection}
+        />
       )}
     </nav>
   );

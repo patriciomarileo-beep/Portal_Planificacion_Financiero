@@ -147,7 +147,6 @@ const brandColors: Record<string, string> = {
   "UNDER ARMOUR": "#000000ff",
   VANS: "#000000ff",
 };
-
 const contrastColor = (hex: string) => {
   const channels = hex.slice(1, 7).match(/.{2}/g)?.map((channel) => Number.parseInt(channel, 16) / 255) ?? [0, 0, 0];
   const luminance = channels.map((channel) => channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)

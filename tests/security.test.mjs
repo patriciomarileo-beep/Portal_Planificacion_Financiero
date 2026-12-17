@@ -5,13 +5,7 @@ import { OAuth2Client, GoogleAuth } from "google-auth-library";
 import { NextRequest } from "next/server";
 import { createSessionCookie, clearSessionCookie, readSession } from "../app/api/_shared/session";
 import { requireAuth, requireMenuAuth } from "../app/api/_shared/auth";
-
-import { 
-  canAccessMenu, 
-  menusForRole, 
-  portalMenus 
-} from "../modules/identity/domain/menu-access";
-
+import { canAccessMenu, menusForRole, portalMenus } from "../app/menu-access";
 import { HttpError, readJson, requireSameOrigin } from "../app/api/_shared/http";
 import { POST as emailLogin } from "../app/api/auth/email/route";
 import { POST as googleLogin } from "../app/api/auth/google/route";
@@ -33,9 +27,12 @@ afterEach(() => { mock.restoreAll(); for (const key of Object.keys(process.env))
 const setup = () => Object.assign(process.env, { NODE_ENV: "production", AUTH_SESSION_SECRET: "test-only-" + "x".repeat(48), APP_ORIGIN: "https://portal.example.com", GOOGLE_OAUTH_CLIENT_ID: "test.apps.googleusercontent.com", DISABLE_GOOGLE_LOGIN: "false", BIGQUERY_BL_TABLE: "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_RENTABILIDAD_BL_CONSOLIDADA" });
 const user = { email: "persona@forus.cl", name: "María Muñoz", role: "ADMINISTRADOR", personId: "42" };
 const post = (path, body, cookie = "") => new Request("https://portal.example.com" + path, { method: "POST", headers: { origin: "https://portal.example.com", "content-type": "application/json", cookie }, body: JSON.stringify(body) });
-const catalogRoles = ["SIN ROL", "ADMINISTRADOR", "ANALISTA FINANCIERO", "PLANIFICADOR FINANCIERO", "COMEX"];
-const storeBigQueryRows = [2024, 2025, 2026, 2027].map(year => ({
-    f: [year, "TOTAL", "ANUAL", `CC-${year}`, "HP", `Tienda ${year}`, 100, 50, -10, -10, -5, -2, -1, -1, -29, 0, 21, 25, "SSS", "2026-11-20T12:00:00.000Z"]
+const catalogRoles = ["SIN ROL", "ADMINISTRADOR", "EJECUTIVO COMERCIAL", "ANALISTA COMERCIAL", "ANALISTA FINANCIERO", "PLANIFICADOR FINANCIERO", "COMEX"];
+const activeYear = Number(new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "America/Santiago" }).format(new Date()));
+const storeBigQueryRows = [activeYear - 3, activeYear - 2, activeYear - 1, activeYear, activeYear + 1].map(year => ({
+    f: [year, "TOTAL", "ANUAL", `CC-${year}`, "HP", `Tienda ${year}`, 100, 50, -10, -10, -5, -2, -1, -1, -29, 0, 21, 25, "SIN CLASIFICAR", "2026-11-20T12:00:00.000Z",
+        year < activeYear ? `${year}R` : year === activeYear ? `${year}E` : `${year}P`,
+        year < activeYear ? "REAL" : "FORECAST"]
         .map(value => ({ v: value === null ? null : String(value) })),
 }));
 const database = (role = "ADMINISTRADOR", active = true, roles = catalogRoles) => {
@@ -50,25 +47,22 @@ const database = (role = "ADMINISTRADOR", active = true, roles = catalogRoles) =
             schema: { fields: [{ name: "id_persona", type: "INTEGER" }, { name: "rol", type: "STRING" }, { name: "activo", type: "BOOLEAN" }] },
             rows: [{ f: ["42", role, "true"].map(v => ({ v })) }],
         });
-        if (query.startsWith("UPDATE")) return Response.json({ numDmlAffectedRows: "1" });
+        if (query.startsWith("DECLARE previous_values") || query.startsWith("INSERT INTO")) return Response.json({ jobComplete: true });
         throw Error("Unexpected database query in test");
     });
 };
 test("B&L reads native BigQuery without a local or Sheets fallback and refreshes asynchronously", () => {
     const routeSource = readFileSync(new URL("../app/api/portal-data/route.ts", import.meta.url), "utf8");
     const adapterSource = readFileSync(new URL("../app/api/_shared/store-bigquery.ts", import.meta.url), "utf8");
-    const portalSource = readFileSync(
-        new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url),
-        "utf8",
-    );
+    const pageSource = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
     assert.match(routeSource, /const storeData = await getStoreBigQueryData\(\)/);
     assert.doesNotMatch(routeSource, /base-consolidada|baseConsolidada|baseSnapshotAt/);
     assert.match(adapterSource, /BIGQUERY_BL_TABLE/);
     assert.match(adapterSource, /paginate: true/);
     assert.match(adapterSource, /MAX\(SYNCED_AT\) OVER\(\)/);
     assert.doesNotMatch(adapterSource, /sheets\.googleapis\.com|BL_SHEET_ID/);
-    assert.doesNotMatch(portalSource, /window\.location\.reload/);
-    assert.match(portalSource, /onRefreshReports\(\)\.finally/);
+    assert.doesNotMatch(pageSource, /window\.location\.reload/);
+    assert.match(pageSource, /onRefreshReports\(\)\.finally\(\(\) => setRefreshing\(false\)\)/);
 });
 test("email-only login is permanently disabled and never issues a cookie", async () => {
     setup();
@@ -111,8 +105,65 @@ test("all sensitive handlers reject anonymous requests before reading source or 
         assert.equal(result.status, 401);
         assert.equal((await result.json()).error, "Sesión requerida.");
     }
-    assert.equal((await privateFile(request, { params: Promise.resolve({ path: ["profitability-channels.csv"] }) })).status, 401);
+    assert.equal((await privateFile(request, { params: Promise.resolve({ path: ["market", "national-source.csv"] }) })).status, 401);
     assert.equal((await ingest(post("/api/ingesta-bigquery", {}))).status, 401);
+});
+test("the national source requires a valid session and Mercado permission", async () => {
+    const path = ["market", "national-source.csv"];
+    setup();
+    const anonymous = await privateFile(
+        new Request("https://portal.example.com/data/market/national-source.csv"),
+        { params: Promise.resolve({ path }) },
+    );
+    assert.equal(anonymous.status, 401);
+    assert.equal((await anonymous.json()).error, "Sesión requerida.");
+
+    for (const role of ["ADMINISTRADOR", "ANALISTA FINANCIERO", "PLANIFICADOR FINANCIERO"]) {
+        setup();
+        database(role);
+        const cookie = await createSessionCookie(user);
+        const response = await privateFile(
+            new Request("https://portal.example.com/data/market/national-source.csv", { headers: { cookie } }),
+            { params: Promise.resolve({ path }) },
+        );
+        assert.equal(response.status, 200, `${role} debe poder leer la fuente nacional`);
+        assert.match(response.headers.get("content-type") ?? "", /^text\/csv/);
+        assert.equal(response.headers.get("cache-control"), "private, no-store");
+        assert.equal(await response.text(), readFileSync(new URL("../private-data/assets/market/national-source.csv", import.meta.url), "utf8"));
+        mock.restoreAll();
+    }
+
+    setup();
+    database("COMEX");
+    const cookie = await createSessionCookie(user);
+    const forbidden = await privateFile(
+        new Request("https://portal.example.com/data/market/national-source.csv", { headers: { cookie } }),
+        { params: Promise.resolve({ path }) },
+    );
+    assert.equal(forbidden.status, 403);
+    assert.equal((await forbidden.json()).error, "No tienes acceso a este menú.");
+});
+test("private source distinguishes missing files from read failures without exposing internal details", async () => {
+    setup();
+    database();
+    const cookie = await createSessionCookie(user);
+    const request = new Request("https://portal.example.com/data/market/national-source.csv", { headers: { cookie } });
+    const missing = await privateFile(request, { params: Promise.resolve({ path: ["market", "nonexistent-source-test.csv"] }) });
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { error: "Archivo no encontrado." });
+
+    // Leer un directorio produce EISDIR: no debe confundirse con un archivo ausente.
+    const logged = mock.method(console, "error", () => {});
+    const failed = await privateFile(request, { params: Promise.resolve({ path: ["market"] }) });
+    assert.equal(failed.status, 500);
+    const payload = await failed.json();
+    assert.equal(payload.error, "No fue posible completar la operación.");
+    assert.match(payload.errorId, /^[\da-f-]{36}$/i);
+    assert.equal(logged.mock.calls.length, 1);
+    const log = JSON.parse(logged.mock.calls[0].arguments[0]);
+    assert.equal(log.errorId, payload.errorId);
+    assert.equal(log.context, "data-file");
+    assert.doesNotMatch(JSON.stringify(payload), /EISDIR|private-data|node:fs|stack/);
 });
 test("role demotion and account deactivation override the role in existing cookies", async () => {
     setup();
@@ -199,7 +250,7 @@ test("upstream authorization failures never return financial fallbacks or intern
 });
 test("proxy blocks unknown APIs and data files by default, with security headers", async () => {
     setup();
-    for (const path of ["/api/future-route", "/api/importaciones-industria", "/data/profitability-channels.csv"]) {
+    for (const path of ["/api/future-route", "/api/importaciones-industria", "/data/market/national-source.csv"]) {
         const result = await proxy(new NextRequest("https://portal.example.com" + path));
         assert.equal(result.status, 401);
         assert.equal(result.headers.get("x-frame-options"), "DENY");
@@ -215,8 +266,8 @@ test("proxy blocks unknown APIs and data files by default, with security headers
 test("private files remain readable after authorization and traversal is rejected", async () => {
   setup(); database();
   const cookie = await createSessionCookie(user);
-  const request = new Request("https://portal.example.com/data/profitability-channels.csv", { headers: { cookie } });
-  const allowed = await privateFile(request, { params: Promise.resolve({ path: ["profitability-channels.csv"] }) });
+  const request = new Request("https://portal.example.com/data/market/national-source.csv", { headers: { cookie } });
+  const allowed = await privateFile(request, { params: Promise.resolve({ path: ["market", "national-source.csv"] }) });
   assert.equal(allowed.status, 200); assert.match(allowed.headers.get("content-type"), /csv/); assert.ok((await allowed.text()).length > 1000);
   const denied = await privateFile(request, { params: Promise.resolve({ path: ["..", ".env.local"] }) });
   assert.equal(denied.status, 404);
@@ -301,12 +352,43 @@ test("catalog roles can be assigned and removing one blocks subsequent updates",
     body: JSON.stringify({ keyColumn: "id_persona", keyValue: "42", rol, activo }),
   });
   assert.equal((await updateUser(patch(" tesoreria "))).status, 200);
-  const updates = () => upstream.mock.calls.map(call => JSON.parse(call.arguments[1].body)).filter(body => body.query.startsWith("UPDATE"));
+  const updates = () => upstream.mock.calls.map(call => JSON.parse(call.arguments[1].body)).filter(body => body.query.startsWith("DECLARE previous_values"));
   assert.equal(updates()[0].queryParameters.find(parameter => parameter.name === "rol").parameterValue.value, "TESORERIA");
   roles.pop();
   assert.equal((await updateUser(patch("TESORERIA"))).status, 400);
   assert.equal(updates().length, 1);
   assert.equal((await updateUser(patch("SIN ROL", false))).status, 200);
+});
+
+test("administrators can assign EJECUTIVO COMERCIAL to active users", async () => {
+  setup();
+  const upstream = database();
+  const cookie = await createSessionCookie(user);
+  const request = new Request("https://portal.example.com/api/usuarios", {
+    method: "PATCH", headers: { origin: "https://portal.example.com", "content-type": "application/json", cookie },
+    body: JSON.stringify({ keyColumn: "id_persona", keyValue: "42", rol: " ejecutivo comercial ", activo: true }),
+  });
+  assert.equal((await updateUser(request)).status, 200);
+  const updates = upstream.mock.calls.map(call => JSON.parse(call.arguments[1].body)).filter(body => body.query.startsWith("DECLARE previous_values"));
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].queryParameters.find(parameter => parameter.name === "rol").parameterValue.value, "EJECUTIVO COMERCIAL");
+});
+
+test("EJECUTIVO COMERCIAL cannot administer users", async () => {
+  setup();
+  const upstream = database("EJECUTIVO COMERCIAL");
+  const cookie = await createSessionCookie(user);
+  const request = new Request("https://portal.example.com/api/usuarios", { headers: { cookie } });
+  assert.equal((await users(request)).status, 403);
+  const patch = new Request(request.url, {
+    method: "PATCH", headers: { origin: "https://portal.example.com", "content-type": "application/json", cookie },
+    body: JSON.stringify({ keyColumn: "id_persona", keyValue: "42", rol: "ADMINISTRADOR", activo: true }),
+  });
+  assert.equal((await updateUser(patch)).status, 403);
+  assert.ok(upstream.mock.calls.every(call => {
+    const query = JSON.parse(call.arguments[1].body).query;
+    return query.startsWith("SELECT id_persona") || query.includes("ft_cl_planificacion_TB_ROLES_PLT_FINAN");
+  }));
 });
 
 test("COMEX retains its session while SIN ROL grants no access", async () => {
@@ -323,7 +405,9 @@ test("COMEX retains its session while SIN ROL grants no access", async () => {
 
 const expectedMenus = {
   "SIN ROL": [],
-  "ADMINISTRADOR": ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix", "users"],
+  "ADMINISTRADOR": ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix", "users", "data-sources"],
+  "EJECUTIVO COMERCIAL": ["home", "sales-margin", "forbox", "forecast", "mercado", "kpi"],
+  "ANALISTA COMERCIAL": ["forbox"],
   "ANALISTA FINANCIERO": ["home", "sales-margin", "forecast", "mercado", "kpi", "risk-matrix"],
   "PLANIFICADOR FINANCIERO": ["home", "sales-margin", "forbox", "forecast", "mercado", "comex", "kpi", "risk-matrix"],
   "COMEX": ["comex"],
@@ -364,7 +448,7 @@ test("COMEX cannot read financial or market endpoints, private files or write pl
     assert.equal(response.status, 403);
     assert.doesNotMatch(await response.text(), /overview|countries|baseConsolidada|roleOptions/);
   }
-  for (const path of [["profitability-channels.csv"], ["market", "national-source.csv"]]) {
+  for (const path of [["market", "national-source.csv"]]) {
     assert.equal((await privateFile(request, { params: Promise.resolve({ path }) })).status, 403);
   }
   assert.equal((await ingest(post("/api/ingesta-bigquery", {}, cookie))).status, 403);
@@ -383,10 +467,11 @@ test("analysts cannot write Forbox entries and planners cannot administer users"
   const portalResponse = await portalData(new Request("https://portal.example.com/api/portal-data", { headers: { cookie } }));
   assert.equal(portalResponse.status, 200);
   const portalPayload = await portalResponse.json();
-  assert.equal(portalPayload.baseConsolidada.length, 4);
+  assert.equal(portalPayload.baseConsolidada.length, 5);
   assert.deepEqual(portalPayload.baseConsolidada[0], [
-    2024, "TOTAL", "ANUAL", "CC-2024", "HP", "Tienda 2024",
-    100, 50, -10, -10, -5, -2, -1, -1, -29, 0, 21, 25, "SSS",
+    activeYear - 3, "TOTAL", "ANUAL", `CC-${activeYear - 3}`, "HP", `Tienda ${activeYear - 3}`,
+    100, 50, -10, -10, -5, -2, -1, -1, -29, 0, 21, 25,
+    "SIN CLASIFICAR", `${activeYear - 3}R`, "REAL",
   ]);
   assert.equal(portalPayload.baseSnapshotAt, "2026-11-20T12:00:00.000Z");
   mock.restoreAll();

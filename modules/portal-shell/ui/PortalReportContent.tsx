@@ -9,6 +9,10 @@ import { PortalSalesMarginReport } from "./PortalSalesMarginReport";
 import type { SalesMarginView } from "@/modules/sales-margin/model/sales-margin-types";
 import { PortalUsersReport } from "./PortalUsersReport";
 import { PortalBlReport } from "./PortalBlReport";
+import DataSourcesMonitor, { type DataSourceFeed } from "@/modules/audit/ui/DataSourcesMonitor";
+import SalesReconciliationMonitor from "@/modules/audit/ui/SalesReconciliationMonitor";
+import Visitas from "@/modules/audit/ui/Visitas";
+import type { PortalAuditView } from "../hooks/usePortalAudit";
 
 import type {
   PortalGroup,
@@ -21,6 +25,7 @@ type PortalReportContentProps = {
 
    access: {
     canManageUsers: boolean;
+    canManageDataSources: boolean;
     canViewHome: boolean;
   };
 
@@ -47,6 +52,13 @@ type PortalReportContentProps = {
     onRefreshComplete: () => void;
   };
 
+  audit: {
+    view: PortalAuditView;
+    refreshKey: number;
+    onRefreshComplete: (view: PortalAuditView) => void;
+    onOpenFeed: (feed: DataSourceFeed) => void;
+  };
+
   onOpenHome: () => void;
 };
 
@@ -57,6 +69,7 @@ export function PortalReportContent({
   salesMargin,
   bl,
   profitability,
+  audit,
   onOpenHome,
 }: PortalReportContentProps) {
   if (portalSection === "sales-margin") {
@@ -72,6 +85,29 @@ export function PortalReportContent({
 
   if (portalSection === "users" && access.canManageUsers) {
     return <PortalUsersReport />;
+  }
+
+  if (portalSection === "visits" && access.canManageUsers) {
+    return <Visitas />;
+  }
+
+  if (portalSection === "data-sources" && access.canManageDataSources) {
+    if (audit.view === "sources") {
+      return (
+        <DataSourcesMonitor
+          onOpenFeed={audit.onOpenFeed}
+          refreshKey={audit.refreshKey}
+          onRefreshComplete={() => audit.onRefreshComplete("sources")}
+        />
+      );
+    }
+
+    return (
+      <SalesReconciliationMonitor
+        refreshKey={audit.refreshKey}
+        onRefreshComplete={() => audit.onRefreshComplete("monitoring")}
+      />
+    );
   }
 
   if (portalSection === "bl") {

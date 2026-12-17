@@ -12,6 +12,7 @@ import {
   openingType,
   type ClassificationFilter,
 } from "../domain/store-classification";
+import type { StoreClassification } from "../domain/profitability-bl-data";
 import {
   monthOrder,
   monthShort,
@@ -61,7 +62,7 @@ export function StoreMonitor({ selection }: { selection: StoreRow[] }) {
   const hasClassificationInYear = (
     store: StoreRow,
     year: 2026 | 2027,
-    classification: Exclude<ClassificationFilter, "TOTAL">,
+    classification: StoreClassification,
   ) => monthOrder.some(
     (month) => openingType(store, year, month) === classification,
   );

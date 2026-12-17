@@ -6,6 +6,8 @@ export type PortalSectionId =
   | "home"
   | "sales-margin"
   | "users"
+  | "visits"
+  | "data-sources"
   | "forbox"
   | "bl"
   | "ecommerce"

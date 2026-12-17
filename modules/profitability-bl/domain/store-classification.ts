@@ -1,10 +1,7 @@
-/** Resuelve la clasificación mensual de tiendas usada por los análisis de B&L. */
-import type {
-  StoreClassification,
-} from "./profitability-bl-data";
+﻿/** Resolves monthly store classifications used by B&L analysis. */
+import type { StoreClassification } from "./profitability-bl-data";
 
-export type ClassificationFilter =
-  "TOTAL" | Exclude<StoreClassification, "SIN CLASIFICAR">;
+export type ClassificationFilter = "TOTAL" | "SSS" | "NS";
 
 const newStoresByMonth: Record<2026 | 2027, Record<string, Set<string>>> = {
   2026: {
@@ -41,36 +38,21 @@ export const storeClassification = (
   code: string,
   year: 2026 | 2027,
   month: string,
-): Exclude<StoreClassification, "SIN CLASIFICAR"> =>
-  newStoresByMonth[year][month]?.has(code)
-    ? "NS"
-    : "SSS";
+): "SSS" | "NS" =>
+  newStoresByMonth[year][month]?.has(code) ? "NS" : "SSS";
 
 export const openingType = (
   store: {
     code: string;
-    monthlyClassification?: Record<
-      2026 | 2027,
-      Record<string, StoreClassification>
-    >;
+    monthlyClassification?: Partial<Record<2026 | 2027, Record<string, StoreClassification>>>;
   },
   year: 2026 | 2027,
   month = "DICIEMBRE",
-): Exclude<StoreClassification, "SIN CLASIFICAR"> => {
-  const sourceClassification =
-    store.monthlyClassification?.[year]?.[month];
-
-  if (
-    sourceClassification &&
-    sourceClassification !== "SIN CLASIFICAR"
-  ) {
+): "SSS" | "NS" => {
+  const sourceClassification = store.monthlyClassification?.[year]?.[month];
+  if (sourceClassification === "SSS" || sourceClassification === "NS") {
     return sourceClassification;
   }
-
-  return storeClassification(
-    store.code,
-    year,
-    month,
-  );
+  // Remodeling is not exposed as a separate filter; classify it using the operational SSS/NS rule.
+  return storeClassification(store.code, year, month);
 };
-

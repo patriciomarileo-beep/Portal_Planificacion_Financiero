@@ -16,6 +16,7 @@ import {
 
 import type { PortalSectionId } from "../model/portal-types";
 import { resolvePortalNavigationAccess } from "../model/portal-navigation-access";
+import { useCompactTopnav } from "./useCompactTopnav";
 
 type UsePortalNavigationOptions = {
   role: AuthUser["role"];
@@ -29,7 +30,7 @@ export function usePortalNavigation({
   const [requestedPortalSection, setPortalSection] =
     useState<PortalSectionId>(initialSection);
 
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const mobileNavOpen = useCompactTopnav();
 
   const [openTopnavGroup, setOpenTopnavGroup] =
     useState<PortalMenu | null>(null);
@@ -39,6 +40,7 @@ export function usePortalNavigation({
     canViewHome,
     canViewSalesMargin,
     canManageUsers,
+    canManageDataSources,
     defaultSection,
     portalSection,
   } = useMemo(
@@ -71,7 +73,6 @@ export function usePortalNavigation({
   const openHome = useCallback(() => {
     setPortalSection("home");
     setOpenTopnavGroup(null);
-    setMobileNavOpen(false);
   }, []);
 
   return {
@@ -86,9 +87,9 @@ export function usePortalNavigation({
     canViewHome,
     canViewSalesMargin,
     canManageUsers,
+    canManageDataSources,
 
     mobileNavOpen,
-    setMobileNavOpen,
 
     openTopnavGroup,
     setOpenTopnavGroup,

@@ -7,6 +7,7 @@ import type {
 } from "react";
 
 import type { PortalMenu } from "@/modules/identity/domain/menu-access";
+import { nextCompressedTopnavGroup } from "../model/topnav-state";
 
 type UsePortalTopnavInteractionOptions = {
   menu: PortalMenu;
@@ -42,8 +43,9 @@ export function usePortalTopnavInteraction({
   };
 
   const onToggleClick = () => {
-    setOpenTopnavGroup((current) =>
-      current === menu ? null : menu,
+    setOpenTopnavGroup((current) => mobileNavOpen
+      ? nextCompressedTopnavGroup(current, menu)
+      : current === menu ? null : menu,
     );
   };
 

@@ -75,21 +75,25 @@ variable "enable_http_redirect" {
 # Patrón existente en Forus: zona privada para resolver la IP interna (visible
 # desde hub/prod/test y, vía inbound forwarding del hub, desde on-premises) y
 # zona pública homónima solo para validar certificados.
+#
+# El portal usa accountability.forus.cl, que no está en esas zonas. Su registro
+# A está en el DNS de on-premises y el CNAME de validación en la zona pública
+# dns-forus-chile (forus-cl-ti-dns). Ambos se crean a mano.
 
 variable "hostname" {
-  description = "FQDN con que se accede al portal desde on-premises (sin punto final)."
+  description = "FQDN con que se accede al portal desde on-premises (sin punto final). Si no pertenece a dns_domain, Terraform no crea sus registros DNS."
   type        = string
-  default     = "planificacion-financiera.prod.priv.forus-sistemas.com"
+  default     = "accountability.forus.cl"
 }
 
 variable "dns_domain" {
-  description = "Dominio de las zonas DNS donde se crean los registros (sin punto final)."
+  description = "Dominio de las zonas DNS donde Terraform crea registros (sin punto final)."
   type        = string
   default     = "prod.priv.forus-sistemas.com"
 }
 
 variable "manage_dns_records" {
-  description = "Crea los registros DNS (A privado y CNAME de validación). false = los crea redes a mano con los outputs."
+  description = "Crea los registros DNS (A privado y CNAME de validación) de los hostnames de dns_domain. false = los crea redes a mano con los outputs."
   type        = bool
   default     = true
 }

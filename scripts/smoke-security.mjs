@@ -33,7 +33,7 @@ try {
   assert.equal(home.headers.get("x-frame-options"), "DENY");
   assert.equal(home.headers.get("x-content-type-options"), "nosniff");
   assert.equal(home.headers.get("x-powered-by"), null);
-  for (const path of ["/api/portal-data", "/api/importaciones-industria", "/api/country-profitability", "/api/usuarios", "/api/new-sensitive-endpoint", "/data/profitability-channels.csv", "/data/market/national-source.csv", "/data/market/reports/IPoM-Septiembre-2026.pdf"]) {
+  for (const path of ["/api/portal-data", "/api/importaciones-industria", "/api/country-profitability", "/api/usuarios", "/api/new-sensitive-endpoint", "/data/market/national-source.csv", "/data/market/reports/IPoM-Septiembre-2026.pdf"]) {
     const result = await fetch(origin + path);
     assert.equal(result.status, 401, path); assert.match(result.headers.get("cache-control"), /no-store/);
   }

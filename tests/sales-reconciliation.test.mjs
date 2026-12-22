@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
@@ -48,15 +48,18 @@ test("el control distingue tolerancia, descuadre y datos faltantes", () => {
   assert.equal(reconciliationStatus(10, 10, 0.01, false), "missing");
 });
 
-test("Auditoría muestra el monitor real y conserva la vista de orígenes", () => {
-  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
-  const monitor = readFileSync(new URL("../app/data-sources/SalesReconciliationMonitor.tsx", import.meta.url), "utf8");
-  assert.match(page, /import SalesReconciliationMonitor/);
-  assert.match(page, /useState<"monitoring" \| "sources">\("monitoring"\)/);
-  assert.match(page, /onClick=\{\(\) => \{ setAuditView\("monitoring"\); setPortalSection\("data-sources"\)/);
-  assert.match(page, /<SalesReconciliationMonitor refreshKey=\{auditRefreshKeys.monitoring\}/);
-  assert.match(page, /<DataSourcesMonitor onOpenFeed=\{openDataSourceFeed\} refreshKey=\{auditRefreshKeys.sources\}/);
-  assert.doesNotMatch(page, /Esta sección está reservada para indicadores de control/);
+test("Auditoría usa el shell modular y conserva las dos vistas", () => {
+  const portal = readFileSync(new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url), "utf8");
+  const content = readFileSync(new URL("../modules/portal-shell/ui/PortalReportContent.tsx", import.meta.url), "utf8");
+  const navigation = readFileSync(new URL("../modules/portal-shell/ui/PortalReportNavigation.tsx", import.meta.url), "utf8");
+  const monitor = readFileSync(new URL("../modules/audit/ui/SalesReconciliationMonitor.tsx", import.meta.url), "utf8");
+  assert.match(portal, /usePortalAudit\(\)/);
+  assert.match(portal, /audit\.setView\("monitoring"\)/);
+  assert.match(content, /portalSection === "data-sources" && access\.canManageDataSources/);
+  assert.match(content, /<SalesReconciliationMonitor/);
+  assert.match(content, /<DataSourcesMonitor/);
+  assert.match(navigation, /aria-label="Secciones de Auditor\u00EDa"/);
+  assert.doesNotMatch(content, /Esta secci\u00F3n est\u00E1 reservada para indicadores de control/);
   assert.match(monitor, /\/api\/sales-reconciliation\?force=1/);
   assert.match(monitor, /CONTROL ANUAL CON APERTURA MENSUAL/);
   assert.match(monitor, /<span>CANAL<strong>/);
@@ -67,13 +70,14 @@ test("Auditoría muestra el monitor real y conserva la vista de orígenes", () =
   assert.match(monitor, /className="sales-margin-quarter-filter sales-reconciliation-period-filter"/);
   assert.match(monitor, /className="sales-margin-clear"/);
   assert.match(monitor, /const \[temporalPeriod, setTemporalPeriod\] = useState<MonthPeriod>\("ANUAL"\)/);
-  assert.match(monitor, /const \[selectedMonths, setSelectedMonths\] = useState<number\[]>\(\[]\)/);
+  assert.match(monitor, /const \[selectedMonths, setSelectedMonths\] = useState<number\[]>\(\[\]\)/);
   assert.match(monitor, /monitoringPeriods = \["2025R", "2026E", "2026P", "2027P"\]/);
 });
 
-test("Monitoreo y Orígenes comparten el sistema visual de Venta & Margen", () => {
-  const monitor = readFileSync(new URL("../app/data-sources/SalesReconciliationMonitor.tsx", import.meta.url), "utf8");
-  const sources = readFileSync(new URL("../app/data-sources/DataSourcesMonitor.tsx", import.meta.url), "utf8");
+
+test("Monitoreo y OrÃ­genes comparten el sistema visual de Venta & Margen", () => {
+  const monitor = readFileSync(new URL("../modules/audit/ui/SalesReconciliationMonitor.tsx", import.meta.url), "utf8");
+  const sources = readFileSync(new URL("../modules/audit/ui/DataSourcesMonitor.tsx", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   for (const className of ["sales-margin-module", "sales-margin-hero", "sales-margin-hero-meta", "sales-margin-kpis", "sales-margin-panel", "sales-margin-toolbar", "sales-margin-table"]) {
     assert.match(monitor, new RegExp(className));
@@ -82,7 +86,7 @@ test("Monitoreo y Orígenes comparten el sistema visual de Venta & Margen", () =
   assert.doesNotMatch(styles, /\.data-sources-heading\.audit-finance-heading/);
 });
 
-test("el endpoint de conciliación exige permiso de Auditoría", () => {
+test("el endpoint de conciliaciÃ³n exige permiso de AuditorÃ­a", () => {
   const route = readFileSync(new URL("../app/api/sales-reconciliation/route.ts", import.meta.url), "utf8");
   assert.match(route, /requireMenuAuth\(request, "data-sources"\)/);
   assert.match(route, /cacheDurationMs = 2 \* 60 \* 1000/);

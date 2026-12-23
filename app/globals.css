@@ -1998,6 +1998,10 @@ td:first-child small {
   background: #fff0d8;
   color: #a56508;
 }
+.tag.classification-remodelacion {
+  background: #e6f6f4;
+  color: #14776f;
+}
 .status.bad {
   background: #fde9ec;
   color: var(--red);
@@ -4291,6 +4295,9 @@ body {
 .portal-topnav-group { position: relative; }
 .portal-topnav-group > button > svg:first-child { display: none; }
 .portal-topnav-group > button > svg:last-child { width: 13px; }
+@media (min-width: 1281px) {
+  .microsoft-shell .forbox-topnav-link > svg:first-child { display: none; }
+}
 .portal-mega-menu {
   position: absolute;
   top: calc(100% - 1px);
@@ -8592,3 +8599,4 @@ td:nth-child(12) > small {
   .country-profitability .country-cards { padding: 16px 20px 0; grid-template-columns: 1fr; }
   .country-profitability .country-source-note { margin-inline: 20px; }
 }
+

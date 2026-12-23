@@ -412,28 +412,28 @@ export default function SalesReconciliationMonitor({ refreshKey = 0, onRefreshCo
   return (
     <section className="sales-margin-module sales-reconciliation-page audit-finance-page">
       <header className="sales-margin-hero sales-reconciliation-heading audit-finance-heading">
-        <div><label>AUDITORÃA Â· MONITOREO</label><h1>Cuadratura de <em>ventas</em></h1><p>ConciliaciÃ³n automÃ¡tica entre Venta &amp; Margen y Rentabilidad Forecast por perÃ­odo, canal, marca y mes.</p></div>
-        <aside className="sales-margin-hero-meta"><Scale aria-hidden="true" /><span><b>{periodSummary.mismatch + periodSummary.missing === 0 ? "CONTROL CONCILIADO" : "REQUIERE REVISIÃ“N"}</b><small>TOLERANCIA Â· {formatAmount(payload?.toleranceMm ?? 0.01)} MM$</small></span></aside>
+        <div><label>AUDITORÍA Y MONITOREO</label><h1>Cuadratura de <em>ventas</em></h1><p>Conciliación automática entre Venta &amp; Margen y Rentabilidad Forecast por período, canal, marca y mes.</p></div>
+        <aside className="sales-margin-hero-meta"><Scale aria-hidden="true" /><span><b>{periodSummary.mismatch + periodSummary.missing === 0 ? "CONTROL CONCILIADO" : "REQUIERE REVISIÓN"}</b><small>TOLERANCIA · {formatAmount(payload?.toleranceMm ?? 0.01)} MM$</small></span></aside>
       </header>
 
       <div className="sales-margin-kpis sales-reconciliation-summary audit-finance-summary">
         <AuditSummaryCard label="CONCILIADOS" value={periodSummary.matched} description={`de ${periodSummary.total} canales seleccionados`} icon={CheckCircle2} />
         <AuditSummaryCard label="CON DIFERENCIA" value={periodSummary.mismatch} description="Fuera de tolerancia" icon={XCircle} />
         <AuditSummaryCard label="DATOS FALTANTES" value={periodSummary.missing} description="Mes, marca o fuente incompleta" icon={AlertTriangle} />
-        <AuditSummaryCard label="ÃšLTIMA EJECUCIÃ“N" value={formatDate(payload?.checkedAt ?? null)} description="America/Santiago" icon={Clock3} date />
+        <AuditSummaryCard label="ÚLTIMA EJECUCIÓN" value={formatDate(payload?.checkedAt ?? null)} description="America/Santiago" icon={Clock3} date />
       </div>
 
       {error && <div className="data-warning" role="alert"><AlertTriangle /><span>{error}</span></div>}
 
       <section className="sales-margin-panel sales-reconciliation-panel audit-finance-panel">
         <div className="sales-margin-toolbar sales-reconciliation-toolbar audit-finance-toolbar">
-          <div><small>CONTROL ANUAL CON APERTURA MENSUAL</small><h2>Estado de conciliaciÃ³n</h2></div>
+          <div><small>CONTROL ANUAL CON APERTURA MENSUAL</small><h2>Estado de conciliación</h2></div>
           <div className="sales-reconciliation-filters">
             <ReconciliationSingleSelect
-              label="PERÃODO"
+              label="PERIODO"
               value={period}
               options={periodFilterOptions}
-              placeholder="Buscar perÃ­odo"
+              placeholder="Buscar período"
               onChange={setPeriod}
             />
             <div className="sales-reconciliation-filter-dropdown"><details data-dropdown name="portal-dropdown" className="chain-multiselect sales-margin-multiselect">

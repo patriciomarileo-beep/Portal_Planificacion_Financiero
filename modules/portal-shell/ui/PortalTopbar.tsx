@@ -59,7 +59,7 @@ export function PortalTopbar({
 
         <span>
           <b>Accountability Portal</b>
-          <small>PlanificaciÃ³n Â· Forus</small>
+          <small>Planificación · Forus</small>
         </span>
       </button>
 

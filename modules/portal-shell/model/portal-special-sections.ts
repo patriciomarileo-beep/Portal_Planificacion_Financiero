@@ -28,7 +28,7 @@ export const standalonePortalSections = [
   },
   {
     id: "data-sources",
-    label: "Auditoría",
+    label: "Fuentes",
     enabled: true,
   },
 ] satisfies readonly PortalSection[];

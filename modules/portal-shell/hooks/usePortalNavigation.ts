@@ -12,6 +12,7 @@ import {
 import {
   getPortalGroup,
   getPortalItem,
+  forboxExternalUrl,
 } from "../model/portal-navigation";
 
 import type { PortalSectionId } from "../model/portal-types";
@@ -61,6 +62,12 @@ export function usePortalNavigation({
       if (
         !group?.items.some((item) => item.id === itemId)
       ) {
+        return;
+      }
+
+      if (groupId === "forbox") {
+        window.open(forboxExternalUrl, "_blank", "noopener,noreferrer");
+        setOpenTopnavGroup(null);
         return;
       }
 

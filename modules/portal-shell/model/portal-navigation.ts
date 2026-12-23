@@ -12,6 +12,9 @@ import {
   standalonePortalSections,
 } from "./portal-special-sections";
 
+export const forboxExternalUrl =
+  "https://plan-flujo-financiero-276495805166.us-east4.run.app/";
+
 export const menuForSection = (
   section: PortalSectionId,
 ): PortalMenu | undefined => {

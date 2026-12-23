@@ -7,6 +7,7 @@ import type {
 } from "react";
 
 import {
+  ArrowUpRight,
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
@@ -42,6 +43,23 @@ export function PortalTopnavGroup({
   openPortalSection,
 }: PortalTopnavGroupProps) {
   const GroupIcon = group.icon;
+  if (group.id === "forbox") {
+    const item = group.items[0];
+
+    return (
+      <button
+        type="button"
+        className={`portal-topnav-link ${item.id === portalSection ? "active" : ""}`}
+        title="Abrir Forbox en una nueva pestaña"
+        onClick={() => openPortalSection(group.id, item.id)}
+      >
+        <GroupIcon />
+        <span>{group.label}</span>
+        <ArrowUpRight />
+      </button>
+    );
+  }
+
   const {
     groupOpen,
     onMouseEnter,

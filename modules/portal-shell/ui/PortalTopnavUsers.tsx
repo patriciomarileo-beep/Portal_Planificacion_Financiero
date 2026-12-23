@@ -11,23 +11,34 @@ import { usePortalTopnavInteraction } from "../hooks/usePortalTopnavInteraction"
 type PortalTopnavUsersProps = {
   portalSection: PortalSectionId;
   compactTopnav: boolean;
+  canManageUsers: boolean;
+  canManageDataSources: boolean;
   openTopnavGroup: PortalMenu | null;
   setOpenTopnavGroup: Dispatch<SetStateAction<PortalMenu | null>>;
   setPortalSection: Dispatch<SetStateAction<PortalSectionId>>;
+  onOpenAudit: () => void;
 };
-
-const userSections = [
-  { id: "users" as const, label: "Usuarios" },
-  { id: "visits" as const, label: "Visitas" },
-];
 
 export function PortalTopnavUsers({
   portalSection,
   compactTopnav,
+  canManageUsers,
+  canManageDataSources,
   openTopnavGroup,
   setOpenTopnavGroup,
   setPortalSection,
+  onOpenAudit,
 }: PortalTopnavUsersProps) {
+  const userSections = [
+    ...(canManageUsers ? [
+      { id: "users" as const, label: "Usuarios" },
+      { id: "visits" as const, label: "Visitas" },
+    ] : []),
+    ...(canManageDataSources ? [
+      { id: "data-sources" as const, label: "Fuentes" },
+    ] : []),
+  ];
+
   const {
     groupOpen,
     onMouseEnter,
@@ -74,6 +85,11 @@ export function PortalTopnavUsers({
               className="available"
               aria-current={portalSection === section.id ? "page" : undefined}
               onClick={() => {
+                if (section.id === "data-sources") {
+                  onOpenAudit();
+                  return;
+                }
+
                 setPortalSection(section.id);
                 setOpenTopnavGroup(null);
               }}

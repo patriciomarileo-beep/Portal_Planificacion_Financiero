@@ -107,25 +107,16 @@ export function PortalTopnav({
         />
       ))}
 
-      {canManageDataSources && (
-        <button
-          type="button"
-          className={portalSection === "data-sources" ? "active" : ""}
-          aria-current={portalSection === "data-sources" ? "page" : undefined}
-          onMouseEnter={() => setOpenTopnavGroup(null)}
-          onClick={onOpenAudit}
-        >
-          Auditoría
-        </button>
-      )}
-
-      {canManageUsers && (
+      {(canManageUsers || canManageDataSources) && (
         <PortalTopnavUsers
           portalSection={portalSection}
           compactTopnav={mobileNavOpen}
+          canManageUsers={canManageUsers}
+          canManageDataSources={canManageDataSources}
           openTopnavGroup={openTopnavGroup}
           setOpenTopnavGroup={setOpenTopnavGroup}
           setPortalSection={setPortalSection}
+          onOpenAudit={onOpenAudit}
         />
       )}
     </nav>

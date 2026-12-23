@@ -4295,6 +4295,9 @@ body {
 .portal-topnav-group { position: relative; }
 .portal-topnav-group > button > svg:first-child { display: none; }
 .portal-topnav-group > button > svg:last-child { width: 13px; }
+@media (min-width: 1281px) {
+  .microsoft-shell .forbox-topnav-link > svg:first-child { display: none; }
+}
 .portal-mega-menu {
   position: absolute;
   top: calc(100% - 1px);

@@ -49,7 +49,7 @@ export function PortalTopnavGroup({
     return (
       <button
         type="button"
-        className={`portal-topnav-link ${item.id === portalSection ? "active" : ""}`}
+        className={`portal-topnav-link forbox-topnav-link ${item.id === portalSection ? "active" : ""}`}
         title="Abrir Forbox en una nueva pestaña"
         onClick={() => openPortalSection(group.id, item.id)}
       >

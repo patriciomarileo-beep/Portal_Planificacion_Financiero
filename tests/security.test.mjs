@@ -5,7 +5,7 @@ import { OAuth2Client, GoogleAuth } from "google-auth-library";
 import { NextRequest } from "next/server";
 import { createSessionCookie, clearSessionCookie, readSession } from "../app/api/_shared/session";
 import { requireAuth, requireMenuAuth } from "../app/api/_shared/auth";
-import { canAccessMenu, menusForRole, portalMenus } from "../app/menu-access";
+import { canAccessMenu, menusForRole, portalMenus } from "../modules/identity/domain/menu-access";
 import { HttpError, readJson, requireSameOrigin } from "../app/api/_shared/http";
 import { POST as emailLogin } from "../app/api/auth/email/route";
 import { POST as googleLogin } from "../app/api/auth/google/route";
@@ -65,7 +65,7 @@ test("B&L reads native BigQuery without a local or Sheets fallback and refreshes
     assert.match(adapterSource, /MAX\(SYNCED_AT\) OVER\(\)/);
     assert.doesNotMatch(adapterSource, /sheets\.googleapis\.com|BL_SHEET_ID/);
     assert.doesNotMatch(pageSource, /window\.location\.reload/);
-    assert.match(pageSource, /onRefreshReports\(\)\.finally\(\(\) => setRefreshing\(false\)\)/);
+    assert.match(readFileSync(new URL("../modules/portal-shell/hooks/usePortalReportRefresh.ts", import.meta.url), "utf8"), /onRefreshReports\(\)\.finally\(\(\) => \{\s*setRefreshing\(false\)/);
 });
 test("email-only login is permanently disabled and never issues a cookie", async () => {
     setup();

@@ -1,9 +1,9 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
 import { GoogleAuth } from "google-auth-library";
 import { createSessionCookie } from "../app/api/_shared/session";
 import { GET } from "../app/api/usuarios/visitas/route";
-import { isCompletedChange } from "../app/usuarios/visits-filter";
+import { isCompletedChange } from "../modules/audit/ui/visits-filter";
 
 const original = { ...process.env };
 afterEach(() => { mock.restoreAll(); for (const key of Object.keys(process.env)) if (!(key in original)) delete process.env[key]; Object.assign(process.env, original); });
@@ -54,7 +54,7 @@ test("date ranges are validated and applied in Santiago time using query paramet
 });
 
 test("visits returns bounded, decoded events from the accountability table", async () => {
-  const row = { f: ["evt", "2026-12-09T12:00:00Z", "m@forus.cl", "María", "ADMINISTRADOR", "GUARDAR_PLAN_ANUAL", "FLUJO_INVENTARIO", "Guardado", "EXITO"].map(v => ({ v })) };
+  const row = { f: ["evt", "2026-12-09T12:00:00Z", "m@forus.cl", "MarÃ­a", "ADMINISTRADOR", "GUARDAR_PLAN_ANUAL", "FLUJO_INVENTARIO", "Guardado", "EXITO"].map(v => ({ v })) };
   const queries = setup("ADMINISTRADOR", Array.from({ length: 501 }, () => row));
   const response = await GET(request(await createSessionCookie(actor)));
   const body = await response.json();
@@ -62,7 +62,7 @@ test("visits returns bounded, decoded events from the accountability table", asy
   assert.match(response.headers.get("cache-control"), /no-store/);
   assert.equal(body.capped, true);
   assert.equal(body.events.length, 500);
-  assert.equal(body.events[0].name, "María");
+  assert.equal(body.events[0].name, "MarÃ­a");
   assert.equal(body.events[0].status, "EXITO");
   assert.equal(body.events[0].action, "GUARDAR_PLAN_ANUAL");
   assert.equal(body.events[0].module, "FLUJO_INVENTARIO");

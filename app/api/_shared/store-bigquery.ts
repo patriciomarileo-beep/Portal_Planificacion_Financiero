@@ -1,7 +1,7 @@
-import type {
+﻿import type {
   BaseRow,
   StoreClassification,
-} from "../../base-consolidada-types";
+} from "@/modules/profitability-bl/domain/profitability-bl-data";
 import {
   runQuery,
   validatedTablePath,
@@ -63,7 +63,7 @@ const requiredClassification = (
     .toUpperCase();
 
   if (normalized === "SSS" || normalized === "NS") return normalized;
-  if (normalized === "REMODELACION") return "REMODELACIÓN";
+  if (normalized === "REMODELACION") return "REMODELACI\u00D3N";
   if (normalized === "SIN CLASIFICAR") return "SIN CLASIFICAR";
   throw new Error(
     `La tabla consolidada B&L contiene CLASIFICACION invalida en la fila ${rowNumber}.`,

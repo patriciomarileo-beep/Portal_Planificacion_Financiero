@@ -24,6 +24,7 @@ import {
 } from "../model/four-walls-analysis";
 
 export type ProfitabilityBlView =
+  | "brick-life"
   | "annual"
   | "detail"
   | "m2"
@@ -60,7 +61,7 @@ export function useProfitabilityBlWorkspace(
     ProfitabilityBlDataContext,
   );
   const [view, setView] =
-    useState<ProfitabilityBlView>("annual");
+    useState<ProfitabilityBlView>("brick-life");
   const [selectedChains, setSelectedChains] =
     useState<string[]>([]);
   const [query, setQuery] = useState("");
@@ -71,12 +72,13 @@ export function useProfitabilityBlWorkspace(
   const [analysisMetric, setAnalysisMetric] =
     useState<ProfitMetric>("fourWalls");
 
+  const needsStoreData = active && view !== "brick-life";
   const stores = useMemo(
     () =>
-      active && privateData
+      needsStoreData && privateData
         ? buildStores(privateData.baseConsolidada)
         : [],
-    [active, privateData],
+    [needsStoreData, privateData],
   );
 
   const universe = useMemo(() => {

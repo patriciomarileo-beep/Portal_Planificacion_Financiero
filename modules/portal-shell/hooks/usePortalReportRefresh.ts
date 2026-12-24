@@ -7,8 +7,12 @@ import {
   useState,
 } from "react";
 
+import type { ProfitabilityBlView } from "@/modules/profitability-bl/hooks/useProfitabilityBlWorkspace";
+import type { PortalSectionId } from "../model/portal-types";
+
 type UsePortalReportRefreshOptions = {
-  portalSection: string;
+  portalSection: PortalSectionId;
+  blView: ProfitabilityBlView;
   onRefreshReports: () => Promise<void>;
 };
 
@@ -21,6 +25,7 @@ const profitabilitySections = new Set([
 
 export function usePortalReportRefresh({
   portalSection,
+  blView,
   onRefreshReports,
 }: UsePortalReportRefreshOptions) {
   const [refreshing, setRefreshing] = useState(false);
@@ -33,6 +38,7 @@ export function usePortalReportRefresh({
 
   const blActive = portalSection === "bl";
   const profitabilityForecastActive =
+    (blActive && blView === "brick-life") ||
     profitabilitySections.has(portalSection);
 
   const refreshView = useCallback(() => {

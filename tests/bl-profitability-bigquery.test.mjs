@@ -4,8 +4,8 @@ import test from "node:test";
 
 const setupSql = readFileSync(new URL("../sql/setup-bl-profitability-tables.sql", import.meta.url), "utf8");
 const refreshSql = readFileSync(new URL("../sql/refresh-bl-profitability.sql", import.meta.url), "utf8");
-const portalSource = readFileSync(
-  new URL("../modules/portal-shell/ui/Portal.tsx", import.meta.url),
+const portalReportNavigationSource = readFileSync(
+  new URL("../modules/portal-shell/ui/PortalReportNavigation.tsx", import.meta.url),
   "utf8",
 );
 const workspaceSource = readFileSync(
@@ -28,8 +28,8 @@ const reportPeriodsSource = readFileSync(
   new URL("../modules/profitability-bl/model/report-periods.ts", import.meta.url),
   "utf8",
 );
-const portalNavigationSource = readFileSync(
-  new URL("../modules/portal-shell/model/portal-navigation.ts", import.meta.url),
+const portalGroupsSource = readFileSync(
+  new URL("../modules/portal-shell/model/portal-groups.ts", import.meta.url),
   "utf8",
 );
 
@@ -41,6 +41,11 @@ const portalReportContentSource = readFileSync(
   "utf8",
 );
 
+const portalProfitabilityReportSource = readFileSync(
+  new URL("../modules/portal-shell/ui/PortalProfitabilityReport.tsx", import.meta.url),
+  "utf8",
+);
+
 const adapterSource = readFileSync(new URL("../app/api/_shared/store-bigquery.ts", import.meta.url), "utf8");
 const routeSource = readFileSync(new URL("../app/api/portal-data/route.ts", import.meta.url), "utf8");
 const deploySource = readFileSync(new URL("../scripts/deploy-cloudrun.mjs", import.meta.url), "utf8");
@@ -49,8 +54,8 @@ const storeMonitorSource = readFileSync(
   "utf8",
 );
 
-test("B&L keeps its six historical frontend views enabled", () => {
-  assert.match(portalNavigationSource, /id: "bl", label: "B&L", enabled: true/);
+test("B&L opens on the Brick & Life channel forecast and keeps all six store views", () => {
+  assert.match(portalGroupsSource, /id: "bl", label: "B&L", enabled: true/);
   for (const label of [
     "Comparativa anual",
     "Detalle tiendas",
@@ -61,8 +66,12 @@ test("B&L keeps its six historical frontend views enabled", () => {
   ]) {
     assert.match(workspaceSource, new RegExp(label));
   }
-  assert.match(portalSource, /<ProfitabilityBlNavigation/);
-  assert.match(portalReportContentSource, /<ProfitabilityBlWorkspace/);
+  assert.match(portalReportNavigationSource, /<ProfitabilityBlNavigation/);
+  assert.match(workspaceSource, /id: "brick-life", label: "Brick & Life"/);
+  assert.match(workspaceHookSource, /useState<ProfitabilityBlView>\("brick-life"\)/);
+  assert.match(portalReportContentSource, /bl\.workspace\.view !== "brick-life"[\s\S]*<PortalBlReport/);
+  assert.match(portalReportContentSource, /getPortalProfitabilityReport\(\{\s*portalSection: portalSection === "bl" \? "brick-life" : portalSection/);
+  assert.match(portalProfitabilityReportSource, /"brick-life": "Brick&Life"/);
 });
 
 test("B&L annual comparison and M2 share the standardized empty monthly filter", () => {

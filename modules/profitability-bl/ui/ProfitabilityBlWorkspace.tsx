@@ -46,6 +46,7 @@ const navigationItems: Array<{
   id: ProfitabilityBlView;
   label: string;
 }> = [
+  { id: "brick-life", label: "Brick & Life" },
   { id: "annual", label: "Comparativa anual" },
   { id: "detail", label: "Detalle tiendas" },
   { id: "break-even", label: "Break-Even" },

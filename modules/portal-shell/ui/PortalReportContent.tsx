@@ -110,7 +110,7 @@ export function PortalReportContent({
     );
   }
 
-  if (portalSection === "bl") {
+  if (portalSection === "bl" && bl.workspace.view !== "brick-life") {
     return (
       <PortalBlReport
         state={bl.workspace}
@@ -121,7 +121,7 @@ export function PortalReportContent({
   }
 
   const profitabilityReport = getPortalProfitabilityReport({
-    portalSection,
+    portalSection: portalSection === "bl" ? "brick-life" : portalSection,
     refreshKey: profitability.refreshKey,
     onRefreshComplete: profitability.onRefreshComplete,
   });

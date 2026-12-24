@@ -67,6 +67,7 @@ export function Portal({
     onCloseTopnav: () => setOpenTopnavGroup(null),
   });
 
+  const blWorkspace = useProfitabilityBlWorkspace(portalSection === "bl");
   const {
     refreshing,
     salesMarginRefreshKey,
@@ -78,10 +79,10 @@ export function Portal({
     completeProfitabilityRefresh,
   } = usePortalReportRefresh({
     portalSection,
+    blView: blWorkspace.view,
     onRefreshReports,
   });
 
-  const blWorkspace = useProfitabilityBlWorkspace(blActive);
   const audit = usePortalAudit();
 
   const openDataSourceFeed = (feed: DataSourceFeed) => {

@@ -25,13 +25,21 @@ type MonitoredSource = {
   details: string;
 };
 type SourceFeed = { label: string; section: string; view?: string };
-type DocumentedSource = MonitoredSource & {
+type SourceDocumentation = {
+  description: string;
+  feeds: SourceFeed[];
+  upstreamSource?: {
+    name: string;
+    resource: string;
+    spreadsheetSource: string;
+    spreadsheetUrl: string;
+  };
+};
+type DocumentedSource = MonitoredSource & SourceDocumentation & {
   technicalName: string;
   spreadsheetSource?: string;
   spreadsheetUrl?: string;
   frequency: string;
-  description: string;
-  feeds: SourceFeed[];
 };
 type DataSourcesPayload = { checkedAt: string; sources: DocumentedSource[] };
 const DATA_SOURCES_CACHE_TTL_MS = 2 * 60 * 1000;
@@ -45,7 +53,7 @@ const isUpcomingSection = (module: string) =>
   upcomingSectionPrefixes.some((prefix) => module === prefix || module.startsWith(`${prefix} ·`));
 
 const sourceFeed = (label: string, section: string, view?: string): SourceFeed => ({ label, section, view });
-const sourceDocumentation: Record<string, { description: string; feeds: SourceFeed[] }> = {
+const sourceDocumentation: Record<string, SourceDocumentation> = {
   "portal-users": { description: "Registros de usuarios y atributos de identidad que se utilizan para validar el acceso corporativo.", feeds: [sourceFeed("Administración de usuarios", "users")] },
   "portal-roles": { description: "Relación entre usuarios y roles autorizados para acceder a las secciones del portal.", feeds: [sourceFeed("Administración de usuarios", "users")] },
   "sales-margin": { description: "Ventas, margen, escenarios y dimensiones de marca, canal, clase y período para el informe consolidado.", feeds: [sourceFeed("Venta & Margen · Consolidado", "sales-margin", "summary")] },
@@ -64,21 +72,19 @@ const sourceDocumentation: Record<string, { description: string; feeds: SourceFe
 
   "bl-consolidated": {
     description:
-      "Estado de resultados consolidado por tienda, período y clasificación para las vistas financieras de Brick & Life.",
+      "Estado de resultados consolidado por tienda y período. Incorpora la clasificación SSS/NS desde la tabla de clasificación mensual, cruzada por mes y centro de costo de origen.",
+    upstreamSource: {
+      name: "Clasificación mensual de tiendas",
+      resource: "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CLASIFICACION_TIENDA",
+      spreadsheetSource: "Informe consolidado - Movimiento de tiendas · pestaña Movimiento tiendas · columnas A:Q",
+      spreadsheetUrl: "https://docs.google.com/spreadsheets/d/1bucFNNPZeLg33XT8LWLg0gBG4Ih6Y4wxmfwszKn5stM/edit?usp=sharing",
+    },
     feeds: [
       sourceFeed("B&L · Comparativa anual", "bl", "annual"),
       sourceFeed("B&L · Detalle tiendas", "bl", "detail"),
       sourceFeed("B&L · Break-Even", "bl", "break-even"),
       sourceFeed("B&L · m2", "bl", "m2"),
       sourceFeed("B&L · Sensibilidad tiendas", "bl", "sensitivity"),
-      sourceFeed("B&L · Monitor tiendas", "bl", "monitor")
-    ]
-  },
-  "bl-store-classification": {
-    description:
-      "Clasificación mensual de tiendas por centro de costo (SSS, NS y movimientos asociados). Alimenta la apertura por clasificación de B&L y el monitor de tiendas.",
-    feeds: [
-      sourceFeed("B&L · Comparativa anual", "bl", "annual"),
       sourceFeed("B&L · Monitor tiendas", "bl", "monitor")
     ]
   },
@@ -106,7 +112,6 @@ function documentSource(source: MonitoredSource): DocumentedSource {
   const spreadsheetSource: Record<string, string> = {
     "profitability-forecast": "MARCA_NEGOCIO_NEW · pestaña base · columnas C:L",
     "bl-consolidated": "TIENDAS 2024-2027 · pestaña BASE_CONSOLIDADA · columnas A:V",
-    "bl-store-classification": "Informe consolidado - Movimiento de tiendas · pestaña Movimiento tiendas · columnas A:Q",
     "country-profitability": "FORECAST 2026 2029 Chile+Filiales · pestañas CONS, CH, PE, UR y COL",
     "national-benchmark": "BENCHMARK Nacional TOTAL 2026 · pestaña BD",
     "international-benchmark": "BENCHMARK Nacional TOTAL 2026 · pestaña BD_Internacional_BQ",
@@ -117,7 +122,6 @@ function documentSource(source: MonitoredSource): DocumentedSource {
   const spreadsheetUrl: Record<string, string> = {
     "profitability-forecast": "https://docs.google.com/spreadsheets/d/1FJlPwZ3oXFNOKcFvJk7S-kcGLENP5uRlaYL2rFtGqYo/edit",
     "bl-consolidated": "https://docs.google.com/spreadsheets/d/11HgKdwgtqvXdKnZDi7A7tXgCsIuqVZjmGkZE3i3BBAs/edit",
-    "bl-store-classification": "https://docs.google.com/spreadsheets/d/1bucFNNPZeLg33XT8LWLg0gBG4iH6Y4wxmfwszKn5stM/edit?gid=258309351#gid=258309351",
     "country-profitability": "https://docs.google.com/spreadsheets/d/1davJpQ2wDvbQrc3i6pvuDLKARpClcZkvN2WIbyqHZXg/edit",
     "national-benchmark": "https://docs.google.com/spreadsheets/d/1ATMcCrFAqa16ytnqu1IZgTHLkNdca5DAc8Q0mGd2jZA/edit",
     "international-benchmark": "https://docs.google.com/spreadsheets/d/1ATMcCrFAqa16ytnqu1IZgTHLkNdca5DAc8Q0mGd2jZA/edit?gid=46076187#gid=46076187",
@@ -147,8 +151,6 @@ function documentSource(source: MonitoredSource): DocumentedSource {
         ? "Carga mediante sp_refresh_benchmark_nacional; la frecuencia depende de la consulta programada."
       : source.id === "country-profitability"
         ? "Carga mediante sp_refresh_forecast_paises; la frecuencia depende de su ejecución."
-      : source.id === "bl-store-classification"
-        ? "Carga mediante sp_refresh_clasificacion_tienda_bl; la frecuencia depende de la consulta programada."
       : "Carga upstream del Data Lake; la periodicidad no está declarada en el portal."
     : source.type.includes("CSV local") || source.type.includes("PDF local") || source.type.includes("JSON de respaldo")
       ? "Al actualizar el archivo del portal y desplegar la aplicación."
@@ -168,6 +170,7 @@ function documentSource(source: MonitoredSource): DocumentedSource {
     frequency,
     description: documentation?.description ?? `Fuente consultada para el módulo ${source.module}.`,
     feeds: documentation?.feeds ?? [sourceFeed(source.module, "home")],
+    ...(documentation?.upstreamSource ? { upstreamSource: documentation.upstreamSource } : {}),
   };
 }
 
@@ -195,7 +198,6 @@ const tableSources = [
   { id: "international-benchmark", name: "Benchmark Internacional", module: "Mercado", table: () => process.env.BIGQUERY_INTERNATIONAL_BENCHMARK_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_BENCHMARK_INTERNACIONAL", staleAfterHours: 48 },
   { id: "country-profitability", name: "Rentabilidad por países", module: "Rentabilidad Forecast · Países", table: () => process.env.BIGQUERY_COUNTRY_PROFITABILITY_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_FORECAST_PAISES" },
   { id: "bl-consolidated", name: "Rentabilidad B&L consolidada", module: "Rentabilidad Forecast · B&L", table: () => process.env.BIGQUERY_BL_TABLE || "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_RENTABILIDAD_BL_CONSOLIDADA", staleAfterHours: 2 },
-  { id: "bl-store-classification", name: "Clasificación mensual de tiendas", module: "Rentabilidad Forecast · B&L", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CLASIFICACION_TIENDA" },
   { id: "kpi-eerr-detail", name: "EEFF negocios detalle", module: "KPI Consolidado", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_EEFF_NEGOCIOS_DETALLE" },
   { id: "kpi-eerr-brand", name: "EEFF marca negocio", module: "KPI Consolidado", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_EEFF_MARCA_NEGOCIO" },
   { id: "kpi-inventory", name: "Inventario histórico", module: "KPI Consolidado", table: () => "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_INVENTARIO_HISTORICO" },

@@ -179,6 +179,7 @@ export function Executive({
                 selectedMonths={selectedMonths}
                 onSelectedMonthsChange={setSelectedMonths}
                 ariaLabel="Periodo del informe"
+                className="bl-quarter-filter"
               />
               <strong><Store /> {selection.filter((s) => storeMetric(s, 2027).sales !== 0).length} tiendas</strong>
             </div>

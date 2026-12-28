@@ -22,6 +22,9 @@ export type UsersPayload = {
   totalRows: number;
   rowLimit?: number;
   capped?: boolean;
+  page?: number;
+  pageSize?: number;
+  hasMore?: boolean;
   error?: string;
 };
 

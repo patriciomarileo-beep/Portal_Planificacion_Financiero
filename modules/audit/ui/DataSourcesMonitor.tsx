@@ -23,6 +23,12 @@ type Source = {
   technicalName: string;
   spreadsheetSource?: string;
   spreadsheetUrl?: string;
+  upstreamSource?: {
+    name: string;
+    resource: string;
+    spreadsheetSource: string;
+    spreadsheetUrl: string;
+  };
   frequency: string;
   description: string;
   feeds: DataSourceFeed[];
@@ -174,12 +180,16 @@ export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefre
 
   const visibleSources = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("es");
-    return sources.filter((source) =>
-      (selectedReports.length === 0 || selectedReports.includes(source.module)) &&
-      (!normalized || `${source.name} ${source.module} ${source.type} ${source.resource}`
-        .toLocaleLowerCase("es")
-        .includes(normalized)),
-    );
+    return sources.filter((source) => {
+      if (selectedReports.length > 0 && !selectedReports.includes(source.module)) return false;
+      if (!normalized) return true;
+
+      const { upstreamSource } = source;
+      return [
+        source.name, source.module, source.type, source.resource,
+        upstreamSource?.name, upstreamSource?.resource, upstreamSource?.spreadsheetSource,
+      ].join(" ").toLocaleLowerCase("es").includes(normalized);
+    });
   }, [query, selectedReports, sources]);
 
   const unavailableCount = sources.filter((source) => source.status === "unavailable" || source.status === "empty").length;
@@ -295,6 +305,19 @@ export default function DataSourcesMonitor({ onOpenFeed, refreshKey = 0, onRefre
                         <div><small>TIPO DE FUENTE</small><b>{source.type}</b></div>
                         <div><small>FRECUENCIA DE CARGA</small><b>{source.frequency}</b></div>
                         <div><small>DATOS Y USO</small><p>{source.description}</p></div>
+                        {source.upstreamSource && (
+                          <div>
+                            <small>TABLA DE ORIGEN</small>
+                            <b>{source.upstreamSource.name}</b>
+                            <code>{source.upstreamSource.resource}</code>
+                            <b className="data-source-sheet-link">
+                              <FileSpreadsheet aria-hidden="true" />
+                              <a href={source.upstreamSource.spreadsheetUrl} target="_blank" rel="noreferrer">
+                                {source.upstreamSource.spreadsheetSource}
+                              </a>
+                            </b>
+                          </div>
+                        )}
                         <div><small>MÓDULOS ALIMENTADOS</small><div className="data-source-feed-links">{source.feeds.map((feed) => <button type="button" key={`${feed.section}-${feed.view ?? "default"}`} onClick={() => onOpenFeed(feed)}>{feed.label}<ChevronRight aria-hidden="true" /></button>)}</div></div>
                       </div>
                     </td></tr>}

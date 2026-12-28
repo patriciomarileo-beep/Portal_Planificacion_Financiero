@@ -26,11 +26,14 @@ export async function fetchUsers(
   search: string,
   signal?: AbortSignal,
 ): Promise<UsersPayload> {
-  const params = new URLSearchParams({ page: String(page), search });
   const response = await fetch(
-    `/api/usuarios?${params}`,
+    "/api/usuarios",
     {
       cache: "no-store",
+      headers: {
+        "x-users-page": String(page),
+        "x-users-search": encodeURIComponent(search),
+      },
       signal,
     },
   );

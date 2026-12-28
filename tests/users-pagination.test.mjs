@@ -6,6 +6,7 @@ import { GoogleAuth } from "google-auth-library";
 register("../scripts/test-typescript-loader.mjs", import.meta.url);
 const { createSessionCookie } = await import("../app/api/_shared/session.ts");
 const { GET } = await import("../app/api/usuarios/route.ts");
+const { fetchUsers } = await import("../modules/identity/services/users-service.ts");
 
 const original = { ...process.env };
 afterEach(() => {
@@ -26,7 +27,7 @@ test("administración pagina y busca usuarios en BigQuery", async () => {
     return Response.json({ schema: { fields: [{ name: "id_persona", type: "STRING" }, { name: "Rol", type: "STRING" }, { name: "Activo", type: "BOOL" }] }, rows: Array.from({ length: 51 }, (_, i) => ({ f: [String(i), "ADMINISTRADOR", "true"].map(v => ({ v })) })) });
   });
   const cookie = await createSessionCookie({ email: "admin@forus.cl", name: "Admin", personId: "42", role: "ADMINISTRADOR" });
-  const response = await GET(new Request("https://portal.example.com/api/usuarios?page=2&search=Ana%2CBob", { headers: { cookie } }));
+  const response = await GET(new Request("https://portal.example.com/api/usuarios", { headers: { cookie, "x-users-page": "2", "x-users-search": encodeURIComponent("Ana,Bob") } }));
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.rows.length, 50);
@@ -36,4 +37,18 @@ test("administración pagina y busca usuarios en BigQuery", async () => {
   assert.match(usersQuery.query, /LIMIT @limit OFFSET @offset/);
   const invalid = await GET(new Request("https://portal.example.com/api/usuarios?page=0", { headers: { cookie } }));
   assert.equal(invalid.status, 400);
+  const malformed = await GET(new Request("https://portal.example.com/api/usuarios", { headers: { cookie, "x-users-page": "1", "x-users-search": "%zz" } }));
+  assert.equal(malformed.status, 400);
+});
+
+test("el servicio mantiene fija la ruta y transmite la búsqueda codificada", async () => {
+  let request;
+  mock.method(globalThis, "fetch", async (url, options) => {
+    request = { url, options };
+    return Response.json({ rows: [] });
+  });
+  await fetchUsers(2, "María & José");
+  assert.equal(request.url, "/api/usuarios");
+  assert.equal(request.options.headers["x-users-page"], "2");
+  assert.equal(decodeURIComponent(request.options.headers["x-users-search"]), "María & José");
 });

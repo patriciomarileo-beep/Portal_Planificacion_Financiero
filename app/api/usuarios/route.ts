@@ -191,8 +191,14 @@ export async function GET(request: Request) {
 
     const params = new URL(request.url).searchParams;
     const limitParam = params.get("limit");
-    const pageParam = params.get("page");
-    const search = (params.get("search") ?? "").trim();
+    const pageParam = request.headers.get("x-users-page") ?? params.get("page");
+    let search: string;
+    try {
+      const encodedSearch = request.headers.get("x-users-search");
+      search = (encodedSearch === null ? params.get("search") ?? "" : decodeURIComponent(encodedSearch)).trim();
+    } catch {
+      return json({ error: "Página o búsqueda inválida." }, { status: 400 });
+    }
     if (pageParam !== null && (!/^[1-9]\d{0,3}$/.test(pageParam) || search.length > 200)) {
       return json({ error: "Página o búsqueda inválida." }, { status: 400 });
     }

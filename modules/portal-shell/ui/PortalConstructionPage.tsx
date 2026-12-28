@@ -20,7 +20,7 @@ export function PortalConstructionPage({
   canViewHome,
   onOpenHome,
 }: PortalConstructionPageProps) {
-  const isForbox = portalSection === "forbox";
+  const isUpcoming = portalSection === "forbox" || portalSection === "risk-matrix";
 
   return (
     <section className="construction-page">
@@ -29,11 +29,11 @@ export function PortalConstructionPage({
           <Building2 />
         </i>
         <label>
-          {isForbox ? "Planificación Financiera" : groupLabel}
+          {isUpcoming ? "Planificación Financiera" : groupLabel}
         </label>
         <h1>{itemLabel}</h1>
         <strong>
-          {isForbox ? "PRÓXIMAMENTE" : "EN CONSTRUCCIÓN"}
+          {isUpcoming ? "PRÓXIMAMENTE" : "EN CONSTRUCCIÓN"}
         </strong>
         <p>
           Este informe formará parte de Accountability Portal. Su

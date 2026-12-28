@@ -348,9 +348,16 @@ export const buildDisplayRows = (
       ];
     }
 
-    if (view === "channel") return unique(rows.map((row) => row.business)).flatMap((business) =>
-      periodRows(rows.filter((row) => row.business === business), `channel-${business}`, business),
-    );
+    if (view === "channel") {
+      const businesses = unique(rows.map((row) => row.business));
+      const detail = businesses.flatMap((business) =>
+        periodRows(rows.filter((row) => row.business === business), `channel-${business}`, business),
+      );
+      if (businesses.length <= 1) return detail;
+
+      const total = periodRows(rows, "channel-total", "TOTAL", "", "secondary", true)[0];
+      return [...detail, { ...total, expandable: false }];
+    }
 
     if (view === "brand") {
       const consolidated = periodRows(rows, "brand-consolidated", "CONSOLIDADO", "", "secondary", true);
@@ -461,13 +468,27 @@ export const buildDisplayRows = (
       a.primary.localeCompare(b.primary, "es") || quarterOrder.indexOf(a.secondary) - quarterOrder.indexOf(b.secondary),
     );
     const businesses = [...new Set(detail.map((row) => row.primary))];
-    return businesses.flatMap((business) => {
-      const businessRows = detail.filter((row) => row.primary === business);
+    const businessRows = businesses.flatMap((business) => {
+      const rowsForBusiness = detail.filter((row) => row.primary === business);
       return [
-        ...businessRows,
-        { key: `${business}\u0000TOTAL`, primary: business, secondary: "TOTAL", tertiary: "", metrics: sumMetrics(businessRows), total: true },
+        ...rowsForBusiness,
+        { key: `${business}\u0000TOTAL`, primary: business, secondary: "TOTAL", tertiary: "", metrics: sumMetrics(rowsForBusiness), total: true },
       ];
     });
+    if (businesses.length <= 1) return businessRows;
+
+    const totalChannels = groupedRows(rows, () => "TOTAL")[0];
+    return [
+      ...businessRows,
+      {
+        key: "channel-total\u0000TOTAL",
+        primary: "TOTAL",
+        secondary: "TOTAL",
+        tertiary: "",
+        metrics: totalChannels?.metrics ?? {},
+        total: true,
+      },
+    ];
   }
 
   if (view === "chainBrand") {

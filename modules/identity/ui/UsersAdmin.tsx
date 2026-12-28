@@ -37,51 +37,50 @@ export function UsersAdmin () {
   const [roleColumn, setRoleColumn] = useState("Rol");
   const [roleOptions, setRoleOptions] = useState<string[]>([]);
   const [activeColumn, setActiveColumn] = useState("Activo");
-  const [totalRows, setTotalRows] = useState(0);
-  const [usersCapped, setUsersCapped] = useState(false);
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, UserDraft>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     setError("");
     try {
-      const payload = await fetchUsers();
+      const payload = await fetchUsers(page, search, signal);
+      if (signal.aborted) return;
       setUsers(payload.rows);
       setColumns(payload.columns);
       setKeyColumn(payload.keyColumn);
       setRoleColumn(payload.roleColumn);
       setRoleOptions(payload.roleOptions);
       setActiveColumn(payload.activeColumn);
-      setTotalRows(payload.totalRows);
-      setUsersCapped(Boolean(payload.capped));
-      setDrafts({});
+      setHasMore(Boolean(payload.hasMore));
     } catch (err) {
+      if (signal.aborted) return;
       setError(err instanceof Error ? err.message : "No se pudo cargar usuarios.");
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, []);
+  }, [page, search]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadUsers(), 0);
+    const timer = window.setTimeout(() => {
+      setPage(1);
+      setSearch(query.trim());
+    }, 350);
     return () => window.clearTimeout(timer);
-  }, [loadUsers]);
+  }, [query]);
 
-  const visibleRows = useMemo(() => {
-    const needles = query
-      .split(/[,;\n\r]+/)
-      .map((value) => value.trim().toLowerCase())
-      .filter(Boolean);
-    if (!needles.length) return users;
-    return users.filter((row) => {
-      const haystack = columns.map((column) => displayUserCell(row.data[column]).toLowerCase()).join(" ");
-      return needles.some((needle) => haystack.includes(needle));
-    });
-  }, [columns, query, users]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => void loadUsers(controller.signal), 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [loadUsers, refreshKey]);
   const visibleColumns = useMemo(
     () => columns.filter((column) => !hiddenUserColumns.has(column.toLowerCase())),
     [columns],
@@ -135,18 +134,18 @@ export function UsersAdmin () {
         <div><i>06</i><span><h2>Usuarios</h2><p>Registros de Personas</p></span></div>
         <div className="title-actions">
           <strong>{pendingCount} cambios pendientes</strong>
-          <button className="export-button" onClick={loadUsers} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> SINCRONIZAR</button>
+          <button className="export-button" onClick={() => setRefreshKey(current => current + 1)} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> SINCRONIZAR</button>
         </div>
       </div>
       <section className="users-kpis">
-        <article><label>REGISTROS CARGADOS</label><strong>{users.length}</strong><span>{usersCapped ? `tope alcanzado: ${totalRows}` : `${totalRows} filas cargadas`}</span></article>
-        <article><label>USUARIOS ACTIVOS</label><strong>{activeCount}</strong><span>{users.length ? ((activeCount / users.length) * 100).toFixed(1) : "0.0"}% de la vista</span></article>
+        <article><label>REGISTROS EN PÁGINA</label><strong>{users.length}</strong><span>Página {page}</span></article>
+        <article><label>USUARIOS ACTIVOS EN PÁGINA</label><strong>{activeCount}</strong><span>{users.length ? ((activeCount / users.length) * 100).toFixed(1) : "0.0"}% de esta página</span></article>
       </section>
       {error && <div className="data-warning"><AlertTriangle /><span>{error}</span></div>}
       <section className="panel users-panel">
         <div className="monitor-head">
           <div><label>ADMINISTRACION</label><h3>Roles y estado de acceso</h3></div>
-          <div className="users-search"><Search /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="BUSCAR USUARIO, RUT, EMAIL O ROL..." /></div>
+          <div className="users-search"><Search /><input value={query} maxLength={200} onChange={(e) => setQuery(e.target.value)} placeholder="BUSCAR USUARIO, RUT, EMAIL O ROL..." aria-label="Buscar usuarios" /></div>
         </div>
         <div className="scroll users-scroll">
           <table className="detail-table compact-table users-table">
@@ -159,7 +158,7 @@ export function UsersAdmin () {
             <tbody>
               {loading ? (
                 <tr><td colSpan={visibleColumns.length + 1}>Cargando usuarios...</td></tr>
-              ) : visibleRows.length ? visibleRows.map((row) => {
+              ) : users.length ? users.map((row) => {
                 const draft = editableValue(row);
                 const changed = Boolean(drafts[row.id]);
                 return (
@@ -200,6 +199,11 @@ export function UsersAdmin () {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="users-pagination" aria-label="Paginación de usuarios">
+          <button type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={loading || query.trim() !== search || page === 1}>Anterior</button>
+          <span>Página {page}</span>
+          <button type="button" onClick={() => setPage(current => current + 1)} disabled={loading || query.trim() !== search || !hasMore || page >= 9999}>Siguiente</button>
         </div>
       </section>
     </>

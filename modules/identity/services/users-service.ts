@@ -22,10 +22,13 @@ async function readJson<T>(
 }
 
 export async function fetchUsers(
+  page: number,
+  search: string,
   signal?: AbortSignal,
 ): Promise<UsersPayload> {
+  const params = new URLSearchParams({ page: String(page), search });
   const response = await fetch(
-    "/api/usuarios?limit=all",
+    `/api/usuarios?${params}`,
     {
       cache: "no-store",
       signal,

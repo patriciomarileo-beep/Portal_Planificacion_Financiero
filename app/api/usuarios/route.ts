@@ -189,18 +189,37 @@ export async function GET(request: Request) {
   try {
     await requireAuth(request, true);
 
-    const limitParam = new URL(request.url).searchParams.get("limit");
+    const params = new URL(request.url).searchParams;
+    const limitParam = params.get("limit");
+    const pageParam = params.get("page");
+    const search = (params.get("search") ?? "").trim();
+    if (pageParam !== null && (!/^[1-9]\d{0,3}$/.test(pageParam) || search.length > 200)) {
+      return json({ error: "Página o búsqueda inválida." }, { status: 400 });
+    }
     const configuredMax = Math.min(50000, Math.max(1, Number(process.env.BIGQUERY_USERS_MAX_ROWS) || 50000));
     if (limitParam && limitParam !== "all" && !/^[1-9]\d{0,5}$/.test(limitParam)) return json({ error: "Límite inválido." }, { status: 400 });
     const limit = limitParam === "all" || !limitParam
       ? configuredMax
       : Math.min(Math.max(Number(limitParam), 1), configuredMax);
     const table = tablePath();
+    const page = pageParam === null ? null : Number(pageParam);
+    const pageSize = 50;
+    const terms = search.split(/[,;\n\r]+/).map(term => term.trim().toLowerCase()).filter(Boolean);
     const [payload, roleOptions] = await Promise.all([
-      runQueryRows(
+      page === null ? runQueryRows(
         `SELECT * FROM \`${table}\` LIMIT @limit`,
         [parameter("limit", "INT64", limit)],
         limit,
+      ) : runQueryRows(
+        `SELECT persona.* FROM \`${table}\` AS persona
+         WHERE ARRAY_LENGTH(JSON_VALUE_ARRAY(@search)) = 0 OR EXISTS (
+           SELECT 1 FROM UNNEST(JSON_VALUE_ARRAY(@search)) AS term
+           WHERE term != '' AND STRPOS(LOWER(TO_JSON_STRING(persona)), term) > 0
+         )
+         ORDER BY TO_JSON_STRING(persona)
+         LIMIT @limit OFFSET @offset`,
+        [parameter("search", "STRING", JSON.stringify(terms)), parameter("limit", "INT64", pageSize + 1), parameter("offset", "INT64", (page - 1) * pageSize)],
+        pageSize + 1,
       ),
       getUserRoles(),
     ]);
@@ -213,6 +232,7 @@ export async function GET(request: Request) {
       return json({ error: "La tabla debe contener las columnas Rol y Activo." }, { status: 422 });
     }
 
+    const pageRows = page === null ? (payload.rows ?? []) : (payload.rows ?? []).slice(0, pageSize);
     return json({
       columns: fields.map((field) => field.name),
       keyColumn: rowKey,
@@ -222,7 +242,8 @@ export async function GET(request: Request) {
       totalRows: Number(payload.loadedRows ?? payload.rows?.length ?? 0),
       rowLimit: limit,
       capped: payload.capped,
-      rows: (payload.rows ?? []).map((row, index) => {
+      ...(page === null ? {} : { page, pageSize, hasMore: (payload.rows?.length ?? 0) > pageSize || payload.capped }),
+      rows: pageRows.map((row, index) => {
         const data = Object.fromEntries(fields.map((field, fieldIndex) => [
           field.name,
           cellValue(field, row.f[fieldIndex]),

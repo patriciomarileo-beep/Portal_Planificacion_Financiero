@@ -23,6 +23,7 @@ export const salesMarginNavigationItems = [
   ["brandChannel", "Marca × Canal"],
   ["brandClass", "Marca × Clase"],
   ["chainBrand", "Cadena × Marca"],
+  ["budget", "Presupuesto 2028"],
 ] as const;
 
 export type SalesMarginTargetView =

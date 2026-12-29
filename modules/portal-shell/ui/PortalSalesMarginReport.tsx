@@ -25,12 +25,29 @@ const SalesMargin = dynamic(
   { loading: reportLoading },
 );
 
+const BudgetReport = dynamic(
+  () => import(
+    "@/modules/sales-margin/ui/BudgetReport"
+  ),
+  { loading: reportLoading },
+);
+
 export function PortalSalesMarginReport({
   salesMarginScope,
   initialView,
   refreshKey,
   onRefreshComplete,
 }: PortalSalesMarginReportProps) {
+
+  if (initialView === "budget") {
+    return (
+      <BudgetReport
+        key={`${salesMarginScope}:budget`}
+        refreshKey={refreshKey}
+        onRefreshComplete={onRefreshComplete}
+      />
+    );
+  }
   return (
     <SalesMargin
       key={`${salesMarginScope}:${initialView}`}
@@ -40,4 +57,5 @@ export function PortalSalesMarginReport({
       onRefreshComplete={onRefreshComplete}
     />
   );
+
 }

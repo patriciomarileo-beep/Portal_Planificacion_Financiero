@@ -124,6 +124,11 @@ const variationClass = (value: number | null) => value === null
       ? "negative"
       : "neutral";
 
+const excludedSalesMarginClasses = new Set([
+  "MARKETING",
+  "SERVICIOS",
+]);
+
 export default function SalesMargin({
   sessionScope,
   initialView = "summary",
@@ -250,7 +255,13 @@ export default function SalesMargin({
   });
   const payloadMatchesPeriod = !includeChain || payload?.chainPeriodKey === desiredChainPeriodKey;
   const payloadRows = useMemo(
-    () => payloadMatchesPeriod ? payload?.rows ?? [] : [],
+    () => payloadMatchesPeriod
+      ? (payload?.rows ?? []).filter(
+          (row) => !excludedSalesMarginClasses.has(
+            row.class.trim().toLocaleUpperCase("es"),
+          ),
+        )
+      : [],
     [payload, payloadMatchesPeriod],
   );
 

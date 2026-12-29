@@ -56,7 +56,7 @@ const sourceFeed = (label: string, section: string, view?: string): SourceFeed =
 const sourceDocumentation: Record<string, SourceDocumentation> = {
   "portal-users": { description: "Registros de usuarios y atributos de identidad que se utilizan para validar el acceso corporativo.", feeds: [sourceFeed("Administración de usuarios", "users")] },
   "portal-roles": { description: "Relación entre usuarios y roles autorizados para acceder a las secciones del portal.", feeds: [sourceFeed("Administración de usuarios", "users")] },
-  "sales-margin": { description: "Ventas, margen, escenarios y dimensiones de marca, canal, clase y período para el informe consolidado.", feeds: [sourceFeed("Venta & Margen · Consolidado", "sales-margin", "summary")] },
+  "sales-margin": { description: "Ventas, margen, escenarios y dimensiones de marca, canal, clase y período para el informe consolidado.", feeds: [sourceFeed("Venta & Margen · Consolidado", "sales-margin", "summary"), sourceFeed("Venta & Margen · Presupuesto 2028", "sales-margin", "budget")] },
 
   "profitability-forecast": {
     description:

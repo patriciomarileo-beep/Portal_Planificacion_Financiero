@@ -15,6 +15,7 @@ export type SalesMarginMultiSelectFilterProps<T extends string> = {
   emptySelectionLabel?: string;
   displayOption?: (value: T) => string;
   locked?: boolean;
+  selectionMode?: "multiple" | "single";
 };
 
 export default function SalesMarginMultiSelectFilter<T extends string>({
@@ -27,6 +28,7 @@ export default function SalesMarginMultiSelectFilter<T extends string>({
   emptySelectionLabel,
   displayOption,
   locked = false,
+  selectionMode = "multiple",
 }: SalesMarginMultiSelectFilterProps<T>) {
   const optionsId = useId();
   const optionLabel = displayOption ?? ((value: T) => value);
@@ -35,6 +37,15 @@ export default function SalesMarginMultiSelectFilter<T extends string>({
 
   const toggle = (option: T) => {
     if (locked) return;
+
+    if (selectionMode === "single") {
+      onChange([option]);
+      setOptionQuery("");
+      setActiveOptionIndex(-1);
+      const details = document.getElementById(optionsId)?.closest("details");
+      if (details) details.open = false;
+      return;
+    }
 
     onChange(
       selected.includes(option)
@@ -165,7 +176,7 @@ export default function SalesMarginMultiSelectFilter<T extends string>({
           />
         </div>
 
-        {!locked && (
+        {!locked && selectionMode === "multiple" && (
           <button
             type="button"
             className={selected.length === 0 ? "active" : ""}
@@ -185,7 +196,8 @@ export default function SalesMarginMultiSelectFilter<T extends string>({
             onMouseEnter={() => setActiveOptionIndex(index)}
           >
             <input
-              type="checkbox"
+              type={selectionMode === "single" ? "radio" : "checkbox"}
+              name={selectionMode === "single" ? optionsId : undefined}
               checked={selected.includes(option)}
               disabled={locked}
               onChange={() => toggle(option)}

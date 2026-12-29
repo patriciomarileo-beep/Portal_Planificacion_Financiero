@@ -250,9 +250,9 @@ function BudgetDetailTable({
           </colgroup>
           <thead>
             <tr>
-              <th className="budget-detail-class" rowSpan={2}>Clase</th>
-              <th className="budget-detail-chain" rowSpan={2}>Cadena</th>
-              <th className="budget-detail-period" rowSpan={2}>Período</th>
+              <th className="budget-detail-class">Clase</th>
+              <th className="budget-detail-chain">Cadena</th>
+              <th className="budget-detail-period">Período</th>
 
               {budgetValueColumns.map((column) => (
                 <th

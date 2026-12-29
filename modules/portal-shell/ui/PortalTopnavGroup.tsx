@@ -43,6 +43,20 @@ export function PortalTopnavGroup({
   openPortalSection,
 }: PortalTopnavGroupProps) {
   const GroupIcon = group.icon;
+
+  const {
+    groupOpen,
+    onMouseEnter,
+    onMouseLeave,
+    onToggleClick,
+    onBlur,
+  } = usePortalTopnavInteraction({
+    menu: group.id,
+    openTopnavGroup,
+    setOpenTopnavGroup,
+    mobileNavOpen,
+  });
+
   if (group.id === "forbox") {
     const item = group.items[0];
 
@@ -59,19 +73,6 @@ export function PortalTopnavGroup({
       </button>
     );
   }
-
-  const {
-    groupOpen,
-    onMouseEnter,
-    onMouseLeave,
-    onToggleClick,
-    onBlur,
-  } = usePortalTopnavInteraction({
-    menu: group.id,
-    openTopnavGroup,
-    setOpenTopnavGroup,
-    mobileNavOpen,
-  });
 
   return (
     <div

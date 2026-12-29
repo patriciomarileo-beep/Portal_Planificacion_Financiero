@@ -216,7 +216,10 @@ test("Chain by brand owns a locked Brick & Life channel filter", () => {
   assert.match(report, /const activeChannelFilter = includeChain \? chainChannelFilter : channelFilter/);
   assert.match(report, /locked: includeChain/);
   assert.match(salesMarginFilterBar, /locked=\{filters\.channels\.locked\}/);
-  assert.match(salesMarginMultiSelectFilter, /!locked && \(/);
+  assert.match(
+    salesMarginMultiSelectFilter,
+    /!locked\s*&&\s*selectionMode\s*===\s*"multiple"\s*&&\s*\(/,
+  );
 
   const html = renderToString(createElement(SalesMargin, {
     sessionScope: "chain-channel-default",
@@ -559,7 +562,23 @@ test("a single-month table filter keeps unique React rows and never mixes quarte
       return period === "ENE" || isFlatTotal;
     });
     assert.equal(periodsAreSelectedMonthOrFlatTotal, true, `${view} must only render the selected month`);
-    assert.equal(display.some((row) => row.metrics["2027P"]?.sales === 20 || row.metrics["2027P"]?.sales === 40), false);
+    const januaryRows = rows.filter(
+      (row) => row.month === 1
+    );
+
+    const expectedDisplay = buildDisplayRows(
+      januaryRows,
+      view,
+      "MES",
+      [1],
+      false,
+    );
+
+    assert.deepEqual(
+      display,
+      expectedDisplay,
+      `${view} must exclude sales from unselected months`,
+    );
   }
 
   const viewModel = readFileSync(new URL("../modules/sales-margin/model/sales-margin-view-model.ts", import.meta.url), "utf8");

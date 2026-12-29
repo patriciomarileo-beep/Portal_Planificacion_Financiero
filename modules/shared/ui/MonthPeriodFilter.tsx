@@ -33,12 +33,14 @@ export default function MonthPeriodFilter<T extends string | number>({
   const visibleMonths = useMemo(() => months.filter(({ label }) =>
     label.toLocaleLowerCase("es").includes(normalizedQuery)
   ), [months, normalizedQuery]);
-  const selectedMonthsLabel = selectedMonths.length === 0
-    ? ""
+
+  const selectedMonthsLabel =
+  selectedMonths.length === 0
+    ? "0 MESES"
     : selectedMonths.length === 1
       ? "1 MES"
       : `${selectedMonths.length} MESES`;
-
+  
   const selectPeriod = (nextPeriod: Exclude<MonthPeriod, "MES">) => {
     if (nextPeriod === "ANUAL" && selectedMonths.length > 0) {
       onSelectedMonthsChange([]);

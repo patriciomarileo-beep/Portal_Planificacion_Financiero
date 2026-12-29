@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { X } from "lucide-react";
 
 import type {
   BudgetMetric,
@@ -477,6 +478,18 @@ export default function BudgetReport({
 
   const activeClasses = classFilter.filter((item) => classes.includes(item));
   const activeChains = chainFilter.filter((item) => chains.includes(item));
+  const activeFilterCount =
+    brand.length +
+    activeClasses.length +
+    activeChains.length +
+    Number(metric !== "venta_neta");
+
+  const clearFilters = () => {
+    setBrand([]);
+    setClassFilter([]);
+    setChainFilter([]);
+    setMetric("venta_neta");
+  };
 
   const filteredRows = useMemo(
     () =>
@@ -548,6 +561,7 @@ export default function BudgetReport({
           options={brands}
           selected={brand}
           onChange={setBrand}
+          selectionMode="single"
         />
 
         <SalesMarginMultiSelectFilter
@@ -583,6 +597,18 @@ export default function BudgetReport({
           }
           selectionMode="single"
         />
+
+        {activeFilterCount > 0 && (
+          <button
+            className="sales-margin-clear"
+            type="button"
+            onClick={clearFilters}
+            title="Limpiar filtros"
+            aria-label={`Limpiar filtros (${activeFilterCount})`}
+          >
+            <X aria-hidden="true" /> {activeFilterCount}
+          </button>
+        )}
       </div>
 
       <nav

@@ -57,7 +57,7 @@ test(
 );
 
 test(
-  "openingType prioritizes the monthly BigQuery classification",
+  "openingType maps remodeling to the operational SSS/NS classification",
   () => {
     assert.equal(
       openingType(
@@ -71,7 +71,7 @@ test(
         2026,
         "ENERO",
       ),
-      "REMODELACIÓN",
+      "NS",
     );
   },
 );

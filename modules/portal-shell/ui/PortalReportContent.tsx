@@ -12,6 +12,7 @@ import { PortalBlReport } from "./PortalBlReport";
 import DataSourcesMonitor, { type DataSourceFeed } from "@/modules/audit/ui/DataSourcesMonitor";
 import SalesReconciliationMonitor from "@/modules/audit/ui/SalesReconciliationMonitor";
 import Visitas from "@/modules/audit/ui/Visitas";
+import ChannelProfitability from "@/app/profitability/ChannelProfitability";
 import type { PortalAuditView } from "../hooks/usePortalAudit";
 
 import type {
@@ -110,7 +111,11 @@ export function PortalReportContent({
     );
   }
 
-  if (portalSection === "bl" && bl.workspace.view !== "brick-life") {
+  if (portalSection === "bl" && bl.workspace.view === "brick-life") {
+    return <ChannelProfitability channel="Brick&Life" refreshKey={profitability.refreshKey} onRefreshComplete={profitability.onRefreshComplete} />;
+  }
+
+  if (portalSection === "bl") {
     return (
       <PortalBlReport
         state={bl.workspace}
@@ -121,7 +126,7 @@ export function PortalReportContent({
   }
 
   const profitabilityReport = getPortalProfitabilityReport({
-    portalSection: portalSection === "bl" ? "brick-life" : portalSection,
+    portalSection,
     refreshKey: profitability.refreshKey,
     onRefreshComplete: profitability.onRefreshComplete,
   });

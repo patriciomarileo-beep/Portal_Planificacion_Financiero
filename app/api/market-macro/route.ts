@@ -12,12 +12,8 @@ const range = "'Macroeconómico'!A1:AU1016";
 let cache: { expires: number; payload: unknown } | null = null;
 
 export async function GET(request: Request) {
-  const localPreview = process.env.NODE_ENV === "development"
-    && ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
-  if (!localPreview) {
-    try { await requireMenuAuth(request, "mercado"); }
-    catch (error) { return errorResponse(error, "market.macro.auth"); }
-  }
+  try { await requireMenuAuth(request, "mercado"); }
+  catch (error) { return errorResponse(error, "market.macro.auth"); }
   if (cache && cache.expires > Date.now()) return Response.json(cache.payload, { headers: { "cache-control": "private, no-store" } });
   try {
     const token = await googleAccessToken(true);
@@ -40,4 +36,3 @@ export async function GET(request: Request) {
     }, { headers: { "cache-control": "private, no-store" } });
   }
 }
-

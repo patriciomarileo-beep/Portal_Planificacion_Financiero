@@ -5,24 +5,6 @@ import { errorResponse, json } from "../_shared/http";
 
 const sourceTable = "forus-analitica-test-datalake.silver.ft_cl_planificacion_TB_CONSOLIDADA_TOOLBOX_CL";
 
-const tableLastModifiedExpression = (table: string): string => {
-  const [projectId, datasetId, tableId] = table.split(".");
-
-  if (!projectId || !datasetId || !tableId) {
-    throw new Error("Identificador de tabla BigQuery inválido.");
-  }
-
-  return `(
-    SELECT FORMAT_TIMESTAMP(
-      '%Y-%m-%dT%H:%M:%E3SZ',
-      TIMESTAMP_MILLIS(MAX(last_modified_time)),
-      'UTC'
-    )
-    FROM \`${projectId}.${datasetId}.__TABLES__\`
-    WHERE table_id = '${tableId}'
-  )`;
-};
-
 const cacheDurationMs = 5 * 60 * 1000;
 
 const defaultYears = [
@@ -230,10 +212,7 @@ SELECT ${temporalSelect} business, ${includeChain ? "chain" : "''"} chain, brand
   ${includeChain ? "original_brand" : "brand"} original_brand, class, scenario,
   SUM(sales_amount)/1000000 sales,
   SUM(margin_amount)/1000000 margin_amount,
-  COALESCE(
-    ${tableLastModifiedExpression(sourceTable)},
-    CAST((SELECT MAX(refreshed_at) FROM source) AS STRING)
-  ) refreshed_at,
+  CAST((SELECT MAX(refreshed_at) FROM source) AS STRING) refreshed_at,
   IF(ROW_NUMBER() OVER (ORDER BY brand, business${includeChain ? ", chain" : ""}, class, ${temporalOrder}scenario)=1,
     (SELECT CONCAT(
       CAST(base_year AS STRING), 'R,',

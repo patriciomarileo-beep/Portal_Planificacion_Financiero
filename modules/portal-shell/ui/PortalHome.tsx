@@ -183,7 +183,7 @@ export function PortalHome({
                       <small>
                         {item.enabled
                           ? "Disponible"
-                          : "En construcción"}
+                          : group.id === "risk-matrix" ? "Próximamente" : "En construcción"}
                       </small>
                     </span>
 

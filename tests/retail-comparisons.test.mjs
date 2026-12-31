@@ -16,4 +16,3 @@ test("RM comparison aligns categories and flags the provisional July observation
   assert.equal(footwear.slice(0, -1).every(point => !point.provisional), true);
   assert.deepEqual(rmComparison("apparel", 3).map(point => point.period), ["May26", "Jun26", "Jul26"]);
 });
-

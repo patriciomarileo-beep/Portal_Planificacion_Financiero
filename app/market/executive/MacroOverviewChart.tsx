@@ -66,4 +66,3 @@ export default function MacroOverviewChart({ series }: { series: MacroSeries[] }
     <details className="exec-overview-data"><summary>Ver datos del gráfico</summary><div className="exec-table-wrap"><table><thead><tr><th>Mes</th>{active.map(line => <th key={line.id}>{line.label} · %</th>)}</tr></thead><tbody>{points.map(point => <tr key={point.period}><td>{point.period}</td>{active.map(line => <td key={line.id}>{point[line.id] == null ? "Sin dato" : `${number.format(Number(point[line.id]))}%`}</td>)}</tr>)}</tbody></table></div></details>
   </section>;
 }
-

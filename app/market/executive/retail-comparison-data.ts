@@ -50,4 +50,3 @@ export function rmComparison(categoryId: string, windowSize = 0): RmComparisonPo
   });
   return windowSize ? rows.slice(-windowSize) : rows;
 }
-

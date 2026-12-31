@@ -189,24 +189,43 @@ export async function GET(request: Request) {
   try {
     await requireAuth(request, true);
 
-    const searchParams = new URL(request.url).searchParams;
-    const limitParam = searchParams.get("limit");
-    const offsetParam = searchParams.get("offset") ?? "0";
-    const search = (searchParams.get("q") ?? "").trim().slice(0, 120);
+    const params = new URL(request.url).searchParams;
+    const limitParam = params.get("limit");
+    const pageParam = request.headers.get("x-users-page") ?? params.get("page");
+    let search: string;
+    try {
+      const encodedSearch = request.headers.get("x-users-search");
+      search = (encodedSearch === null ? params.get("search") ?? "" : decodeURIComponent(encodedSearch)).trim();
+    } catch {
+      return json({ error: "Página o búsqueda inválida." }, { status: 400 });
+    }
+    if (pageParam !== null && (!/^[1-9]\d{0,3}$/.test(pageParam) || search.length > 200)) {
+      return json({ error: "Página o búsqueda inválida." }, { status: 400 });
+    }
     const configuredMax = Math.min(50000, Math.max(1, Number(process.env.BIGQUERY_USERS_MAX_ROWS) || 50000));
     if (limitParam && limitParam !== "all" && !/^[1-9]\d{0,5}$/.test(limitParam)) return json({ error: "Límite inválido." }, { status: 400 });
-    if (!/^(0|[1-9]\d{0,7})$/.test(offsetParam)) return json({ error: "Desplazamiento invalido." }, { status: 400 });
-    const limit = Math.min(Math.max(Number(limitParam) || 100, 1), configuredMax, 200);
-    const offset = Number(offsetParam);
-    const searchClause = search
-      ? "WHERE STRPOS(LOWER(TO_JSON_STRING(t)), LOWER(@search)) > 0"
-      : "";
+    const limit = limitParam === "all" || !limitParam
+      ? configuredMax
+      : Math.min(Math.max(Number(limitParam), 1), configuredMax);
     const table = tablePath();
+    const page = pageParam === null ? null : Number(pageParam);
+    const pageSize = 50;
+    const terms = search.split(/[,;\n\r]+/).map(term => term.trim().toLowerCase()).filter(Boolean);
     const [payload, roleOptions] = await Promise.all([
-      runQueryRows(
-        `SELECT * FROM \`${table}\` AS t ${searchClause} ORDER BY 1 LIMIT @limit OFFSET @offset`,
-        [...(search ? [parameter("search", "STRING", search)] : []), parameter("limit", "INT64", limit + 1), parameter("offset", "INT64", offset)],
-        limit + 1,
+      page === null ? runQueryRows(
+        `SELECT * FROM \`${table}\` LIMIT @limit`,
+        [parameter("limit", "INT64", limit)],
+        limit,
+      ) : runQueryRows(
+        `SELECT persona.* FROM \`${table}\` AS persona
+         WHERE ARRAY_LENGTH(JSON_VALUE_ARRAY(@search)) = 0 OR EXISTS (
+           SELECT 1 FROM UNNEST(JSON_VALUE_ARRAY(@search)) AS term
+           WHERE term != '' AND STRPOS(LOWER(TO_JSON_STRING(persona)), term) > 0
+         )
+         ORDER BY TO_JSON_STRING(persona)
+         LIMIT @limit OFFSET @offset`,
+        [parameter("search", "STRING", JSON.stringify(terms)), parameter("limit", "INT64", pageSize + 1), parameter("offset", "INT64", (page - 1) * pageSize)],
+        pageSize + 1,
       ),
       getUserRoles(),
     ]);
@@ -219,18 +238,18 @@ export async function GET(request: Request) {
       return json({ error: "La tabla debe contener las columnas Rol y Activo." }, { status: 422 });
     }
 
-    const loadedRows = Number(payload.loadedRows ?? payload.rows?.length ?? 0);
-    const hasMore = loadedRows > limit || Boolean(payload.capped);
+    const pageRows = page === null ? (payload.rows ?? []) : (payload.rows ?? []).slice(0, pageSize);
     return json({
       columns: fields.map((field) => field.name),
       keyColumn: rowKey,
       roleColumn,
       roleOptions,
       activeColumn,
-      totalRows: Math.max(0, loadedRows - (hasMore ? 1 : 0)),
+      totalRows: Number(payload.loadedRows ?? payload.rows?.length ?? 0),
       rowLimit: limit,
-      hasMore,
-      rows: (payload.rows ?? []).slice(0, limit).map((row, index) => {
+      capped: payload.capped,
+      ...(page === null ? {} : { page, pageSize, hasMore: (payload.rows?.length ?? 0) > pageSize || payload.capped }),
+      rows: pageRows.map((row, index) => {
         const data = Object.fromEntries(fields.map((field, fieldIndex) => [
           field.name,
           cellValue(field, row.f[fieldIndex]),

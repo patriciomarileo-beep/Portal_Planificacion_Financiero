@@ -72,13 +72,12 @@ export function useProfitabilityBlWorkspace(
   const [analysisMetric, setAnalysisMetric] =
     useState<ProfitMetric>("fourWalls");
 
-  const needsStoreData = active && view !== "brick-life";
   const stores = useMemo(
     () =>
-      needsStoreData && privateData
+      active && privateData
         ? buildStores(privateData.baseConsolidada)
         : [],
-    [needsStoreData, privateData],
+    [active, privateData],
   );
 
   const universe = useMemo(() => {

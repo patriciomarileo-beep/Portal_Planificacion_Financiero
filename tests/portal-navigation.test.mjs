@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { register } from "node:module";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 register("../scripts/test-typescript-loader.mjs", import.meta.url);
 
@@ -17,6 +19,19 @@ const { portalGroups } = await import(
 const { resolvePortalNavigationAccess } = await import(
   "../modules/portal-shell/model/portal-navigation-access.ts"
 );
+const { PortalConstructionPage } = await import("../modules/portal-shell/ui/PortalConstructionPage.tsx");
+
+test("Matriz Riesgo mantiene su presentación próximamente", () => {
+  const html = renderToStaticMarkup(createElement(PortalConstructionPage, {
+    portalSection: "risk-matrix",
+    groupLabel: "Matriz Riesgo",
+    itemLabel: "Matriz Riesgo",
+    canViewHome: false,
+    onOpenHome: () => {},
+  }));
+  assert.match(html, /Planificación Financiera/);
+  assert.match(html, /PRÓXIMAMENTE/);
+});
 
 test("portal item selector resolves the special sections", () => {
   assert.equal(getPortalItem("home").label, "Portada");

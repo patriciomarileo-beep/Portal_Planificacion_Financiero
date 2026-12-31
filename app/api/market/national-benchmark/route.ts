@@ -38,14 +38,10 @@ const timestampIso = (value: unknown) => {
 };
 
 export async function GET(request: Request) {
-  const localPreview = process.env.NODE_ENV === "development"
-    && ["localhost", "127.0.0.1"].includes(new URL(request.url).hostname);
-  if (!localPreview) {
-    try {
-      await requireMenuAuth(request, "mercado");
-    } catch (error) {
-      return errorResponse(error, "market.national-benchmark.auth");
-    }
+  try {
+    await requireMenuAuth(request, "mercado");
+  } catch (error) {
+    return errorResponse(error, "market.national-benchmark.auth");
   }
 
   const forceRefresh = new URL(request.url).searchParams.has("refresh");

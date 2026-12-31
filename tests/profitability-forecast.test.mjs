@@ -5,15 +5,16 @@ import { register } from "node:module";
 
 register("../scripts/test-typescript-loader.mjs", import.meta.url);
 
-const { decodeProfitabilityForecast, decodeProfitabilityForecastRefreshedAt } = await import("../app/api/profitability-forecast/data.ts");
-const { profitabilityForecastQuery } = await import("../app/api/profitability-forecast/route.ts");
+const { decodeProfitabilityForecast } = await import("../app/api/profitability-forecast/data.ts");
+const { profitabilityForecastQuery } = await import("../app/api/profitability-forecast/query.ts");
 const channelProfitabilitySource = readFileSync(new URL("../app/profitability/ChannelProfitability.tsx", import.meta.url), "utf8");
+const portalSource = readFileSync(new URL("../modules/profitability-bl/ui/ProfitabilityBlWorkspace.tsx", import.meta.url), "utf8");
 const monthFilterSource = readFileSync(new URL("../modules/shared/ui/MonthPeriodFilter.tsx", import.meta.url), "utf8");
 const stylesSource = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
 
 const fields = [
   "year", "quarter", "month", "channel", "brand", "sales", "margin",
-  "operating_cost", "operating_result", "utility", "refreshed_at",
+  "operating_cost", "operating_result", "utility",
 ].map((name) => ({ name, type: "STRING" }));
 
 const payload = (values) => ({
@@ -54,16 +55,36 @@ test("the forecast query is restricted to the validated BigQuery source and supp
   assert.match(query, /'Wholesale'/);
   assert.match(query, /'Consolidado'/);
   assert.match(query, /'2027P'/);
-  assert.match(query, /`project_id\.dataset_name\.__TABLES__`/);
-  assert.match(query, /AS refreshed_at/);
+  assert.doesNotMatch(query, /__TABLES__|INFORMATION_SCHEMA/);
 });
 
-test("Rentabilidad Forecast exposes the native table update timestamp", () => {
-  const refreshedAt = "2026-11-23T18:30:00.000Z";
-  assert.equal(decodeProfitabilityForecastRefreshedAt(payload([[
-    "2027P", "Q1", "1", "Wholesale", "Consolidado", "1", "1", "-1", "0", "0", refreshedAt,
-  ]])), refreshedAt);
-  assert.equal(decodeProfitabilityForecastRefreshedAt(payload([])), null);
+test("2026P Wholesale replaces the source Consolidado with the sum of brand detail", () => {
+  const query = profitabilityForecastQuery("project_id.dataset_name.table_name");
+
+  assert.match(query, /year = '2026P'/);
+  assert.match(query, /UPPER\(channel\) = 'WHOLESALE'/);
+  assert.match(query, /UPPER\(brand\) <> 'CONSOLIDADO'/);
+  assert.match(query, /'Consolidado' AS brand/);
+  assert.match(query, /SUM\(sales\) AS sales/);
+  assert.match(query, /GROUP BY year, quarter, month, channel/);
+});
+
+test("Brick & Life reuses the native channel forecast report", () => {
+  const rows = decodeProfitabilityForecast(payload([
+    ["2026E", "Q1", "1", "Brick&Life", "Consolidado", "100", "50", "-40", "10", "7"],
+  ]));
+
+  assert.equal(rows[0].channel, "Brick&Life");
+  assert.match(portalSource, /id: "brick-life", label: "Brick & Life"/);
+  const reportContent = readFileSync(new URL("../modules/portal-shell/ui/PortalReportContent.tsx", import.meta.url), "utf8");
+  assert.match(reportContent, /bl\.workspace\.view === "brick-life"/);
+  assert.match(reportContent, /<ChannelProfitability channel="Brick&Life"/);
+  assert.match(channelProfitabilitySource, /"Brick&Life": "Brick & Life"/);
+});
+
+test("Rentabilidad Forecast displays an unknown source date without inventing an update timestamp", async () => {
+  const { formatSourceUpdatedAt } = await import("../app/source-updated-at.ts");
+  assert.equal(formatSourceUpdatedAt(null), "Sin fecha informada");
   assert.match(channelProfitabilitySource, /setRefreshedAt\(payload\.refreshedAt\)/);
   assert.match(channelProfitabilitySource, /ACTUALIZACIÓN FUENTE/);
 });
@@ -73,6 +94,15 @@ test("the brand ranking calculates both annual and budget margin variations", ()
   assert.match(channelProfitabilitySource, /marginBudget: variation\(selected\.margin, budget\.margin\)/);
   assert.match(channelProfitabilitySource, /cell\(item\.marginAnnual\)/);
   assert.match(channelProfitabilitySource, /cell\(item\.marginBudget\)/);
+});
+
+test("the brand ranking includes a filtered aggregate total", () => {
+  assert.match(channelProfitabilitySource, /const rankingTotal = useMemo/);
+  assert.match(channelProfitabilitySource, /salesAnnual: variation\(selected\.sales, prior\.sales\)/);
+  assert.match(channelProfitabilitySource, /marginBudget: variation\(selected\.margin, budget\.margin\)/);
+  assert.match(channelProfitabilitySource, /className="channel-ranking-total"/);
+  assert.match(channelProfitabilitySource, /<td>TOTAL<\/td>/);
+  assert.match(stylesSource, /\.channel-ranking-table tfoot td/);
 });
 
 test("Rentabilidad Forecast uses the standardized empty monthly multi-filter", () => {
@@ -93,4 +123,10 @@ test("Rentabilidad Forecast replicates the Sales and Margin clear-filter control
   assert.match(channelProfitabilitySource, /setSelectedMonths\(\[\]\)/);
   assert.match(channelProfitabilitySource, /className="sales-margin-clear channel-filter-clear"/);
   assert.match(channelProfitabilitySource, /onClick=\{clearFilters\}/);
+});
+
+test("Rentabilidad Forecast scenario and brand filters use the Sales and Margin type scale", () => {
+  assert.match(channelProfitabilitySource, /className="scenario-filter"/);
+  assert.match(channelProfitabilitySource, /channel-filter-select brand-filter/);
+  assert.match(stylesSource, /channel-filter-select:is\(\.scenario-filter, \.brand-filter\)[\s\S]*?font-size: 11px;/);
 });

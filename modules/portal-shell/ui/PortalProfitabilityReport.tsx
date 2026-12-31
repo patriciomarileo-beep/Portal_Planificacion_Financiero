@@ -5,13 +5,16 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 
-import type { ForecastChannel } from "@/app/profitability/profitability-types";
 import type { PortalSectionId } from "../model/portal-types";
 
-type ProfitabilityReportId = PortalSectionId | "brick-life";
+type ProfitabilityChannel =
+  | "Ecommerce"
+  | "Marketplace"
+  | "Wholesale"
+  | "Consolidado";
 
 type PortalProfitabilityReportProps = {
-  portalSection: ProfitabilityReportId;
+  portalSection: PortalSectionId;
   refreshKey: number;
   onRefreshComplete: () => void;
 };
@@ -34,9 +37,8 @@ const CountryProfitability = dynamic(
 );
 
 const channelBySection: Partial<
-  Record<ProfitabilityReportId, ForecastChannel>
+  Record<PortalSectionId, ProfitabilityChannel>
 > = {
-  "brick-life": "Brick&Life",
   ecommerce: "Ecommerce",
   marketplace: "Marketplace",
   wholesale: "Wholesale",

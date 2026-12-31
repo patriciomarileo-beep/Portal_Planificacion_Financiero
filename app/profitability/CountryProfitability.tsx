@@ -167,19 +167,11 @@ export default function CountryProfitability({ refreshKey, onRefreshComplete }: 
   const prior = country?.scenarios[Math.max(0, (country?.scenarios.findIndex((item) => item.label === scenario?.label) ?? 0) - 1)];
   const variation = (metric: string) => prior?.metrics[metric] ? (Number(scenario?.metrics[metric] ?? 0) / prior.metrics[metric]) - 1 : null;
   
-  const countryComparison = countries
-  .filter((item) => item.name !== "Consolidado")
-  .map((item) => {
-    const selected = item.scenarios.find(
-      (entry) => entry.label === selectedScenarioLabel,
-    );
-
-    return {
-      name: item.name,
-      value: selected?.metrics[selectedMetric] ?? 0,
-    };
+  const countryComparison = countries.filter((item) => item.name !== "Consolidado").map((item) => {
+    const selected = item.scenarios.find((entry) => entry.label === selectedScenarioLabel);
+    return { name: item.name, value: selected?.metrics[selectedMetric] ?? 0 };
   });
-  
+
   const countryOptions = countries.map((item) => ({ value: item.name, label: item.name }));
   const scenarioOptions = (country?.scenarios ?? []).map((item) => ({ value: item.label, label: item.label }));
   const metricOptions = metrics.map((metric) => ({ value: metric, label: metric }));

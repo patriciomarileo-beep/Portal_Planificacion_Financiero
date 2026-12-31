@@ -68,6 +68,7 @@ export function Portal({
   });
 
   const blWorkspace = useProfitabilityBlWorkspace(portalSection === "bl");
+
   const {
     refreshing,
     salesMarginRefreshKey,
@@ -79,10 +80,9 @@ export function Portal({
     completeProfitabilityRefresh,
   } = usePortalReportRefresh({
     portalSection,
-    blView: blWorkspace.view,
+    blForecastActive: portalSection === "bl" && blWorkspace.view === "brick-life",
     onRefreshReports,
   });
-
   const audit = usePortalAudit();
 
   const openDataSourceFeed = (feed: DataSourceFeed) => {

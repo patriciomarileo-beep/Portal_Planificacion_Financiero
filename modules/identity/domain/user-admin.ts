@@ -21,6 +21,9 @@ export type UsersPayload = {
   activeColumn: string;
   totalRows: number;
   rowLimit?: number;
+  capped?: boolean;
+  page?: number;
+  pageSize?: number;
   hasMore?: boolean;
   error?: string;
 };

@@ -36,7 +36,7 @@ export default function MonthPeriodFilter<T extends string | number>({
 
   const selectedMonthsLabel =
   selectedMonths.length === 0
-    ? "0 MESES"
+    ? ""
     : selectedMonths.length === 1
       ? "1 MES"
       : `${selectedMonths.length} MESES`;

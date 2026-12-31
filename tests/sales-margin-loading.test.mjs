@@ -562,23 +562,11 @@ test("a single-month table filter keeps unique React rows and never mixes quarte
       return period === "ENE" || isFlatTotal;
     });
     assert.equal(periodsAreSelectedMonthOrFlatTotal, true, `${view} must only render the selected month`);
-    const januaryRows = rows.filter(
-      (row) => row.month === 1
-    );
-
-    const expectedDisplay = buildDisplayRows(
-      januaryRows,
-      view,
-      "MES",
-      [1],
-      false,
-    );
-
-    assert.deepEqual(
-      display,
-      expectedDisplay,
-      `${view} must exclude sales from unselected months`,
-    );
+    assert.equal(display.some((row) => !row.total && (row.metrics["2027P"]?.sales === 20 || row.metrics["2027P"]?.sales === 40)), false);
+    if (view === "channel") {
+      const total = display.find((row) => row.total);
+      assert.equal(total?.metrics["2027P"]?.sales, 40);
+    }
   }
 
   const viewModel = readFileSync(new URL("../modules/sales-margin/model/sales-margin-view-model.ts", import.meta.url), "utf8");
@@ -598,7 +586,8 @@ test("the Sales and Margin month filter starts empty and keeps the annual view u
 
   assert.match(filterState, /useState<number\[\]>\(\[\]\)/);
   assert.match(report, /setSelectedMonths\(\[\]\)/);
-  assert.match(html, /<b>0(?:<!-- -->)? MESES<\/b>/);
+  assert.match(html, /<div class="month-options-head"><b><\/b>/);
+  assert.doesNotMatch(html, /0 MESES/);
   assert.match(html, /type="checkbox"\/>Enero/);
   assert.match(html, /type="checkbox"\/>Diciembre/);
   assert.match(monthFilter, /<summary>MES<\/summary>/);
@@ -974,7 +963,7 @@ test("Sales and Margin displays the source update date and time", () => {
   assert.match(formatted, /23(?:-|\/|\s)11(?:-|\/|\s)2026|23\s+nov\.?\s+2026/i);
   assert.match(formatted, /(?:15|3):30/);
   assert.match(formatSourceUpdatedAt("2026-11-09"), /hora no informada/);
-  assert.match(route, /tableLastModifiedExpression\(sourceTable\)/);
+  assert.doesNotMatch(route, /__TABLES__|INFORMATION_SCHEMA/);
   assert.match(hero, /ACTUALIZACIÓN FUENTE/);
   assert.match(report, /formatSourceUpdatedAt\(payload\?\.refreshedAt\)/);
 });

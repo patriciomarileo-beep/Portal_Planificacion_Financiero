@@ -77,4 +77,3 @@ export function monthsFromLatest(date: string, count: number) {
   start.setUTCMonth(start.getUTCMonth() - count + 1);
   return start.toISOString().slice(0, 7);
 }
-

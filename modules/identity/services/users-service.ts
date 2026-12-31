@@ -4,11 +4,13 @@
 import type {
   UpdateUserInput,
   UsersPayload,
+  UserActivationEmailPreview
 } from "../domain/user-admin";
 
 type UpdateUserResponse = {
   ok?: boolean;
   error?: string;
+  emailPreview?: UserActivationEmailPreview;
 };
 
 async function readJson<T>(
@@ -54,7 +56,7 @@ export async function fetchUsers(
 export async function updateUser(
   input: UpdateUserInput,
   signal?: AbortSignal,
-): Promise<void> {
+): Promise<UpdateUserResponse> {
   const response = await fetch("/api/usuarios", {
     method: "PATCH",
     headers: {
@@ -73,4 +75,5 @@ export async function updateUser(
         "No se pudo guardar el usuario.",
     );
   }
+  return payload;
 }

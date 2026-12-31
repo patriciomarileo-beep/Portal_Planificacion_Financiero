@@ -23,6 +23,7 @@ import {
   isActiveUserValue,
   type UserDraft,
   type UserRow,
+  type UserActivationEmailPreview
 } from "../domain/user-admin";
 import {
   fetchUsers,
@@ -46,6 +47,8 @@ export function UsersAdmin () {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
+  const [emailPreview, setEmailPreview] =
+    useState<UserActivationEmailPreview | null>(null);
 
   const loadUsers = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
@@ -96,6 +99,7 @@ export function UsersAdmin () {
       [row.id]: { ...editableValue(row), ...patch },
     }));
   const saveRow = async (row: UserRow) => {
+    setEmailPreview(null);
     if (!keyColumn) {
       setError("No hay una columna llave confiable para guardar cambios.");
       return;
@@ -104,12 +108,13 @@ export function UsersAdmin () {
     setSaving((current) => ({ ...current, [row.id]: true }));
     setError("");
     try {
-      await updateUser({
+      const { emailPreview: preview } = await updateUser({
         keyColumn,
         keyValue: row.data[keyColumn],
         rol: draft.rol,
         activo: draft.activo,
-    });
+      });
+      setEmailPreview(preview ?? null);
       setUsers((current) => current.map((item) => item.id === row.id
         ? { ...item, data: { ...item.data, [roleColumn]: draft.rol, [activeColumn]: draft.activo } }
         : item));
@@ -142,6 +147,18 @@ export function UsersAdmin () {
         <article><label>USUARIOS ACTIVOS EN PÁGINA</label><strong>{activeCount}</strong><span>{users.length ? ((activeCount / users.length) * 100).toFixed(1) : "0.0"}% de esta página</span></article>
       </section>
       {error && <div className="data-warning"><AlertTriangle /><span>{error}</span></div>}
+      {emailPreview && (
+        <section className="panel" role="status" aria-label="Correo simulado">
+          <div className="monitor-head">
+            <div>
+              <h3>Correo simulado</h3>
+              <p><strong>Para</strong> {emailPreview.to}</p>
+              <p><strong>Asunto</strong> {emailPreview.subject}</p>
+              <p style={{ whiteSpace: "pre-line" }}>{emailPreview.body}</p>
+            </div>
+          </div>
+        </section>
+      )}
       <section className="panel users-panel">
         <div className="monitor-head">
           <div><label>ADMINISTRACION</label><h3>Roles y estado de acceso</h3></div>

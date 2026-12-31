@@ -86,3 +86,9 @@ export function isActiveUserValue(
     "activa",
   ].includes(normalized);
 }
+
+export type UserActivationEmailPreview = {
+  to: string;
+  subject: string;
+  body: string;
+};

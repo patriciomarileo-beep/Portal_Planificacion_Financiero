@@ -4,6 +4,8 @@ import { bigQueryQueryUrl, fetchBigQuery, googleAccessToken, validatedTablePath 
 import { getUserRoles, normalizedUserRole } from "../_shared/user-roles";
 import { accountabilityInsert } from "../_shared/accountability";
 import { runCompletedQuery } from "../_shared/bigquery-write";
+import { isActiveUserValue } from "../../../modules/identity/domain/user-admin";
+import { buildUserActivationEmailPreview } from "../_shared/user-activation-email";
 
 export const runtime = "nodejs";
 
@@ -302,19 +304,42 @@ export async function PATCH(request: Request) {
       description: `Actualización de rol y estado del usuario ${String(body.keyValue)}: rol ${role ?? "sin rol"}, ${body.activo ? "activo" : "inactivo"}.`,
       after: { rol: role ?? "", activo: activeValue },
     }, "previous_values");
-    await runCompletedQuery(
+    const previewEnabled =
+      process.env.NODE_ENV === "development" &&
+      process.env.USER_ACTIVATION_EMAIL_PREVIEW === "true" &&
+      body.activo;
+
+    const hasMailColumn = fields.some(
+      (field) => field.name.toLowerCase() === "mail" && field.type === "STRING",
+    );
+
+    const captureRecipient = previewEnabled && hasMailColumn
+      ? `SET preview_recipient = (
+           SELECT mail FROM \`${table}\` WHERE \`${allowedKey}\` = @keyValue
+         );`
+      : "";
+
+    const selectPreviewData = previewEnabled
+      ? `SELECT JSON_VALUE(previous_values, '$.activo') AS previous_active,
+                preview_recipient AS recipient;`
+      : "";
+
+    const result = await runCompletedQuery(
       `DECLARE previous_values JSON;
+       DECLARE preview_recipient STRING;
        BEGIN TRANSACTION;
        ASSERT (SELECT COUNT(*) FROM \`${table}\` WHERE \`${allowedKey}\` = @keyValue) = 1
          AS 'La llave debe identificar exactamente un usuario';
        SET previous_values = (SELECT TO_JSON(STRUCT(\`${roleColumn}\` AS rol, \`${activeColumn}\` AS activo))
          FROM \`${table}\` WHERE \`${allowedKey}\` = @keyValue);
+       ${captureRecipient}
        UPDATE \`${table}\`
        SET \`${roleColumn}\` = @rol, \`${activeColumn}\` = @activo
        WHERE \`${allowedKey}\` = @keyValue;
        ASSERT @@row_count = 1 AS 'No se actualizó exactamente un usuario';
        ${audit.query}
-       COMMIT TRANSACTION;`,
+       COMMIT TRANSACTION;
+       ${selectPreviewData}`,
       [
         parameter("rol", fieldType(fields, roleColumn), role ?? ""),
         parameter("activo", fieldType(fields, activeColumn), activeValue),
@@ -323,7 +348,18 @@ export async function PATCH(request: Request) {
       ],
     );
 
-    return json({ ok: true });
+    if (!previewEnabled || !role) return json({ ok: true });
+
+    const cells = result.rows?.[0]?.f;
+    if (!cells || cells.length !== 2) return json({ ok: true });
+
+    const previousActive = String(cells[0].v ?? "");
+    const recipient = String(cells[1].v ?? "");
+    if (isActiveUserValue(previousActive)) return json({ ok: true });
+
+    const emailPreview = buildUserActivationEmailPreview(recipient, role);
+    return json(emailPreview ? { ok: true, emailPreview } : { ok: true });
+
   } catch (error) {
     return errorResponse(error, "usuarios");
   }

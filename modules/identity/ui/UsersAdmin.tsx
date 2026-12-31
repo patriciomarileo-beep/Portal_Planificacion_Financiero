@@ -8,6 +8,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -31,6 +32,8 @@ import {
 
 
 export function UsersAdmin () {
+  const pageSize = 100;
+  const requestRef = useRef<AbortController | null>(null);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [columns, setColumns] = useState<string[]>([]);
   const [keyColumn, setKeyColumn] = useState<string | null>(null);
@@ -38,18 +41,26 @@ export function UsersAdmin () {
   const [roleOptions, setRoleOptions] = useState<string[]>([]);
   const [activeColumn, setActiveColumn] = useState("Activo");
   const [totalRows, setTotalRows] = useState(0);
-  const [usersCapped, setUsersCapped] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [page, setPage] = useState(0);
   const [query, setQuery] = useState("");
   const [drafts, setDrafts] = useState<Record<string, UserDraft>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (requestedPage = 0, search = "") => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
     setLoading(true);
     setError("");
     try {
-      const payload = await fetchUsers();
+      const payload = await fetchUsers({
+        limit: pageSize,
+        offset: requestedPage * pageSize,
+        search,
+      }, controller.signal);
       setUsers(payload.rows);
       setColumns(payload.columns);
       setKeyColumn(payload.keyColumn);
@@ -57,31 +68,26 @@ export function UsersAdmin () {
       setRoleOptions(payload.roleOptions);
       setActiveColumn(payload.activeColumn);
       setTotalRows(payload.totalRows);
-      setUsersCapped(Boolean(payload.capped));
+      setHasMore(Boolean(payload.hasMore));
+      setPage(requestedPage);
       setDrafts({});
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cargar usuarios.");
+      if (!(err instanceof DOMException && err.name === "AbortError")) {
+        setError(err instanceof Error ? err.message : "No se pudo cargar usuarios.");
+      }
     } finally {
-      setLoading(false);
+      if (requestRef.current === controller) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadUsers(), 0);
+    const timer = window.setTimeout(() => void loadUsers(0, query), 300);
     return () => window.clearTimeout(timer);
-  }, [loadUsers]);
+  }, [loadUsers, query]);
 
-  const visibleRows = useMemo(() => {
-    const needles = query
-      .split(/[,;\n\r]+/)
-      .map((value) => value.trim().toLowerCase())
-      .filter(Boolean);
-    if (!needles.length) return users;
-    return users.filter((row) => {
-      const haystack = columns.map((column) => displayUserCell(row.data[column]).toLowerCase()).join(" ");
-      return needles.some((needle) => haystack.includes(needle));
-    });
-  }, [columns, query, users]);
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  const visibleRows = users;
   const visibleColumns = useMemo(
     () => columns.filter((column) => !hiddenUserColumns.has(column.toLowerCase())),
     [columns],
@@ -135,18 +141,18 @@ export function UsersAdmin () {
         <div><i>06</i><span><h2>Usuarios</h2><p>Registros de Personas</p></span></div>
         <div className="title-actions">
           <strong>{pendingCount} cambios pendientes</strong>
-          <button className="export-button" onClick={loadUsers} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> SINCRONIZAR</button>
+          <button className="export-button" onClick={() => void loadUsers(page, query)} disabled={loading}><RefreshCw className={loading ? "spin" : ""} /> SINCRONIZAR</button>
         </div>
       </div>
       <section className="users-kpis">
-        <article><label>REGISTROS CARGADOS</label><strong>{users.length}</strong><span>{usersCapped ? `tope alcanzado: ${totalRows}` : `${totalRows} filas cargadas`}</span></article>
+        <article><label>REGISTROS CARGADOS</label><strong>{users.length}</strong><span>{hasMore ? `Página ${page + 1} · hay más resultados` : `Página ${page + 1} · última página`}</span></article>
         <article><label>USUARIOS ACTIVOS</label><strong>{activeCount}</strong><span>{users.length ? ((activeCount / users.length) * 100).toFixed(1) : "0.0"}% de la vista</span></article>
       </section>
       {error && <div className="data-warning"><AlertTriangle /><span>{error}</span></div>}
       <section className="panel users-panel">
         <div className="monitor-head">
           <div><label>ADMINISTRACION</label><h3>Roles y estado de acceso</h3></div>
-          <div className="users-search"><Search /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="BUSCAR USUARIO, RUT, EMAIL O ROL..." /></div>
+          <div className="users-search"><Search /><input value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} placeholder="BUSCAR USUARIO, RUT, EMAIL O ROL..." /></div>
         </div>
         <div className="scroll users-scroll">
           <table className="detail-table compact-table users-table">
@@ -200,6 +206,14 @@ export function UsersAdmin () {
               )}
             </tbody>
           </table>
+        </div>
+        <div className="users-pagination" aria-label="Paginación de usuarios">
+          <span>{totalRows} registros en esta página · {pageSize} por página</span>
+          <div>
+            <button type="button" onClick={() => void loadUsers(page - 1, query)} disabled={loading || page === 0}>Anterior</button>
+            <strong>Página {page + 1}</strong>
+            <button type="button" onClick={() => void loadUsers(page + 1, query)} disabled={loading || !hasMore}>Siguiente</button>
+          </div>
         </div>
       </section>
     </>

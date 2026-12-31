@@ -189,18 +189,24 @@ export async function GET(request: Request) {
   try {
     await requireAuth(request, true);
 
-    const limitParam = new URL(request.url).searchParams.get("limit");
+    const searchParams = new URL(request.url).searchParams;
+    const limitParam = searchParams.get("limit");
+    const offsetParam = searchParams.get("offset") ?? "0";
+    const search = (searchParams.get("q") ?? "").trim().slice(0, 120);
     const configuredMax = Math.min(50000, Math.max(1, Number(process.env.BIGQUERY_USERS_MAX_ROWS) || 50000));
     if (limitParam && limitParam !== "all" && !/^[1-9]\d{0,5}$/.test(limitParam)) return json({ error: "Límite inválido." }, { status: 400 });
-    const limit = limitParam === "all" || !limitParam
-      ? configuredMax
-      : Math.min(Math.max(Number(limitParam), 1), configuredMax);
+    if (!/^(0|[1-9]\d{0,7})$/.test(offsetParam)) return json({ error: "Desplazamiento invalido." }, { status: 400 });
+    const limit = Math.min(Math.max(Number(limitParam) || 100, 1), configuredMax, 200);
+    const offset = Number(offsetParam);
+    const searchClause = search
+      ? "WHERE STRPOS(LOWER(TO_JSON_STRING(t)), LOWER(@search)) > 0"
+      : "";
     const table = tablePath();
     const [payload, roleOptions] = await Promise.all([
       runQueryRows(
-        `SELECT * FROM \`${table}\` LIMIT @limit`,
-        [parameter("limit", "INT64", limit)],
-        limit,
+        `SELECT * FROM \`${table}\` AS t ${searchClause} ORDER BY 1 LIMIT @limit OFFSET @offset`,
+        [...(search ? [parameter("search", "STRING", search)] : []), parameter("limit", "INT64", limit + 1), parameter("offset", "INT64", offset)],
+        limit + 1,
       ),
       getUserRoles(),
     ]);
@@ -213,16 +219,18 @@ export async function GET(request: Request) {
       return json({ error: "La tabla debe contener las columnas Rol y Activo." }, { status: 422 });
     }
 
+    const loadedRows = Number(payload.loadedRows ?? payload.rows?.length ?? 0);
+    const hasMore = loadedRows > limit || Boolean(payload.capped);
     return json({
       columns: fields.map((field) => field.name),
       keyColumn: rowKey,
       roleColumn,
       roleOptions,
       activeColumn,
-      totalRows: Number(payload.loadedRows ?? payload.rows?.length ?? 0),
+      totalRows: Math.max(0, loadedRows - (hasMore ? 1 : 0)),
       rowLimit: limit,
-      capped: payload.capped,
-      rows: (payload.rows ?? []).map((row, index) => {
+      hasMore,
+      rows: (payload.rows ?? []).slice(0, limit).map((row, index) => {
         const data = Object.fromEntries(fields.map((field, fieldIndex) => [
           field.name,
           cellValue(field, row.f[fieldIndex]),

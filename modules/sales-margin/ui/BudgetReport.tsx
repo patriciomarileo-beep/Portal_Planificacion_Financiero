@@ -219,22 +219,22 @@ function BudgetDetailTable({
         <div className="budget-detail-legend">
           <div>
             <span>Marca</span>
-          <strong>{selectionLabel(brand, "Todas las marcas", "marcas")}</strong>
+            <strong>{selectionLabel(brand, "TODAS", "MARCAS")}</strong>
           </div>
 
           <div>
-          <span>Clase</span>
-          <strong>{selectionLabel(selectedClass, "Todas las clases", "clases")}</strong>
-        </div>
+            <span>Clase</span>
+            <strong>{selectionLabel(selectedClass, "TODAS", "CLASES")}</strong>
+          </div>
 
-        <div>
-          <span>Cadena</span>
-          <strong>{selectionLabel(selectedChain, "Todas las cadenas", "cadenas")}</strong>
-        </div>
+          <div>
+            <span>Cadena</span>
+            <strong>{selectionLabel(selectedChain, "TODAS", "CADENAS")}</strong>
+          </div>
 
-        <div>
+          <div>
             <span>INDICADOR</span>
-            <strong>{budgetMetricLabels[metric]}</strong>
+            <strong>{budgetMetricLabels[metric].toLocaleUpperCase("es")}</strong>
           </div>
         </div>
       </div>

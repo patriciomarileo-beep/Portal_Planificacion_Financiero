@@ -6,6 +6,25 @@ import type {
 
 export type SalesMarginQuarterFilter = "ANUAL" | "Q1" | "Q2" | "Q3" | "Q4" | "MES";
 type Scenario = string;
+export type SalesMarginComparisonDefinition = {
+  label: string;
+  current: string;
+  previous: string;
+};
+export type VisibleSalesMarginComparison = {
+  current: string;
+  previous: string;
+  label: string;
+};
+export type SalesMarginTableLayout = {
+  hasMonthBreakdown: boolean;
+  hasSecondary: boolean;
+  hasTertiary: boolean;
+  visibleDataColumnCount: number;
+  needsExpandedYearLayout: boolean;
+  expandedTableMinWidth: number;
+  mergePrimaryCells: boolean;
+};
 export type Metric = { sales: number; marginAmount: number };
 type ScenarioMetrics = Partial<Record<Scenario, Metric>>;
 export type ChainSortKey = "chain" | "brand" | Scenario;
@@ -55,6 +74,89 @@ export const salesMarginChainDisplayName = (chain: string) => {
 
 export const uniqueLabels = (values: string[]) => [...new Set(values.filter(Boolean))]
   .sort((left, right) => left.localeCompare(right, "es"));
+
+/** Aplica los filtros de dimensión y temporalidad a las filas fuente del informe. */
+export const filterSalesMarginRows = (
+  rows: ApiRow[],
+  filters: {
+    brands: readonly string[];
+    channels: readonly string[];
+    chains: readonly string[];
+    classes: readonly string[];
+    quarter: SalesMarginQuarterFilter;
+    months: readonly number[];
+    chainView: boolean;
+  },
+) => rows.filter((row) =>
+  (filters.brands.length === 0 || filters.brands.includes(row.brand))
+  && (filters.chainView
+    ? filters.channels.includes(row.business)
+    : filters.channels.length === 0 || filters.channels.includes(row.business))
+  && (!filters.chainView || (
+    Boolean(row.chain)
+    && (filters.chains.length === 0 || filters.chains.includes(row.chain))
+  ))
+  && (filters.classes.length === 0 || filters.classes.includes(row.class))
+  && (filters.quarter === "ANUAL"
+    || (filters.quarter === "MES"
+      ? filters.months.includes(row.month)
+      : row.quarter === filters.quarter)),
+);
+
+/** Resuelve las comparaciones disponibles según los escenarios seleccionados. */
+export const buildVisibleSalesMarginComparisons = (
+  comparisons: readonly SalesMarginComparisonDefinition[],
+  visibleScenarioKeys: readonly string[],
+  labelForYear: (key: string) => string,
+): VisibleSalesMarginComparison[] => {
+  const selectedKeys = new Set(visibleScenarioKeys);
+  return comparisons
+    .filter(({ current, previous }) => selectedKeys.has(current) && selectedKeys.has(previous))
+    .map(({ current, previous }) => ({
+      current,
+      previous,
+      label: `${labelForYear(current).slice(2)}/${labelForYear(previous).slice(2)}`,
+    }));
+};
+
+/** Calcula las dimensiones de tabla requeridas por la vista y su apertura temporal. */
+export const getSalesMarginTableLayout = (
+  view: SalesMarginView,
+  quarterFilter: SalesMarginQuarterFilter,
+  scenarioCount: number,
+  comparisonCount: number,
+): SalesMarginTableLayout => {
+  const hasMonthBreakdown = quarterFilter !== "ANUAL";
+  const hasSecondary = view === "channel"
+    || view === "chainBrand"
+    || view === "brandChannel"
+    || view === "brandClass"
+    || (hasMonthBreakdown && view === "brand");
+  const hasTertiary = hasMonthBreakdown
+    && (view === "chainBrand" || view === "brandChannel" || view === "brandClass");
+  const visibleDataColumnCount = scenarioCount * 2 + comparisonCount;
+  const primaryWidth = view === "summary" ? 100 : 140;
+  const secondaryWidth = hasSecondary ? 100 : 0;
+  const tertiaryWidth = hasTertiary ? 70 : 0;
+
+  return {
+    hasMonthBreakdown,
+    hasSecondary,
+    hasTertiary,
+    visibleDataColumnCount,
+    needsExpandedYearLayout: visibleDataColumnCount > 14,
+    expandedTableMinWidth: primaryWidth
+      + secondaryWidth
+      + tertiaryWidth
+      + scenarioCount * 120
+      + comparisonCount * 72,
+    mergePrimaryCells: view === "channel"
+      || view === "chainBrand"
+      || view === "brandChannel"
+      || view === "brandClass"
+      || (hasMonthBreakdown && view === "brand"),
+  };
+};
 type SalesMarginFilters = {
   brands: string[];
   channels: string[];
@@ -169,6 +271,13 @@ export const reconcileSalesMarginFilters = (
 
 export const zeroMetric = (): Metric => ({ sales: 0, marginAmount: 0 });
 
+/** Calcula el margen sobre ventas y la variación entre dos métricas. */
+export const calculateMarginPercent = (metric: Metric) =>
+  metric.sales ? metric.marginAmount / metric.sales : null;
+
+export const calculateSalesVariation = (current: Metric, previous: Metric) =>
+  previous.sales ? current.sales / previous.sales - 1 : null;
+
 const addMetric = (target: ScenarioMetrics, scenario: Scenario, metric: Metric) => {
   const current = target[scenario] ?? zeroMetric();
   target[scenario] = {
@@ -214,6 +323,48 @@ export const groupedRows = (
     grouped.set(key, current);
   }
   return [...grouped.values()];
+};
+
+export type SalesMarginSummaryMetrics = {
+  totalMetrics: Partial<Record<string, Metric>>;
+  metric2027: Metric;
+  metric2026: Metric;
+  salesGrowth: number | null;
+  margin2027: number | null;
+  margin2026: number | null;
+  marginGrowth: number | null;
+};
+
+/** Calcula las métricas ejecutivas a partir de las filas ya filtradas. */
+export const buildSalesMarginSummaryMetrics = (
+  rows: ApiRow[],
+): SalesMarginSummaryMetrics => {
+  const totalMetrics = groupedRows(rows, () => "TOTAL")[0]?.metrics ?? {};
+  const metric2027 = totalMetrics["2027P"] ?? zeroMetric();
+  const metric2026 = totalMetrics["2026E"] ?? zeroMetric();
+
+  const salesGrowth = metric2026.sales
+    ? metric2027.sales / metric2026.sales - 1
+    : null;
+
+  const marginPercent = (metric: Metric) =>
+    metric.sales ? metric.marginAmount / metric.sales : null;
+
+  const margin2027 = marginPercent(metric2027);
+  const margin2026 = marginPercent(metric2026);
+  const marginGrowth = margin2027 !== null && margin2026
+    ? margin2027 / margin2026 - 1
+    : null;
+
+  return {
+    totalMetrics,
+    metric2027,
+    metric2026,
+    salesGrowth,
+    margin2027,
+    margin2026,
+    marginGrowth,
+  };
 };
 
 const indexRows = (rows: ApiRow[], keyOf: (row: ApiRow) => string) => {
@@ -566,6 +717,35 @@ export const chainBrandRowsForAccordion = (
   || expandedChains.has(row.primary)
   || (row.total === true && row.secondary === "TOTAL" && !row.parentKey)
 );
+
+/** Cuenta las marcas originales visibles por cadena. */
+export const countChainBrandDetails = (rows: ApiRow[]) => {
+  const brandsByChain = new Map<string, Set<string>>();
+
+  for (const row of rows) {
+    if (!row.chain) continue;
+
+    const brands = brandsByChain.get(row.chain) ?? new Set<string>();
+    brands.add(row.originalBrand || row.brand);
+    brandsByChain.set(row.chain, brands);
+  }
+
+  return new Map(
+    [...brandsByChain].map(([chain, brands]) => [chain, brands.size]),
+  );
+};
+
+/** Identifica las cadenas que tienen marcas agrupadas bajo OTRAS. */
+export const findChainsWithGroupedBrandDetails = (rows: ApiRow[]) =>
+  new Set(
+    rows.flatMap((row) =>
+      row.brand === "OTRAS"
+      && Boolean(row.originalBrand)
+      && row.originalBrand !== "OTRAS"
+        ? [row.chain]
+        : [],
+    ),
+  );
 
 export const appendChainGroupedBrandDetails = (
   rows: DisplayRow[],

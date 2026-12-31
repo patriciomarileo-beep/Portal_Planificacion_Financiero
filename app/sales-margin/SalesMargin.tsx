@@ -19,10 +19,17 @@ import type {
 
 import {
   appendChainGroupedBrandDetails,
+  buildSalesMarginSummaryMetrics,
+  buildVisibleSalesMarginComparisons,
   buildDisplayRows,
+  calculateMarginPercent,
+  calculateSalesVariation,
   chainBrandRowsForAccordion,
+  countChainBrandDetails,
   dependentSelectionLabel,
-  groupedRows,
+  filterSalesMarginRows,
+  findChainsWithGroupedBrandDetails,
+  getSalesMarginTableLayout,
   monthLabels,
   quarterMonths,
   salesMarginBrandsForFilters,
@@ -31,10 +38,8 @@ import {
   salesMarginClassesForFilters,
   sortChainLabels,
   uniqueLabels,
-  zeroMetric,
   type ChainSort,
   type ChainSortKey,
-  type Metric,
 } from "@/modules/sales-margin/model/sales-margin-view-model";
 
 import SalesMarginTable from "@/modules/sales-margin/ui/SalesMarginTable";
@@ -110,11 +115,9 @@ const salesFormatter = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 0
 const percentFormatter = new Intl.NumberFormat("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const formatSales = (value: number) => Number.isFinite(value) ? salesFormatter.format(value) : "—";
-const marginPercent = (metric: Metric) => metric.sales ? metric.marginAmount / metric.sales : null;
 const formatPercent = (value: number | null) => value === null || !Number.isFinite(value)
   ? "—"
   : `${percentFormatter.format(value * 100)}%`;
-const variation = (current: Metric, previous: Metric) => previous.sales ? current.sales / previous.sales - 1 : null;
 
 const variationClass = (value: number | null) => value === null
   ? "neutral"
@@ -306,16 +309,15 @@ export default function SalesMargin({
       classes: salesMarginClassesForFilters(rows, brandFilter, activeChannelFilter, activeChains),
     };
   }, [activeChannelFilter, payloadRows, view, brandFilter, chainFilter, classFilter, includeChain]);
-  const filteredSourceRows = useMemo(() => payloadRows.filter((row) =>
-    (brandFilter.length === 0 || brandFilter.includes(row.brand))
-    && (includeChain
-      ? activeChannelFilter.includes(row.business)
-      : activeChannelFilter.length === 0 || activeChannelFilter.includes(row.business))
-    && (view !== "chainBrand" || (Boolean(row.chain) && (chainFilter.length === 0 || chainFilter.includes(row.chain))))
-    && (classFilter.length === 0 || classFilter.includes(row.class))
-    && (quarterFilter === "ANUAL"
-      || (quarterFilter === "MES" ? selectedMonths.includes(row.month) : row.quarter === quarterFilter))
-  ), [payloadRows, view, brandFilter, activeChannelFilter, includeChain, chainFilter, classFilter, quarterFilter, selectedMonths]);
+  const filteredSourceRows = useMemo(() => filterSalesMarginRows(payloadRows, {
+    brands: brandFilter,
+    channels: activeChannelFilter,
+    chains: chainFilter,
+    classes: classFilter,
+    quarter: quarterFilter,
+    months: selectedMonths,
+    chainView: includeChain,
+  }), [payloadRows, brandFilter, activeChannelFilter, chainFilter, classFilter, quarterFilter, selectedMonths, includeChain]);
   const chainNames = useMemo(() => view === "chainBrand"
     ? sortChainLabels(
         filteredSourceRows,
@@ -370,25 +372,14 @@ export default function SalesMargin({
   const visibleRows = useMemo(() => accordionRows.filter((row) =>
     !row.parentKey || expandedTemporalRows.has(row.parentKey)
   ), [accordionRows, expandedTemporalRows]);
-  const chainBrandCounts = useMemo(() => {
-    const brandsByChain = new Map<string, Set<string>>();
-    for (const row of filteredSourceRows) {
-      if (!row.chain) continue;
-      const brands = brandsByChain.get(row.chain) ?? new Set<string>();
-      brands.add(row.originalBrand || row.brand);
-      brandsByChain.set(row.chain, brands);
-    }
-    return new Map([...brandsByChain].map(([chain, brands]) => [chain, brands.size]));
-  }, [filteredSourceRows]);
-  const chainsWithGroupedBrandDetails = useMemo(() => new Set(
-    filteredSourceRows.flatMap((row) =>
-      row.brand === "OTRAS"
-      && Boolean(row.originalBrand)
-      && row.originalBrand !== "OTRAS"
-        ? [row.chain]
-        : []
-    ),
-  ), [filteredSourceRows]);
+  const chainBrandCounts = useMemo(
+    () => countChainBrandDetails(filteredSourceRows),
+    [filteredSourceRows],
+  );
+  const chainsWithGroupedBrandDetails = useMemo(
+    () => findChainsWithGroupedBrandDetails(filteredSourceRows),
+    [filteredSourceRows],
+  );
 
   const visibleScenarios = useMemo(
     () => effectiveYearFilter.length === 0
@@ -399,56 +390,36 @@ export default function SalesMargin({
     [effectiveYearFilter, scenarioDefinitions],
   );
 
-  const visibleComparisons = useMemo(() => {
-  const selectedKeys = new Set(
-    visibleScenarios.map(({ key }) => key)
+  const visibleComparisons = useMemo(
+    () => buildVisibleSalesMarginComparisons(
+      comparisons,
+      visibleScenarios.map(({ key }) => key),
+      labelForYear,
+    ),
+    [visibleScenarios, labelForYear],
   );
-
-  return comparisons
-    .filter(({ current, previous }) =>
-      selectedKeys.has(current) &&
-      selectedKeys.has(previous)
-    )
-    .map(({ current, previous }) => ({
-      current,
-      previous,
-      label:
-        `${labelForYear(current).slice(2)}/` +
-        `${labelForYear(previous).slice(2)}`,
-    }));
-}, [visibleScenarios, labelForYear]);
 
 
   
-  const totalMetrics = useMemo(() => {
-    const rows = groupedRows(filteredSourceRows, () => "TOTAL");
-    return rows[0]?.metrics ?? {};
-  }, [filteredSourceRows]);
-  const metric2027 = totalMetrics["2027P"] ?? zeroMetric();
-  const metric2026 = totalMetrics["2026E"] ?? zeroMetric();
-  const salesGrowth = variation(metric2027, metric2026);
-  const margin2027 = marginPercent(metric2027);
-  const margin2026 = marginPercent(metric2026);
-  const marginGrowth = margin2027 !== null && margin2026
-    ? margin2027 / margin2026 - 1
-    : null;
+  const summaryMetrics = useMemo(
+    () => buildSalesMarginSummaryMetrics(filteredSourceRows),
+    [filteredSourceRows],
+  );
+  const { metric2027, salesGrowth, margin2027, marginGrowth } = summaryMetrics;
   const refreshedAt = formatSourceUpdatedAt(payload?.refreshedAt);
-  const hasMonthBreakdown = quarterFilter !== "ANUAL";
-  const hasSecondary = view === "channel" || view === "chainBrand" || view === "brandChannel" || view === "brandClass" || (hasMonthBreakdown && view === "brand");
-  const hasTertiary = hasMonthBreakdown && (view === "chainBrand" || view === "brandChannel" || view === "brandClass");
-  const visibleDataColumnCount = visibleScenarios.length * 2 + visibleComparisons.length;
-  const needsExpandedYearLayout = visibleDataColumnCount > 14;
-  const expandedTableMinWidth = (() => {
-    const primaryWidth = view === "summary" ? 100 : 140;
-    const secondaryWidth = hasSecondary ? 100 : 0;
-    const tertiaryWidth = hasTertiary ? 70 : 0;
-    return primaryWidth
-      + secondaryWidth
-      + tertiaryWidth
-      + visibleScenarios.length * 120
-      + visibleComparisons.length * 72;
-  })();
-  const mergePrimaryCells = view === "channel" || view === "chainBrand" || view === "brandChannel" || view === "brandClass" || (hasMonthBreakdown && view === "brand");
+  const {
+    hasMonthBreakdown,
+    hasSecondary,
+    hasTertiary,
+    needsExpandedYearLayout,
+    expandedTableMinWidth,
+    mergePrimaryCells,
+  } = getSalesMarginTableLayout(
+    view,
+    quarterFilter,
+    visibleScenarios.length,
+    visibleComparisons.length,
+  );
   const toggleTemporalRow = (key: string) => setExpandedTemporalRows((current) => {
     const next = new Set(current);
     if (next.has(key)) next.delete(key);
@@ -652,9 +623,9 @@ export default function SalesMargin({
           onToggleChain={toggleChain}
           onToggleGroupedBrands={toggleGroupedBrands}
           formatSales={formatSales}
-          marginPercent={marginPercent}
+          marginPercent={calculateMarginPercent}
           formatPercent={formatPercent}
-          variation={variation}
+          variation={calculateSalesVariation}
           variationClass={variationClass}
         />
         {view === "chainBrand" && chainPageCount > 1 && <nav className="sales-margin-chain-pagination" aria-label="Paginación de cadenas">
